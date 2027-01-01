@@ -25,7 +25,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .lado .bt{min-height:52px;font-size:16px}
 .meio{position:absolute;left:0;right:0;bottom:calc(94px + var(--sb));display:flex;justify-content:center;pointer-events:none}
 .patente{display:inline-flex;gap:8px;align-items:center;color:#fff;border-radius:99px;padding:5px 16px 6px;font:400 19px "Lilita One",sans-serif;box-shadow:0 0 0 3px #fff}
-.patente small{font:800 13px Nunito,sans-serif}
+button.patente{border:0;min-height:44px;pointer-events:auto;cursor:pointer}.patente small{font:800 13px Nunito,sans-serif}
 .pe{margin-top:auto;display:grid;gap:8px;justify-items:center}
 .passe{width:100%;display:flex;align-items:center;gap:12px;font-size:20px;min-height:58px;text-align:left;justify-content:flex-start;padding-inline:16px}
 .barra{flex:1;height:16px;border-radius:9px;background:rgba(74,43,0,.25);overflow:hidden}.barra i{display:block;height:100%;background:#fff;border-radius:9px}

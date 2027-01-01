@@ -30,7 +30,7 @@
         const b = this.buf; let n = 0, m = 1, i = 1, x; do { if (i >= b.length) return; if (i > 4) return this.ws.close(); x = b[i++]; n += (x & 127) * m; m *= 128; } while (x & 128);
         if (n > 65536) return this.ws.close(); if (b.length < i + n) return; const c = b.subarray(i, i + n), t = b[0]; this.buf = b.slice(i + n);
         if (t >> 4 === 2) { if (c[1]) return this.ws.close(); this.ok = true; this.espera = 1000; for (const s of this.rede.assin) this.assinar(s); this.rede.entrou(this); }
-        else if (t >> 4 === 3 && c.length > 1) { const l = c[0] << 8 | c[1], q = t >> 1 & 3; try { this.rede.chegou(dec.decode(c.subarray(2, 2 + l)), c.slice(2 + l + (q ? 2 : 0)), t & 1); } catch (e) { } }
+        else if (t >> 4 === 3 && c.length > 1) { const l = c[0] << 8 | c[1], q = t >> 1 & 3; try { this.rede.chegou(dec.decode(c.subarray(2, 2 + l)), c.slice(2 + l + (q ? 2 : 0)), t & 1, null, this); } catch (e) { } }
       }
     }
     manda(p) { if (this.ok && this.ws.readyState === 1 && this.ws.bufferedAmount < 60000) { this.ws.send(p); return true; } }
@@ -49,6 +49,7 @@
   N.mudou = () => { if (SO.redeMudou) SO.redeMudou(); };
   const ouvir = t => { N.assin.add(t); N.linhas.forEach(l => l.assinar(t)); }, calar = t => { N.assin.delete(t); N.linhas.forEach(l => l.largar(t)); };
   const falar = (t, o, fica) => { const c = o ? cod.encode(JSON.stringify(Object.assign({ m: N.id.slice(0, 6) + sortear(4, LETRAS) + ++seq, de: N.id, n: SO.meuNome(), h: Date.now() }, o))) : new Uint8Array(0); if (o && t[0] === 's') for (const d of N.direto.values()) d.mandar(c); return N.linhas.map(l => l.publicar(BASE + t, c, fica)).some(Boolean); };
+  Object.assign(N, { ouvir, calar, falar });
   const bloqueado = id => S().bloqR.some(b => b.id === id);
   const amigo = N.amigo = id => S().amigosR.some(a => a.id === id);
 
@@ -61,14 +62,15 @@
     addEventListener('pagehide', () => { falar('on/' + N.id, null, true); });
     const volta = () => { if (document.hidden) return; for (const l of N.linhas) if (!l.ok || Date.now() - l.visto > 12000) l.refazer(); presenca(); }; document.addEventListener('visibilitychange', volta); addEventListener('pageshow', e => { if (e.persisted) volta(); }); addEventListener('online', volta);
   };
-  N.entrou = () => { presenca(); batida(); N.mudou(); };
+  N.entrou = linha => { presenca(); batida(); SO.ranking.entrou(linha); N.mudou(); };
   const onde = () => SO.estado !== 'lobby' ? 'jogo' : N.sala ? 'sala' : 'lobby';
   const presenca = N.presenca = () => { if (!N.ligada || document.hidden) return; falar('on/' + N.id, S().invisivel ? null : { e: onde() }, true); };
   N.online = () => { const a = Date.now(); for (const [k, v] of N.on) if (a - v.v > 75000) N.on.delete(k); return [...N.on.values()].filter(p => !bloqueado(p.id)).sort((a, b) => (amigo(b.id) - amigo(a.id)) || a.n.localeCompare(b.n)); };
 
-  N.chegou = (topico, c, guardada, canal) => {
+  N.chegou = (topico, c, guardada, canal, linha) => {
     if (!topico.startsWith(BASE)) return; const p = topico.slice(BASE.length).split('/');
     if (p[0] === 's' && p[2] === 'b') { if (N.part && N.sala && p[1] === N.sala.cod) N.part.receber(c); return; }
+    if (p[0] === 'r') return SO.ranking.chegou(p, c, linha);
     if (!c.length) { const a = p[0] === 'on' && N.on.get(p[1]); if (a) a.v = Math.min(a.v, Date.now() - 42000); return; } // caiu de um servidor: some em 30 s se não der sinal pelo outro
     if (c.length > 6000) return; const o = JSON.parse(dec.decode(c)); if (!o || !idOk(o.de) || !eTexto(o.m) || o.m.length > 40 || o.de === N.id || (canal && canal !== o.de) || vistos.has(o.m)) return;
     vistos.add(o.m); if (vistos.size > 600) { let k = 300; for (const x of vistos) { if (!k--) break; vistos.delete(x); } }
