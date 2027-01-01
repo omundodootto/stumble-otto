@@ -1,4 +1,4 @@
-/* RANKING: temporada de 4 dias e Classificação Global com jogadores de verdade.
+/* RANKING: temporada de 7 dias e Classificação Global com jogadores de verdade.
    Não há servidor próprio nem cadastro. Cada celular deixa um bilhete com nome do jogo e pontos nos mesmos servidores
    públicos do online (SO.REDE), com a opção "guardar o último". Por isso quem está fora do jogo também aparece.
    Cada celular guarda uma cópia dos bilhetes que viu e devolve os que sumirem de um servidor.
@@ -62,7 +62,7 @@
   const NOMES = SO.NOMES_BOTS.slice(); for (let i = 0; NOMES.length < C.posicoes + 20; i++) NOMES.push(`${SO.NOMES_BOTS[i * 7 % SO.NOMES_BOTS.length].replace(/\d+$/, '').slice(0, 11)} ${11 + i * 13 % 88}`);
   function bots() {
     const f = SO.lim(1 - (T.fim() - T.agora()) / DUR, 0, 1), cheio = SO.semente('temporada' + T.numero()), nomes = NOMES.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.posicoes);
-    return nomes.map(([, n]) => { const r = SO.semente(n + T.numero()), total = 4 + Math.pow(r(), 2) * 60, jogou = Math.floor(total * f); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return { n, po, bot: 1 }; });
+    return nomes.map(([, n]) => { const r = SO.semente(n + T.numero()), total = (4 + Math.pow(r(), 2) * 60) * C.dias / 4, jogou = Math.floor(total * f); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return { n, po, bot: 1 }; });
   }
   R.lista = () => {
     const s = S(), N = SO.rede, l = bots().filter(b => !s.bloq.includes(b.n)); for (const r of R.l.values()) if (!s.bloqR.some(b => b.id === r.de)) l.push({ id: r.de, n: r.n, po: r.po, amigo: N.amigo(r.de) });
