@@ -12,10 +12,12 @@
     x: ic('<path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/>')
   };
   /* ---------- progresso ---------- */
-  const novo = () => ({ gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [{ n: 'Pipoca', de: 'recebido' }, { n: 'RaioAzul', de: 'recebido' }], bloq: [], som: true, ts: 0 });
+  const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [{ n: 'Pipoca', de: 'recebido' }, { n: 'RaioAzul', de: 'recebido' }], bloq: [], som: true, ts: 0 });
   let S = novo(), nuvem = null, pronto = false, tSalva;
   try { const g = JSON.parse(localStorage.getItem(CH)); if (g) S = Object.assign(novo(), g); } catch (e) { }
   SO.S = () => S;
+  // no link público cada pessoa escolhe o seu; dentro do Claude, sem escolher, vale o nome de dados.js
+  const meuNome = SO.meuNome = () => S.nome || (window.SO_VERSAO ? 'Jogador' : SO.JOGADOR.nome);
   const gravar = SO.gravar = () => { S.ts = Date.now(); try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) { } if (nuvem && pronto) { clearTimeout(tSalva); tSalva = setTimeout(() => nuvem.set({ dados: JSON.stringify(S), ts: S.ts }).catch(() => { }), 1200); } };
   (async () => { // dentro do Claude o progresso também fica guardado na sua conta
     try {
@@ -65,7 +67,7 @@
   function nivelPasse() { return Math.floor(S.estrelas / SO.PASSE.estrelasPorNivel); }
   function lobby() {
     const p = patente(S.po), nv = nivelPasse(), pend = nv - S.coletado, rec = S.convites.filter(c => c.de === 'recebido').length, pr = S.estrelas % SO.PASSE.estrelasPorNivel;
-    $('#lobby').innerHTML = `<div class="topo"><button class="bt branco perfil" data-a="perfil">Stumble Otto<small>${SO.JOGADOR.nome}</small></button><button class="bt" data-a="personalizar">Personalizar</button><span class="esp"></span>
+    $('#lobby').innerHTML = `<div class="topo"><button class="bt branco perfil" data-a="perfil">Stumble Otto<small>${esc(meuNome())}</small></button><button class="bt" data-a="personalizar">Personalizar</button><span class="esp"></span>
       <span class="conta" title="Gemas">${I.gema}${S.gemas}</span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
       <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
       <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button></div></div>
@@ -91,10 +93,11 @@
   let prep = null, rasc = null, busca = '';
 
   const TELAS = {
+    nome() { painel(S.nome ? 'Trocar nome' : 'Como você quer se chamar?', `<label class="campo">Seu nome no jogo<input id="meuNome" maxlength="14" value="${esc(S.nome)}" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Até 14 letras"></label><p class="dica" style="margin-bottom:12px">Ele aparece em cima do seu personagem. Você pode trocar quando quiser, tocando no seu nome no menu.</p><button class="bt laranja grande largo" data-a="salvarNome">${S.nome ? 'Salvar' : 'Jogar'}</button>`, { peq: 1 }); $('#meuNome').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ACOES.salvarNome(); }); },
     perfil() {
       const p = patente(S.po), prox = SO.PATENTES.find(q => q[1] > S.po);
       const lista = ranking().map((r, i) => `<div class="linha ${r.eu ? 'eu' : ''}"><b class="n" style="flex:0 0 38px">${i + 1}º</b><span class="n">${esc(r.n)}</span><span>${patente(r.po)[0]}</span><b>${r.po} PO</b></div>`).join('');
-      painel(SO.JOGADOR.nome, `<div class="resumo"><div>Patente<b class="n">${p[0]}</b>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Pontos Otto<b class="n">${S.po}</b></div><div>Troféus<b class="n">${S.trofeus}</b></div><div>Coroas<b class="n">${S.coroas}</b></div></div><button class="bt ${S.som ? 'verde' : 'cinza'}" data-a="som">Som: ${S.som ? 'ligado' : 'desligado'}</button><h3>Classificação Global</h3><p class="dica" style="margin-bottom:8px">Os adversários são jogadores do computador enquanto o modo online não existe.</p>${lista}`);
+      painel(meuNome(), `<div class="resumo"><div>Patente<b class="n">${p[0]}</b>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Pontos Otto<b class="n">${S.po}</b></div><div>Troféus<b class="n">${S.trofeus}</b></div><div>Coroas<b class="n">${S.coroas}</b></div></div><button class="bt" data-a="nome" style="margin-right:8px">Trocar nome</button><button class="bt ${S.som ? 'verde' : 'cinza'}" data-a="som">Som: ${S.som ? 'ligado' : 'desligado'}</button><h3>Classificação Global</h3><p class="dica" style="margin-bottom:8px">Os adversários são jogadores do computador enquanto o modo online não existe.</p>${lista}`);
     },
     loja() {
       const L = LISTA[abaLoja]; const meu = { skins: S.skins, emotes: S.emotes, anims: S.anims }[abaLoja];
@@ -126,7 +129,7 @@
       const c = m => `<button class="item" data-a="mapa" data-v="${esc(m.id)}" style="--c:linear-gradient(${SO.TEMAS[m.tema].ceu[0]},${SO.TEMAS[m.tema].ceu[1]})"><span class="foto">${desenhoMapa(m)}</span><b>${esc(nm(m))}</b><p>${esc(m.txt || '')}</p></button>`;
       painel(o && o.dois ? 'Jogar em Dois: escolha o mapa' : 'Escolher Mapa', `${S.mapas.length ? `<h3>Meus mapas</h3><div class="grade">${S.mapas.map(c).join('')}</div><h3>Mapas clássicos</h3>` : ''}<div class="grade">${SO.MAPAS.map(c).join('')}</div><h3>Em breve</h3><p class="dica">Mapas de times: ${SO.MAPAS_EM_BREVE.map(m => SO.VERSAO_PARA_VENDA ? m[1] : m[0]).join(', ')}.</p>`, { volta: 'classico' });
     },
-    criarMapa() { painel('Criar Mapa (Grátis)', `<label class="campo">Nome do mapa<input id="mNome" maxlength="24" value="Mapa do ${SO.JOGADOR.nome}"></label><label class="campo">Descreva a fase<textarea id="mTxt" rows="4" maxlength="300" placeholder="Ex.: um vulcão difícil com martelos, portas rachadas e pedras rolando"></textarea></label><p class="dica" style="margin-bottom:12px">Palavras que funcionam: gelo, lava, espaço, selva, templo, doce, martelo, canhão, laser, barra giratória, plataforma, escada, buraco, porta rachada, trampolim, tinta, tronco, blocos, mel, bombas, fácil, difícil, curto, longo.</p><button class="bt verde grande largo" data-a="gerarMapa">Criar e jogar</button>`, { peq: 1, volta: 'classico' }); },
+    criarMapa() { painel('Criar Mapa (Grátis)', `<label class="campo">Nome do mapa<input id="mNome" maxlength="24" value="Mapa: ${esc(meuNome())}"></label><label class="campo">Descreva a fase<textarea id="mTxt" rows="4" maxlength="300" placeholder="Ex.: um vulcão difícil com martelos, portas rachadas e pedras rolando"></textarea></label><p class="dica" style="margin-bottom:12px">Palavras que funcionam: gelo, lava, espaço, selva, templo, doce, martelo, canhão, laser, barra giratória, plataforma, escada, buraco, porta rachada, trampolim, tinta, tronco, blocos, mel, bombas, fácil, difícil, curto, longo.</p><button class="bt verde grande largo" data-a="gerarMapa">Criar e jogar</button>`, { peq: 1, volta: 'classico' }); },
     preparar() { const m = mapaDe(prep.mapa); painel(nm(m), `<h3>Skin${prep.dois ? ' do Jogador 1' : ''}</h3>${filaEsc('s', prep.skin, 'skin')}${prep.dois ? `<h3>Skin do Jogador 2</h3>${filaEsc('s', prep.skin2, 'skin2')}` : ''}<h3>Animação de Vitória</h3>${filaEsc('a', prep.anim, 'anim')}<p class="dica" style="margin:4px 0 12px">Todos os ${SO.EMOTES.length} emotes já estão liberados na partida.${prep.dois ? ' No teclado: jogador 1 usa WASD, Espaço e E; jogador 2 usa as setas, Enter e Shift.' : ''}</p><button class="bt laranja grande largo" data-a="jogarPrep">Jogar</button>`, { volta: prep.modo === 'personalizado' ? 'personalizado' : 'mapas' }); document.querySelectorAll('#painel .fila').forEach((f, i) => { const s = $('.sel', f); if (s) f.scrollLeft = s.offsetLeft - 60; }); },
     ranqueado() { const p = patente(S.po); painel('Ranqueado', `<p style="margin-bottom:10px">4 jogadores no Block Dash. Só o emote Soquinho Imortal está liberado. Sua patente: <b>${p[0]}</b> (${S.po} PO).</p>${SO.PO.map((v, i) => `<div class="linha"><span class="n">${i + 1}º lugar</span><b class="n" style="flex:none">+${v} PO</b></div>`).join('')}<button class="bt vermelho grande largo" data-a="jogarRanq">Jogar</button>`, { peq: 1 }); },
     eventos() { painel('Eventos', `<p style="margin-bottom:10px">32 jogadores em um Block Dash ampliado. O Top 10 ganha Estrelas para o Stumble Pass, e o campeão leva a Coroa.</p>${[1, 5, 10].map(i => `<div class="linha"><span class="n">${i}º lugar</span>${I.estrela}<b>${SO.ESTRELAS[i - 1]}</b>${i === 1 ? I.coroa + '<b>1</b>' : ''}</div>`).join('')}<button class="bt laranja grande largo" data-a="jogarEvento">Jogar</button>`, { peq: 1 }); },
@@ -149,7 +152,7 @@
     const e = { bloco: cb(50, 42, 22, t.blocos[0]) + cb(100, 34, 26, t.blocos[1]) + cb(76, 64, 20, t.blocos[2]), arena: `<ellipse cx="75" cy="76" rx="58" ry="24" fill="${t.chao[1]}"/><ellipse cx="75" cy="70" rx="58" ry="24" fill="${t.chao[0]}"/>` + (m.sub === 'laser' ? '<path d="M20 62L130 78" stroke="#ff2448" stroke-width="6"/><circle cx="75" cy="68" r="9" fill="#30344d"/>' : m.sub === 'mel' ? `<path d="M75 52l14 6v9l-14 6-14-6v-9z" fill="${t.blocos[2]}"/>` : '<circle cx="75" cy="52" r="17" fill="#23252d"/><path d="M84 38l9-12" stroke="#ff9f1c" stroke-width="5"/>'), corrida: `<path d="M30 112L62 26h28l32 86z" fill="${t.chao[0]}"/><path d="M62 26h28l3 9H59z" fill="#fff"/>` + cb(54 + n % 16, 74, 13, t.blocos[n % t.blocos.length]) + cb(82 + n % 12, 44, 10, t.blocos[(n + 1) % t.blocos.length]) }[m.tipo];
     return `<svg viewBox="0 0 150 118" width="100%" height="118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${e}</svg>`;
   }
-  function ranking() { const l = SO.NOMES_BOTS.filter(n => !S.bloq.includes(n)).map((n, i) => ({ n, po: Math.round(9400 * Math.pow(.93, i) + (i * 37) % 60) })); l.push({ n: SO.JOGADOR.nome, po: S.po, eu: 1 }); return l.sort((a, b) => b.po - a.po); }
+  function ranking() { const l = SO.NOMES_BOTS.filter(n => !S.bloq.includes(n) && n !== meuNome()).map((n, i) => ({ n, po: Math.round(9400 * Math.pow(.93, i) + (i * 37) % 60) })); l.push({ n: meuNome(), po: S.po, eu: 1 }); return l.sort((a, b) => b.po - a.po); }
   const dist = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
   SO.copiaTime = s => SO.SKINS.find(t => { // mesmo desenho e mesmas cores de um time da loja
     if (t.d === 'degrade' || t.d !== s.d) return false; const igual = (a, b) => dist(a, b) < 75;
@@ -159,6 +162,8 @@
   const semGemas = () => aviso('Você não tem gemas suficientes para isso', 'ruim');
 
   const ACOES = SO.ACOES = {
+    nome: () => abrir('nome'),
+    salvarNome() { const n = $('#meuNome').value.replace(/\s+/g, ' ').trim(); if (!n) return aviso('Escreva um nome primeiro', 'ruim'); S.nome = n; gravar(); fechar(); aviso(`Bom jogo, ${n}!`, 'bom'); },
     fechar, perfil: () => abrir('perfil'), personalizar: () => abrir('personalizar'), loja: () => abrir('loja'), amigos: () => abrir('amigos'), passe: () => abrir('passe'), classico: () => abrir('classico'), ranqueado: () => abrir('ranqueado'), eventos: () => abrir('eventos'), personalizado: () => abrir('personalizado'),
     som() { S.som = !S.som; gravar(); abrir('perfil'); },
     cheia() { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; const nao = () => aviso('Este aparelho não deixa abrir em tela cheia por aqui'); if (f) { const p = f.call(e); if (p && p.catch) p.catch(nao); } else nao(); } },

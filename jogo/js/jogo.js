@@ -26,10 +26,10 @@
   SO.iniciar = cfg => {
     SO.fecharPainel(); SO.testando = null;
     const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [];
-    const eu = new SO.Jogador({ nome: SO.JOGADOR.nome, bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu);
+    const eu = new SO.Jogador({ nome: SO.meuNome(), bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu);
     if (cfg.dois) { const d = new SO.Jogador({ nome: 'Jogador 2', bot: false, skin: cfg.skin2, anim: cfg.anim, cor: '#5dff9a' }); J.push(d); hum.push(d); }
     const emb = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    const am = emb(s.amigos), nomes = am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x));
+    const am = emb(s.amigos), nomes = am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x) && x !== SO.meuNome());
     for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: nomes[i % nomes.length] || 'Bot', skin: SO.SKINS[Math.random() * SO.SKINS.length | 0].id, anim: SO.ANIMS[Math.random() * SO.ANIMS.length | 0].id }));
     J.forEach(p => { p.skinD = SO.skinDe(p.skin); p.animD = SO.animDe(p.anim); });
     const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: cfg.modo === 'ranqueado' ? ['soco'] : SO.EMOTES.map(e => e.id) }), J);
@@ -127,5 +127,5 @@
     SO.quadroUI(t);
   }
   addEventListener('resize', tam); addEventListener('orientationchange', () => setTimeout(tam, 250)); SO.lobby(); tam();
-  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
+  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); if (window.SO_VERSAO && !S().nome) SO.ACOES.nome(); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
 })();
