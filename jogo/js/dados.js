@@ -40,8 +40,8 @@ SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.
   achar: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }; // ajudam um celular a achar o outro para a ligação direta
 
 /* Temporada do Ranqueado: a cada 4 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
-   bots = quantos jogadores do computador aparecem na Classificação Global. */
-SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 4, bots: 20, maxPO: 40000 };
+   posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
+SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 4, posicoes: 100, maxPO: 40000 };
 
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {
@@ -56,6 +56,20 @@ SO.PO = [100, 50, 20, 1];
 SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
 SO.PATENTES = [['Bronze', 0, '#b8733a'], ['Prata', 500, '#9fb0c0'], ['Ouro', 1200, '#f2b21b'], ['Platina', 2200, '#3fc6b8'],
   ['Diamante', 3500, '#3aa0ff'], ['Mestre', 5000, '#b04cf0'], ['Lenda Otto', 7500, '#ff5a1f']];
+
+/* PRÊMIOS DO RANQUEADO: [pontos, prêmios]. As patentes começam nos pontos de SO.PATENTES, logo acima.
+   estrelas: voltam a valer em cada temporada. skin e anim: ids das listas abaixo, entregues uma vez só. */
+SO.PREMIOS = [
+  [100, { estrelas: 50 }],                            // Bronze
+  [200, { anim: 'salute' }],
+  [300, { skin: 'ceara' }],
+  ['Prata', { estrelas: 50, skin: 'atleticogo' }],    // ao chegar na patente
+  ['Ouro', { estrelas: 50, skin: 'vasco' }],
+  ['Platina', { estrelas: 50, skin: 'cruzeiro' }],
+  ['Diamante', { estrelas: 50, anim: 'dab' }],
+  ['Mestre', { estrelas: 100, skin: 'barcelona' }],
+  ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }]
+];
 
 /* SKINS: d = desenho (liso, v = listras verticais, h = listras horizontais, faixa = faixa central,
    diagonal, peito = faixas no peito), c = cores da camisa, s = short, m = meia, g = gola e mangas */
