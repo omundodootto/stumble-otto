@@ -32,6 +32,10 @@ SO.BOTS = {
   muitoBonsDepoisDe: 50              // quem passa daqui fica muito bom até 5:00
 };
 
+/* Jogar online: servidores públicos e gratuitos de mensagens (MQTT), sem cadastro. Ver js/rede.js.
+   Se o formato das mensagens mudar, troque o número em "base": versões diferentes do jogo não se misturam. */
+SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], base: 'stumble-otto/v1/', maxJogadores: 8 };
+
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {
   especial: { nome: 'Especial', cor: '#ff3d8b' }, mitica: { nome: 'Mítica', cor: '#e0312f' },

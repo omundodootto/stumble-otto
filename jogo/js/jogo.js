@@ -29,17 +29,19 @@
   let P = null;
   SO.iniciar = cfg => {
     SO.fecharPainel(); SO.testando = null;
-    const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [];
-    const eu = new SO.Jogador({ nome: SO.meuNome(), bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu);
+    const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [], on = cfg.online;
+    if (on) cfg.gente.forEach((g, i) => { const p = new SO.Jogador({ nome: g.nome, bot: false, skin: g.skinD.id, anim: g.animD.id, skinD: g.skinD, animD: g.animD, cor: i === cfg.eu ? '#ffe14d' : '#5dff9a', remoto: i !== cfg.eu }); J.push(p); if (i === cfg.eu) hum.push(p); });
+    else { const eu = new SO.Jogador({ nome: SO.meuNome(), bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu); }
     if (cfg.dois) { const d = new SO.Jogador({ nome: 'Jogador 2', bot: false, skin: cfg.skin2, anim: cfg.anim, cor: '#5dff9a' }); J.push(d); hum.push(d); }
     const emb = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-    const am = emb(s.amigos), nomes = am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x) && x !== SO.meuNome());
-    for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: nomes[i % nomes.length] || 'Bot', skin: SO.SKINS[Math.random() * SO.SKINS.length | 0].id, anim: SO.ANIMS[Math.random() * SO.ANIMS.length | 0].id }));
-    J.forEach(p => { p.skinD = SO.skinDe(p.skin); p.animD = SO.animDe(p.anim); });
-    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: cfg.modo === 'ranqueado' ? ['soco'] : SO.EMOTES.map(e => e.id) }), J);
+    const sm = on ? SO.semente(cfg.semente + 'bots') : Math.random, am = on ? [] : emb(s.amigos), nomes = on ? SO.NOMES_BOTS.map(x => [sm(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x) && x !== SO.meuNome());
+    for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: nomes[i % nomes.length] || 'Bot', skin: SO.SKINS[sm() * SO.SKINS.length | 0].id, anim: SO.ANIMS[sm() * SO.ANIMS.length | 0].id }));
+    J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
+    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: cfg.modo === 'ranqueado' ? ['soco'] : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
-    SO.estado = 'jogo'; SO.P = P; $('#lobby').hidden = true; $('#partida').hidden = false; montarHud(); tam();
+    if (on) on.ligar(mundo);
+    SO.estado = 'jogo'; SO.P = P; SO.mostrarConvite(); $('#lobby').hidden = true; $('#partida').hidden = false; montarHud(); tam();
   };
   function montarHud() {
     const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div><span style="width:62px"></span></div>` +
@@ -79,44 +81,52 @@
     const s = S(), m = P.cfg.modo; let t = '';
     if (m === 'ranqueado') { const v = SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; t = `+${v} PO`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
     else if (m === 'evento') { const v = SO.ESTRELAS[pos - 1] || 0; s.estrelas += v; if (pos === 1) s.coroas++; t = v ? `+${v} Estrelas${pos === 1 ? ' e +1 Coroa Campeão' : ''}` : 'O Top 10 ganha Estrelas'; }
-    else if (venceu) { s.trofeus++; t = '+1 Troféu Normal'; }
+    else if (venceu) { s.trofeus++;  t = '+1 Troféu Normal'; }
     SO.gravar(); P.premio = t; return t;
   }
   function terminar(p) { // p = humano que decidiu o resultado
     P.acabou = true; const venceu = p.pos === 1; premiar(p.pos, venceu);
     if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = p; return; }
-    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div><button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button></div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
+    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
   }
   function verResultado() {
     if (P.acabou) return; const m = P.mundo, h = P.hum;
+    if (P.cfg.online) { // espera 1,2 s a notícia dos outros celulares chegar antes de dizer quem ganhou
+      if (!h[0].tm && !m.fim) return; P.tFim = P.tFim || SO.agora; const esp = SO.agora - P.tFim; if (esp < 1.2 || (esp < 4 && !P.cfg.online.noticias())) return;
+      h[0].pos = P.cfg.online.lugar(); return terminar(h[0]);
+    }
     const g = h.find(p => p.pos === 1); if (g) return terminar(g);
     if (h.every(p => p.pos)) terminar(h.slice().sort((a, b) => a.pos - b.pos)[0]);
   }
-  function largar() { if (P) { P.cena.destruir(); P = SO.P = null; } $('#partida').hidden = true; $('#partida').innerHTML = ''; }
+  function largar() { if (P) { if (P.cfg.online) P.cfg.online.fechar(); P.cena.destruir(); P = SO.P = null; } $('#partida').hidden = true; $('#partida').innerHTML = ''; }
   Object.assign(SO.ACOES, {
-    sairPartida() { largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); },
+    sairPartida() { largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); SO.mostrarConvite(); if (SO.rede.sala) SO.ACOES.sala(); },
     denovo() { const c = P.cfg; largar(); SO.iniciar(c); },
     sairVitoria() { SO.pararHino(); const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
   });
-  function festejar() { SO.estado = 'vitoria'; const p = P.venc; if (bv) vit.remove(bv); bv = new SO.Boneco(p.skinD); bv.an = p.animD; vit.add(bv); $('#partida').hidden = true; $('#vitoria').hidden = false; bv.t0 = SO.agora; SO.hino(p.skin); }
+  function festejar() { SO.estado = 'vitoria'; if (P.cfg.online) P.cfg.online.fechar(); const p = P.venc; if (bv) vit.remove(bv); bv = new SO.Boneco(p.skinD); bv.an = p.animD; vit.add(bv); $('#partida').hidden = true; $('#vitoria').hidden = false; bv.t0 = SO.agora; SO.hino(p.skin); }
 
   /* ---------- laço ---------- */
   function desenhar(c, k, x = 0, y = 0, w = L, h = A) { k.aspect = w / h; k.updateProjectionMatrix(); R.setViewport(x, A - y - h, w, h); R.setScissor(x, A - y - h, w, h); R.render(c, k); }
   function jogo(dt) {
-    const m = P.mundo;
+    const m = P.mundo, on = P.cfg.online;
+    if (on) {
+      const r = on.relogio(), falta = r - m.t; if (P.conta > 0) P.conta = Math.max(0, -r) + dt;
+      if (SO.rede.part === on) { if (falta > 7 && m.t > 0 && !P.acabou && !m.fim) { P.acabou = true; SO.ACOES.sairPartida(); return SO.aviso('Você ficou muito tempo fora e saiu da partida', 'ruim'); } on.quadro(); }
+    }
     if (P.conta > 0) { const a = Math.ceil(P.conta - .2); P.conta -= dt; const b = Math.ceil(P.conta - .2), e = $('#conte'); if (e && e.dataset.n !== '' + b) { e.dataset.n = b; e.textContent = b > 0 ? b : 'Já!'; SO.som(b > 0 ? 'conta' : 'ja'); } if (P.conta <= 0) { if (e) e.remove(); P.ctl.forEach(c => c.pulo = false); } }
     else {
-      P.ac = Math.min(.1, P.ac + dt); entradas(); let pv = P.hum.map(p => p.ent.pulo);
+      P.ac = on ? SO.lim(on.relogio() - m.t, 0, .5) : Math.min(.1, P.ac + dt); entradas(); let pv = P.hum.map(p => p.ent.pulo);
       while (P.ac >= 1 / 60) { P.ac -= 1 / 60; m.passo(1 / 60); P.hum.forEach(p => p.ent.pulo = false); pv = null; }
       if (pv) P.hum.forEach((p, i) => { if (pv[i]) P.ctl[i].pulo = true; }); // quadro sem passo: guarda o toque
-      for (const e of m.ev) { P.cena.evento(e); const meu = P.hum.includes(e.p); if (meu || e.t === 'quebra') SO.som(e.t === 'emote' ? (e.id === 'raio' ? 'raio' : 'dash') : e.t); } m.ev.length = 0;
-      verResultado(); if (!P.acabou && m.fim) { const p = P.hum.find(p => p.pos) || P.hum[0]; terminar(p); }
+      for (const e of m.ev) { if (on && SO.rede.part === on) on.evento(e); P.cena.evento(e); const meu = P.hum.includes(e.p); if (meu || e.t === 'quebra') SO.som(e.t === 'emote' ? (e.id === 'raio' ? 'raio' : 'dash') : e.t); } m.ev.length = 0;
+      verResultado(); if (!P.acabou && m.fim && !on) { const p = P.hum.find(p => p.pos) || P.hum[0]; terminar(p); }
       if (P.espera > 0 && (P.espera -= dt) <= 0) { P.cena.atualizar(0); return festejar(); }
     }
     P.cena.atualizar(dt);
     const rl = $('#rel'), v = $('#viv'), tt = fmt(m.tempo - m.t); if (rl.textContent !== tt) rl.textContent = tt; const vv = m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
     P.hum.forEach((p, i) => { const em = document.querySelectorAll('.emo')[i]; if (em) em.classList.toggle('espera', p.cd > 0); });
-    P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) p = m.jog.find(q => q.vivo && !q.chegou && !(q.volta > 0)) || p; o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
+    P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) p = m.jog.find(q => q.vivo && !q.chegou && !(q.volta > 0)) || p; /* assiste quem sobrou, gente primeiro */ o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
   }
   let ant = 0;
   function quadro(ms) {
@@ -131,5 +141,5 @@
     SO.quadroUI(t);
   }
   addEventListener('resize', tam); addEventListener('orientationchange', () => setTimeout(tam, 250)); SO.lobby(); tam();
-  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); if (window.SO_VERSAO && !S().nome) SO.ACOES.nome(); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
+  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); if (window.SO_VERSAO && !S().nome) SO.ACOES.nome(); SO.rede.ligar(); SO.entrarPeloLink(); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
 })();

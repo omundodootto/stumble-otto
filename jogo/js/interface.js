@@ -12,9 +12,11 @@
     x: ic('<path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/>')
   };
   /* ---------- progresso ---------- */
-  const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [{ n: 'Pipoca', de: 'recebido' }, { n: 'RaioAzul', de: 'recebido' }], bloq: [], som: true, ts: 0 });
+  const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [], bloq: [], id: '', amigosR: [], bloqR: [], invisivel: false, som: true, ts: 0 });
+  const arrumar = s => { s.convites = s.convites.filter(c => c.id); return s; }; // convites antigos eram de jogadores do computador
   let S = novo(), nuvem = null, pronto = false, tSalva;
-  try { const g = JSON.parse(localStorage.getItem(CH)); if (g) S = Object.assign(novo(), g); } catch (e) { }
+  try { const g = JSON.parse(localStorage.getItem(CH)); if (g) S = arrumar(Object.assign(novo(), g)); } catch (e) { }
+  SO.esc = esc;
   SO.S = () => S;
   // no link público cada pessoa escolhe o seu; dentro do Claude, sem escolher, vale o nome de dados.js
   const meuNome = SO.meuNome = () => S.nome || (window.SO_VERSAO ? 'Jogador' : SO.JOGADOR.nome);
@@ -23,7 +25,7 @@
     try {
       const u = await window.claude?.use?.('user'), db = await window.claude?.use?.('db'); if (!u || !db) return; const id = await u.id(); if (!id) return;
       nuvem = db.doc('data/users/' + id + '/progresso'); const r = await nuvem.get(); if (r.metadata && r.metadata.fromCache && !r.exists) return;
-      pronto = true; if (r.exists && r.data().ts > S.ts) { S = Object.assign(novo(), JSON.parse(r.data().dados)); try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) { } if (SO.estado === 'lobby') { lobby(); SO.vestirLobby(); } } else if (S.ts) gravar();
+      pronto = true; if (r.exists && r.data().ts > S.ts) { S = arrumar(Object.assign(novo(), JSON.parse(r.data().dados))); try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) { } if (SO.estado === 'lobby') { lobby(); SO.vestirLobby(); } } else if (S.ts) gravar();
     } catch (e) { }
   })();
 
@@ -70,7 +72,7 @@
     $('#lobby').innerHTML = `<div class="topo"><button class="bt branco perfil" data-a="perfil">Stumble Otto<small>${esc(meuNome())}</small></button><button class="bt" data-a="personalizar">Personalizar</button><span class="esp"></span>
       <span class="conta" title="Gemas">${I.gema}${S.gemas}</span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
       <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
-      <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button></div></div>
+      <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button></div></div>
       <div class="meio"><span class="patente" style="background:${p[2]}">${p[0]} <small>${S.po} PO</small></span></div>
       <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend > 0 ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
     $('#lobby').className = SO.testando ? 'testando' : '';
@@ -80,7 +82,7 @@
   /* ---------- painéis ---------- */
   let atual = null, args = null;
   function painel(tit, corpo, o = {}) { $('#painel').hidden = false; $('#painel').innerHTML = `<section class="folha ${o.peq ? 'peq' : ''}" role="dialog" aria-label="${esc(tit)}"><header><h2>${esc(tit)}</h2>${o.gemas ? `<span class="conta">${I.gema}${S.gemas}</span>` : ''}<button class="bt branco so" data-a="${o.volta || 'fechar'}" aria-label="Fechar">${I.x}</button></header>${o.abas || ''}<div class="rolar">${corpo}</div></section>`; }
-  function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); if (mesmo) $('#painel .rolar').scrollTop = y; }
+  function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); encher(); if (mesmo) $('#painel .rolar').scrollTop = y; }
   const fechar = SO.fecharPainel = () => { SO.pararHino(); atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
   const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
   const ORD = ['especial', 'mitica', 'lendaria', 'epica', 'incomum', 'rara', 'comum'];
@@ -93,11 +95,11 @@
   let prep = null, rasc = null, busca = '';
 
   const TELAS = {
-    nome() { painel(S.nome ? 'Trocar nome' : 'Como você quer se chamar?', `<label class="campo">Seu nome no jogo<input id="meuNome" maxlength="14" value="${esc(S.nome)}" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Até 14 letras"></label><p class="dica" style="margin-bottom:12px">Ele aparece em cima do seu personagem. Você pode trocar quando quiser, tocando no seu nome no menu.</p><button class="bt laranja grande largo" data-a="salvarNome">${S.nome ? 'Salvar' : 'Jogar'}</button>`, { peq: 1 }); $('#meuNome').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ACOES.salvarNome(); }); },
+    nome() { painel(S.nome ? 'Trocar nome' : 'Como você quer se chamar?', `<label class="campo">Seu nome no jogo<input id="meuNome" maxlength="14" spellcheck="false" value="${esc(S.nome)}" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Até 14 letras"></label><p class="dica" style="margin-bottom:12px">Ele aparece em cima do seu personagem. Você pode trocar quando quiser, tocando no seu nome no menu.</p><button class="bt laranja grande largo" data-a="salvarNome">${S.nome ? 'Salvar' : 'Jogar'}</button>`, { peq: 1 }); $('#meuNome').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ACOES.salvarNome(); }); },
     perfil() {
       const p = patente(S.po), prox = SO.PATENTES.find(q => q[1] > S.po);
       const lista = ranking().map((r, i) => `<div class="linha ${r.eu ? 'eu' : ''}"><b class="n" style="flex:0 0 38px">${i + 1}º</b><span class="n">${esc(r.n)}</span><span>${patente(r.po)[0]}</span><b>${r.po} PO</b></div>`).join('');
-      painel(meuNome(), `<div class="resumo"><div>Patente<b class="n">${p[0]}</b>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Pontos Otto<b class="n">${S.po}</b></div><div>Troféus<b class="n">${S.trofeus}</b></div><div>Coroas<b class="n">${S.coroas}</b></div></div><button class="bt" data-a="nome" style="margin-right:8px">Trocar nome</button><button class="bt ${S.som ? 'verde' : 'cinza'}" data-a="som">Som: ${S.som ? 'ligado' : 'desligado'}</button><h3>Classificação Global</h3><p class="dica" style="margin-bottom:8px">Os adversários são jogadores do computador enquanto o modo online não existe.</p>${lista}`);
+      painel(meuNome(), `<div class="resumo"><div>Patente<b class="n">${p[0]}</b>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Pontos Otto<b class="n">${S.po}</b></div><div>Troféus<b class="n">${S.trofeus}</b></div><div>Coroas<b class="n">${S.coroas}</b></div></div><button class="bt" data-a="nome" style="margin-right:8px">Trocar nome</button><button class="bt ${S.som ? 'verde' : 'cinza'}" data-a="som">Som: ${S.som ? 'ligado' : 'desligado'}</button><h3>Classificação Global</h3><p class="dica" style="margin-bottom:8px">Os adversários desta lista são jogadores do computador.</p>${lista}`);
     },
     loja() {
       const L = LISTA[abaLoja]; const meu = { skins: S.skins, emotes: S.emotes, anims: S.anims }[abaLoja];
@@ -114,15 +116,17 @@
       painel('Stumble Pass', h, { gemas: 1 });
     },
     amigos() {
-      const q = busca.trim().toLowerCase(), livre = n => !S.amigos.includes(n) && !S.bloq.includes(n) && !S.convites.some(c => c.n === n);
-      const ach = q ? SO.NOMES_BOTS.filter(n => n.toLowerCase().includes(q)) : [];
-      const ln = (n, b) => `<div class="linha"><span class="n">${esc(n)}</span>${b}</div>`, bt = (a, n, t, c = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(n)}">${t}</button>`, blo = n => bt('bloquear', n, 'Bloquear', 'vermelho');
-      const vaz = t => `<p class="dica">${t}</p>`;
-      painel('Amigos', `<label class="campo">Buscar por nome<input id="busca" value="${esc(busca)}" maxlength="20" autocomplete="off" placeholder="Ex.: Paçoca"></label><div id="achados">${q ? (ach.length ? ach.map(n => ln(n, S.bloq.includes(n) ? bt('desbloquear', n, 'Desbloquear', 'cinza') : livre(n) ? bt('convidar', n, 'Convidar', 'verde') + blo(n) : '<span>' + (S.amigos.includes(n) ? 'Amigo' : 'Convite pendente') + '</span>')).join('') : vaz('Ninguém com esse nome.')) : ''}</div>
-      <claude-share hidden><button class="bt laranja largo" style="margin:10px 0">Mandar o jogo para um amigo</button></claude-share>${window.SO_VERSAO ? '<button class="bt laranja largo" data-a="mandarJogo" style="margin:10px 0">Mandar o jogo para um amigo</button>' : ''}<h3>Amigos (${S.amigos.length})</h3>${S.amigos.map(n => ln(n, bt('desfazer', n, 'Remover', 'cinza') + blo(n))).join('') || vaz('Seus amigos aparecem com mais frequência nas suas partidas.')}
-      <h3>Convites Pendentes (${S.convites.length})</h3>${S.convites.map(c => ln(c.n, c.de === 'recebido' ? bt('aceitar', c.n, 'Aceitar', 'verde') + bt('recusar', c.n, 'Recusar', 'cinza') : '<span>Enviado</span>' + bt('recusar', c.n, 'Cancelar', 'cinza'))).join('') || vaz('Nenhum convite.')}
-      <h3>Bloqueados (${S.bloq.length})</h3>${S.bloq.map(n => ln(n, bt('desbloquear', n, 'Desbloquear', 'cinza'))).join('') || vaz('Quem você bloquear não aparece mais nas partidas.')}
-      <p class="dica" style="margin-top:14px">Por enquanto estes são jogadores do computador. Para jogar com alguém de verdade, use Clássico, Jogar em Dois.</p>`);
+      if (!window.SO_VERSAO) return painel('Amigos', '<p class="dica">Para jogar com amigos de verdade, abra o jogo pelo link da internet: <b>omundodootto.github.io/stumble-otto</b></p>', { peq: 1 });
+      painel('Amigos', `<button class="bt laranja largo" data-a="mandarJogo" style="margin-bottom:12px">Mandar o jogo para um amigo</button><label class="campo">Buscar por nome<input id="busca" value="${esc(busca)}" maxlength="20" autocomplete="off" placeholder="Nome do seu amigo"></label><div id="vivo"></div>`);
+    },
+    online() {
+      if (!window.SO_VERSAO) return TELAS.amigos();
+      painel('Jogar com Amigos', `<p style="margin-bottom:12px">Cada um joga no seu celular, na mesma partida.</p><div class="pilha"><button class="bt laranja grande largo" data-a="criarSala">Criar sala e convidar</button><button class="bt grande largo" data-a="amigos">Ver quem está online</button></div><h3>Tem um código?</h3><div class="codigo"><input id="codSala" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Código da sala" placeholder="5 letras"><button class="bt verde" data-a="entrarCodigo">Entrar</button></div>`, { peq: 1 });
+      $('#codSala').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ACOES.entrarCodigo(); });
+    },
+    sala() {
+      const s = SO.rede.sala; if (!s) return TELAS.online();
+      painel(`Sala ${s.cod}`, `${s.sou ? `<button class="bt laranja grande largo" data-a="mandarSala">Convidar pelo WhatsApp</button><p class="dica" style="margin:8px 0 12px">Quem tocar no link entra direto aqui. Depois de mandar, volte para o jogo.</p>` : ''}<div id="vivo"></div>${s.sou ? `<h3>Partida</h3><label class="campo">Mapa<select id="salaMapa">${opMapas(s.mapa.id)}</select></label><label class="marca"><input type="checkbox" id="salaBots" ${s.bots ? 'checked' : ''}> Completar com jogadores do computador</label>` : ''}<button class="bt cinza largo" data-a="sairSala" style="margin-top:14px">${s.sou ? 'Fechar a sala' : 'Sair da sala'}</button>`);
     },
     classico() { painel('Clássico', `<p class="dica" style="margin-bottom:12px">Tudo liberado nesta partida: skins, emotes e animações. Bots mais fáceis. Vencer dá +1 Troféu Normal.</p><div class="pilha"><button class="bt grande largo" data-a="mapas">Escolher Mapa</button><button class="bt verde grande largo" data-a="criarMapa">Criar Mapa (Grátis)</button><button class="bt laranja grande largo" data-a="emDois">Jogar em Dois</button></div>`, { peq: 1 }); },
     mapas(o) {
@@ -146,6 +150,44 @@
       previa(() => ({ skin: SO.skinDe(S.eq.skin), pose: rasc, longe: 1 }));
     }
   };
+  /* partes de Amigos e da sala que mudam sozinhas: só redesenha quando algo mudou, para não atrapalhar o toque nem o teclado */
+  const ln = (n, b, sub = '') => `<div class="linha"><span class="n">${esc(n)}${sub ? `<small>${sub}</small>` : ''}</span>${b}</div>`, bt = (a, v, t, c = '', n = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(v)}" data-n="${esc(n)}">${t}</button>`, vaz = t => `<p class="dica">${t}</p>`;
+  const ONDE = { lobby: 'No menu', sala: 'Em uma sala', jogo: 'Jogando' };
+  const VIVO = {
+    amigos() {
+      const N = SO.rede, q = busca.trim().toLowerCase(), on = N.online(), bate = n => !q || n.toLowerCase().includes(q), blo = p => bt('bloquear', p.id, 'Bloquear', 'vermelho', p.n);
+      if (!N.conectada()) return vaz('Conectando… Se demorar, confira a sua internet.');
+      const ped = S.convites.filter(c => c.de === 'recebido'), env = S.convites.filter(c => c.de === 'enviado'), fora = S.amigosR.filter(a => !on.some(p => p.id === a.id) && bate(a.n)), lista = on.filter(p => bate(p.n)), bots = q ? SO.NOMES_BOTS.filter(n => bate(n) && !S.bloq.includes(n)).slice(0, 5) : [];
+      const ch = p => bt('chamar', p.id, 'Convidar', 'verde', p.n);
+      return (ped.length ? `<h3>Convites Pendentes (${ped.length})</h3>${ped.map(c => ln(c.n, bt('aceitar', c.id, 'Aceitar', 'verde') + bt('recusar', c.id, 'Recusar', 'cinza') + blo(c), 'Quer ser seu amigo')).join('')}` : '') +
+        `<h3>Online agora (${lista.length})</h3>${lista.map(p => ln(p.n, ch(p) + (N.amigo(p.id) ? '' : S.convites.some(c => c.id === p.id) ? '' : bt('pedirAmigo', p.id, '+ Amigo', '', p.n)) + blo(p), (N.amigo(p.id) ? 'Seu amigo. ' : '') + ONDE[p.e])).join('') || vaz(q ? `Ninguém com esse nome está online agora. Peça para a pessoa abrir o jogo ou mande o link para ela.` : 'Ninguém online além de você. Mande o link para um amigo abrir o jogo.')}` +
+        `<h3>Amigos (${S.amigosR.length})</h3>${S.amigosR.filter(a => bate(a.n)).map(a => ln(a.n, bt('desfazer', a.id, 'Remover', 'cinza') + blo(a), fora.includes(a) ? 'Fora do jogo' : 'Online')).join('') || vaz('Toque em "+ Amigo" em quem estiver online.')}` +
+        (env.length ? `<h3>Pedidos enviados</h3>${env.map(c => ln(c.n, bt('recusar', c.id, 'Cancelar', 'cinza'))).join('')}` : '') +
+        (bots.length || S.amigos.length ? `<h3>Jogadores do computador</h3>${S.amigos.filter(bate).map(n => ln(n, bt('tirarBot', n, 'Remover', 'cinza'))).join('')}${bots.filter(n => !S.amigos.includes(n)).map(n => ln(n, bt('bloquearBot', n, 'Bloquear', 'vermelho'))).join('')}` : '') +
+        `<h3>Bloqueados (${S.bloqR.length + S.bloq.length})</h3>${S.bloqR.map(b => ln(b.n, bt('desbloquear', b.id, 'Desbloquear', 'cinza'))).join('')}${S.bloq.map(n => ln(n, bt('desbloquearBot', n, 'Desbloquear', 'cinza'), 'Computador')).join('')}${S.bloqR.length + S.bloq.length ? '' : vaz('Quem você bloquear não consegue te convidar.')}` +
+        `<h3>Privacidade</h3><button class="bt ${S.invisivel ? 'cinza' : 'verde'}" data-a="visivel">Aparecer na lista online: ${S.invisivel ? 'não' : 'sim'}</button><p class="dica" style="margin-top:8px">Os outros veem só o seu nome do jogo. Não use seu nome completo.</p>`;
+    },
+    sala() {
+      const N = SO.rede, s = N.sala; if (!s) return ''; const a = Date.now();
+      if (!N.conectada()) return vaz('Conectando… Se demorar, confira a sua internet.');
+      if (!s.sou && !s.dono) return vaz(a - s.h0 < 9000 ? 'Procurando a sala…' : 'Ninguém respondeu ainda. Confira o código e peça para quem criou a sala deixar o jogo aberto.');
+      const lista = `<div class="gente">${s.jog.map(p => `<span>${esc(p.n)}${p.id === N.id ? ' (você)' : ''}<small>${p.id !== N.id && a - p.v > 9000 ? 'Saiu por um instante' : p.id === s.dono ? 'Dono da sala' : p.j ? 'Jogando' : 'Pronto'}</small></span>`).join('')}</div>`;
+      const pode = s.sou && N.presentes().length > 1;
+      let h = `<h3>Na sala (${s.jog.length} de ${SO.REDE.maxJogadores})</h3>${lista}`;
+      if (s.sou) {
+        const on = N.online().filter(p => !s.jog.some(j => j.id === p.id)); h += `<button class="bt verde grande largo" data-a="comecarSala" ${pode ? '' : 'disabled'}>${pode ? 'Começar' : 'Esperando alguém entrar'}</button>`;
+        if (on.length) h += `<h3>Convidar quem está online</h3>${on.slice(0, 30).map(p => ln(p.n, bt('chamar', p.id, 'Convidar', 'verde', p.n), (N.amigo(p.id) ? 'Seu amigo. ' : '') + ONDE[p.e])).join('')}`;
+      } else h += `<p class="dica">Mapa: <b>${esc(nm(s.mapa))}</b>${s.bots ? ', com jogadores do computador' : ''}.</p><p class="dica"><b>${a - s.visto > 9000 ? `Esperando ${esc(s.donoNome)} voltar para o jogo…` : `Esperando ${esc(s.donoNome)} começar…`}</b></p>`;
+      return h;
+    }
+  };
+  function encher() { const v = $('#vivo'); if (!v || !VIVO[atual]) return; const h = VIVO[atual](); if (v._h !== h) { v._h = h; v.innerHTML = h; } }
+  SO.redeMudou = () => { if (SO.estado !== 'lobby') return; if (atual === 'sala' && !SO.rede.sala) return fechar(); encher(); const k = SO.rede.sala ? SO.rede.sala.jog.length : -1, p = S.convites.length; if (k + ':' + p !== SO.redeMudou.k) { SO.redeMudou.k = k + ':' + p; lobby(); } };
+  SO.mostrarConvite = () => { const e = $('#convite'), c = SO.rede.convite; if (!c || SO.estado !== 'lobby' || Date.now() > c.ate) { e.hidden = true; return; } e.innerHTML = `<b>${esc(c.n)} te chamou para jogar!</b><div><button class="bt branco" data-a="conviteNao">Agora não</button><button class="bt verde" data-a="conviteSim">Entrar</button></div>`; e.hidden = false; };
+  setInterval(() => { if (SO.rede && SO.rede.convite) SO.mostrarConvite(); encher(); }, 3000);
+  /* link com ?sala=CODIGO: guarda o código e entra assim que a pessoa tiver um nome */
+  let salaLink = new URL(location.href).searchParams.get('sala'); if (salaLink) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); }
+  const entrarPeloLink = SO.entrarPeloLink = () => { if (!salaLink || !S.nome || !window.SO_VERSAO) return; const c = salaLink; salaLink = null; if (SO.rede.entrarSala(c)) abrir('sala'); else aviso('Esse link de sala não é válido', 'ruim'); };
   const mapaDe = SO.mapaDe = id => SO.MAPAS.concat(S.mapas).find(m => m.id === id) || SO.MAPAS[0];
   function desenhoMapa(m) { // ilustração simples: três blocos nas cores do tema
     const t = SO.TEMAS[m.tema], n = [...m.id].reduce((a, c) => a * 7 + c.charCodeAt(0) & 1023, 3), cb = (x, y, s, c) => `<path d="M${x} ${y}l${s} ${s / 2}l${-s} ${s / 2}l${-s} ${-s / 2}z" fill="#fff"/><path d="M${x} ${y}l${s} ${s / 2}l${-s} ${s / 2}l${-s} ${-s / 2}z" fill="${c}" opacity=".75"/><path d="M${x - s} ${y + s / 2}l${s} ${s / 2}v${s}l${-s} ${-s / 2}z" fill="${c}"/><path d="M${x + s} ${y + s / 2}l${-s} ${s / 2}v${s}l${s} ${-s / 2}z" fill="${c}"/><path d="M${x + s} ${y + s / 2}l${-s} ${s / 2}v${s}l${s} ${-s / 2}z" opacity=".22"/>`;
@@ -163,7 +205,7 @@
 
   const ACOES = SO.ACOES = {
     nome: () => abrir('nome'),
-    salvarNome() { const n = $('#meuNome').value.replace(/\s+/g, ' ').trim(); if (!n) return aviso('Escreva um nome primeiro', 'ruim'); S.nome = n; gravar(); fechar(); aviso(`Bom jogo, ${n}!`, 'bom'); },
+    salvarNome() { const n = $('#meuNome').value.replace(/\s+/g, ' ').trim(); if (!n) return aviso('Escreva um nome primeiro', 'ruim'); S.nome = n; gravar(); fechar(); aviso(`Bom jogo, ${n}!`, 'bom'); SO.rede.ligar(); SO.rede.presenca(); entrarPeloLink(); },
     fechar, perfil: () => abrir('perfil'), personalizar: () => abrir('personalizar'), loja: () => abrir('loja'), amigos: () => abrir('amigos'), passe: () => abrir('passe'), classico: () => abrir('classico'), ranqueado: () => abrir('ranqueado'), eventos: () => abrir('eventos'), personalizado: () => abrir('personalizado'),
     som() { S.som = !S.som; gravar(); abrir('perfil'); },
     cheia() { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; const nao = () => aviso('Este aparelho não deixa abrir em tela cheia por aqui'); if (f) { const p = f.call(e); if (p && p.catch) p.catch(nao); } else nao(); } },
@@ -173,9 +215,16 @@
     ouvir(d) { if (!S.som) return aviso('O som está desligado. Ligue tocando no seu nome.'); SO.hino(d.v); },
     testar(d) { SO.testando = { id: d.v, emote: d.t === 'emotes' }; fechar(); }, pararTeste() { SO.testando = null; lobby(); abrir('loja'); },
     coletar() { const i = S.coletado + 1; if (nivelPasse() < i) return; S.coletado = i; S.gemas += i * SO.PASSE.gemasPorNivel; gravar(); SO.som('moeda'); aviso(`+${i * SO.PASSE.gemasPorNivel} gemas`, 'bom'); abrir('passe'); },
-    convidar(d) { S.convites.push({ n: d.v, de: 'enviado' }); gravar(); abrir('amigos'); setTimeout(() => { const k = S.convites.findIndex(c => c.n === d.v && c.de === 'enviado'); if (k < 0) return; S.convites.splice(k, 1); S.amigos.push(d.v); gravar(); aviso(d.v + ' aceitou seu convite', 'bom'); if (atual === 'amigos' && document.activeElement.id !== 'busca') abrir('amigos'); }, 5000); },
-    aceitar(d) { S.convites = S.convites.filter(c => c.n !== d.v); S.amigos.push(d.v); gravar(); abrir('amigos'); }, recusar(d) { S.convites = S.convites.filter(c => c.n !== d.v); gravar(); abrir('amigos'); }, desfazer(d) { S.amigos = S.amigos.filter(n => n !== d.v); gravar(); abrir('amigos'); },
-    bloquear(d) { S.amigos = S.amigos.filter(n => n !== d.v); S.convites = S.convites.filter(c => c.n !== d.v); if (!S.bloq.includes(d.v)) S.bloq.push(d.v); gravar(); abrir('amigos'); }, desbloquear(d) { S.bloq = S.bloq.filter(n => n !== d.v); gravar(); abrir('amigos'); },
+    online() { if (SO.rede.sala) return abrir('sala'); abrir('online'); }, sala: () => abrir('sala'),
+    criarSala() { SO.rede.criarSala(); abrir('sala'); }, sairSala() { SO.rede.sairSala(); if (atual) fechar(); },
+    entrarCodigo() { if (SO.rede.entrarSala($('#codSala').value)) abrir('sala'); else aviso('O código tem 5 letras', 'ruim'); },
+    mandarSala: () => SO.compartilhar('Entra na minha sala do Stumble Otto!', SO.rede.link()), comecarSala: () => SO.rede.comecar(),
+    chamar(d, el) { const nova = !SO.rede.sala; if (!SO.rede.chamar(d.v)) return aviso('Sem conexão. Tente de novo.', 'ruim'); aviso(`Convite enviado para ${d.n}`, 'bom'); if (nova) abrir('sala'); else { el.disabled = true; el.textContent = 'Enviado'; } },
+    conviteSim() { const c = SO.rede.responder(true); if (c && SO.rede.entrarSala(c)) abrir('sala'); }, conviteNao: () => SO.rede.responder(false),
+    pedirAmigo(d) { SO.rede.pedirAmizade(d.v, d.n); aviso(`Pedido enviado para ${d.n}`, 'bom'); encher(); }, aceitar(d) { SO.rede.aceitarAmizade(d.v); encher(); lobby(); }, recusar(d) { S.convites = S.convites.filter(c => c.id !== d.v); gravar(); encher(); lobby(); }, desfazer(d) { S.amigosR = S.amigosR.filter(a => a.id !== d.v); gravar(); encher(); },
+    bloquear(d) { S.amigosR = S.amigosR.filter(a => a.id !== d.v); S.convites = S.convites.filter(c => c.id !== d.v); S.bloqR.push({ id: d.v, n: d.n }); gravar(); encher(); lobby(); }, desbloquear(d) { S.bloqR = S.bloqR.filter(b => b.id !== d.v); gravar(); encher(); },
+    tirarBot(d) { S.amigos = S.amigos.filter(n => n !== d.v); gravar(); encher(); }, bloquearBot(d) { S.amigos = S.amigos.filter(n => n !== d.v); S.bloq.push(d.v); gravar(); encher(); }, desbloquearBot(d) { S.bloq = S.bloq.filter(n => n !== d.v); gravar(); encher(); },
+    visivel() { S.invisivel = !S.invisivel; gravar(); SO.rede.presenca(); encher(); },
     mapas() { abrir('mapas', { dois: prep && prep.dois }); },
     emDois() { prep = { modo: 'classico', dois: true }; abrir('mapas', { dois: true }); }, criarMapa: () => abrir('criarMapa'),
     mapa(d) { prepara({ modo: 'classico', dois: !!(args && args.dois), mapa: d.v }); },
@@ -197,7 +246,7 @@
   function prepara(o) { prep = Object.assign({ skin: S.eq.skin, skin2: 'brasil', anim: S.eq.anim }, o); abrir('preparar'); if (!o.dois) prep.dois = false; }
   document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = ACOES[b.dataset.a]; if (f) { SO.som('toque'); if (b.dataset.a === 'classico') prep = null; f(b.dataset, b); } });
   document.addEventListener('input', e => {
-    const t = e.target; if (t.id === 'busca') { busca = t.value; const p = t.selectionStart; abrir('amigos'); const n = $('#busca'); n.focus(); n.setSelectionRange(p, p); }
+    const t = e.target; if (t.id === 'busca') { busca = t.value; encher(); } if (t.id === 'salaMapa') SO.rede.configurar(t.value); if (t.id === 'salaBots') SO.rede.configurar(null, t.checked);
     if (t.id === 'pBots') $('#vBots').textContent = t.value; if (t.id === 'sDes') rasc.d = t.value; if (t.id === 'sNome' || t.id === 'aNome') rasc.nome = t.value;
     if (t.dataset.cor) { const k = t.dataset.cor; if (isNaN(k)) rasc[k] = t.value; else rasc.c[+k] = t.value; } if (t.dataset.mov) rasc[t.dataset.mov] = +t.value;
   });
