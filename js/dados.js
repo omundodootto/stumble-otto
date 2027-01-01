@@ -60,13 +60,13 @@ SO.PATENTES = [['Bronze', 0, '#b8733a'], ['Prata', 500, '#9fb0c0'], ['Ouro', 120
 /* PRÊMIOS DO RANQUEADO: [pontos, prêmios]. As patentes começam nos pontos de SO.PATENTES, logo acima.
    estrelas: voltam a valer em cada temporada. skin e anim: ids das listas abaixo, entregues uma vez só. */
 SO.PREMIOS = [
-  [100, { estrelas: 50 }],                            // Bronze
+  [100, { estrelas: 20 }],                            // Bronze
   [200, { anim: 'salute' }],
   [300, { skin: 'ceara' }],
-  ['Prata', { estrelas: 50, skin: 'atleticogo' }],    // ao chegar na patente
-  ['Ouro', { estrelas: 50, skin: 'vasco' }],
-  ['Platina', { estrelas: 50, skin: 'cruzeiro' }],
-  ['Diamante', { estrelas: 50, anim: 'dab' }],
+  ['Prata', { estrelas: 35, skin: 'atleticogo', anim: 'dab' }],    // ao chegar na patente
+  ['Ouro', { estrelas: 40, skin: 'vasco', anim: 'hype' }],
+  ['Platina', { estrelas: 50, skin: 'ajax', anim: 'default' }],
+  ['Diamante', { estrelas: 50, skin: 'cruzeiro' }],
   ['Mestre', { estrelas: 100, skin: 'barcelona' }],
   ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }]
 ];
