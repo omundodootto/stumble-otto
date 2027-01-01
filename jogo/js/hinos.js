@@ -21,6 +21,8 @@
       { tipo: 'hino', ini: 2, obra: 'Himno Nacional Argentino, coro "Sean eternos los laureles"', autor: 'Blas Parera, 1813' }),
     franca: t(138, 65, 'hino', '1 5 1 5 1 1 4 5 1/5 1', "5:.5 | 5:5.5 5:.5 3:1.5 1:.5 | 2:6 -:1.5 5:.5 | 5:5.5 5:.5 3:1.5 1:.5 | 2:5 -:1 5, | 1:4 - 2 | 3:4 - - | 4:4 5 6 | 2:5 -:1 6 | 5:5.5 3:.5 4:1.5 2:.5 | 1:8",
       { tipo: 'hino', ini: .5, obra: 'La Marseillaise, refrão "Aux armes, citoyens"', autor: 'Rouget de Lisle, 1792' }),
+    gremio: t(106, 65, 'marcha', '17 17/4 57/1 1/4 57/1 1', "1:5 1:1 3:1 7b,:1 | 7b, 6,:4 4:1.5 2:.5 | 2 1:3 7,:1 1:1 2:1 | 3:3 1:1 - 4:1.5 2:.5 | 2 1:4 6,:1 7,:1 | 1:8",
+      { tipo: 'hino', obra: 'Hino Rio-Grandense, refrão "Sirvam nossas façanhas", que a torcida canta no estádio', autor: 'Joaquim José Mendanha, século XIX' }), // o hino do clube (Lupicínio Rodrigues, m. 1974) é protegido até o fim de 2044
     fluminense: t(196, 58, 'marcha', "1 1 4 1 1 4/1 1/5 1", "3:1 4:1 | 5 5:3 5:1 6:1 7:1 | 1' 3':4 3':1 2':1 | 1' 6:4 1' | 5:5 -:1 1':1 2':1 | 3' 3' 3':1 1':1 2':1 1':1 | 6:4 5 1' | 3' 1':4 2' | 1':8",
       { tipo: 'hino', ini: 2, obra: "primeiro hino do clube (1915), com a melodia de It's a Long Way to Tipperary", autor: 'Jack Judge e Harry Williams, 1912' }),
     botafogo: t(136, 61, 'hino', '1 5 57 1 67 2m 1/57 1', "4#:1.5 5:.5 | 6:4 6:1.5 5:.5 4#:1.5 5:.5 | 6:4 6:1 -:1 5:1.5 4#:.5 | 4:4 4:1.5 -:.5 2:1.5 6:.5 | 4#:4 5 4#:1.5 5:.5 | 7b 6:3.5 -:.5 5#:1.5 6:.5 | 2':4 2':1.5 1':.5 7:1.5 6:.5 | 5:4 5 2' | 1':8",
@@ -31,7 +33,6 @@
       { tipo: 'hino', ini: 6, obra: 'When the Reds Go Marching In (melodia de When the Saints Go Marching In)', autor: 'tradicional' }),
 
     /* ---- temas originais ---- */
-    gremio: t(128, 62, 'vaneira', '1 5 6m 4/5 1', "5,:1 1:1 3:3 2:1 1 | 2:3 5,:1 2:1 3:1 4 | 3:1 1:1 6,:3 1:1 3 | 4:1 3:1 2 7,:1 2:1 5 | 1:8"),
     saopaulo: t(122, 60, 'marcha', '1 6m 4 5 1', "3:3 3:1 5 3 | 1':4 7:1 6:1 5 | 6:3 4:1 6 1' | 7:3 6:1 5 7 | 1':8"),
     santos: t(132, 65, 'marchinha', '1 2m 5 1/5 1', "5 3:1 5:1 6 5 | 4:1 2:1 4 6:3 4:1 | 5:1 4:1 2 7, 2 | 3:1 4:1 5 2:1 3:1 2 | 1:8"),
     realmadrid: t(118, 62, 'pasodoble', '6m 5 4 3 6m', "6:3 7:1 1':1 7:1 6 | 5:3 6:1 7:1 6:1 5 | 4:1 5:1 6:3 1':1 6 | 7:3 1':1 7:1 6:1 5# | 6:8"),
