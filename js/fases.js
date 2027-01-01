@@ -4,6 +4,8 @@
   const LARG = 8;
   function semente(s) { let h = 7; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return () => { h = (h + 0x6D2B79F5) | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
+  SO.semente = semente;
+
   /* m = mundo, z = início (anda para -z), y = altura, r = sorteio, f = dificuldade. Devolve [comprimento, subida] */
   const P = {
     plano(m, z, y) { m.chao(0, LARG, z - 6, z, y); return [6, 0]; },
@@ -28,7 +30,7 @@
     lasers(m, z, y, r, f) { m.chao(0, LARG, z - 12, z, y); for (let i = 0; i < 3; i++) m.perigos.push({ t: 'laser', x0: 0, x1: LARG, z: z - 2.8 - i * 3.3, y: y + 0.4, amp: i === 1 ? 1 : 0, zb: z - 2.8 - i * 3.3, v: 1.2 * f }); return [12, 0]; },
     rolos(m, z, y, r, f) { for (let i = 0; i < 4; i++) { const a = z - i * 2.6; m.chao(0, LARG, a - 2.6, a, y); m.zona(0, LARG, a - 2.6, a, y, { t: 'rolo', vx: (i % 2 ? 1 : -1) * 2.6 * f }); } return [10.4, 0]; },
     portas(m, z, y, r) { m.chao(0, LARG, z - 9, z, y); const boa = r() * 4 | 0, b2 = (boa + 1 + (r() * 3 | 0)) % 4; for (let i = 0; i < 4; i++) m.bloco(i * 2, i * 2 + 2, y, y + 3, z - 6, z - 5, i === boa || i === b2); return [9, 0]; },
-    azulejos(m, z, y, r) { for (let l = 0; l < 4; l++) { const a = r() * 4 | 0; for (let c = 0; c < 4; c++) { const s = m.chao(c * 2, c * 2 + 2, z - l * 2.2 - 2.2, z - l * 2.2, y, 0.5); s.piso = 1; s.falso = c !== a && c !== (a + 2) % 4; if (s.falso) { s.pisou = () => { if (!s.q) { s.q = 0.18; m.ev.push({ t: 'quebra', x: c * 2 + 1, y, z: (s.z0 + s.z1) / 2 }); } }; m.tempor.push(s); } } } return [8.8, 0]; },
+    azulejos(m, z, y, r) { for (let l = 0; l < 4; l++) { const a = r() * 4 | 0; for (let c = 0; c < 4; c++) { const s = m.chao(c * 2, c * 2 + 2, z - l * 2.2 - 2.2, z - l * 2.2, y, 0.5); s.piso = 1; s.falso = c !== a && c !== (a + 2) % 4; if (s.falso) { s.pisou = (p, longe) => { if (!s.q) { s.q = 0.18; m.ev.push({ t: 'quebra', x: c * 2 + 1, y, z: (s.z0 + s.z1) / 2 }, { t: 'pisou', s, longe }); } }; m.tempor.push(s); } } } return [8.8, 0]; },
     vira(m, z, y, r, f) { for (let l = 0; l < 4; l++) for (let c = 0; c < 4; c++) { const s = m.chao(c * 2, c * 2 + 2, z - l * 2.4 - 2.4, z - l * 2.4, y, 0.5); s.piso = 1; s.pisca = (c + l) % 2 ? 0 : Math.PI; s.pv = 1.5 * f; m.tempor.push(s); } return [9.6, 0]; },
     tinta(m, z, y, r) { m.chao(0, LARG, z - 12, z, y); for (let i = 0; i < 4; i++) { const x = r() * 4.5; m.zona(x, x + 3.5, z - 3 - i * 2.8, z - 0.8 - i * 2.8, y, { t: 'tinta' }); } m.perigos.push({ t: 'barra', x: 4, z: z - 6, y: y + 0.45, l: 3.8, v: 1, a: 0 }); return [12, 0]; },
     elastico(m, z, y) { m.chao(0, LARG, z - 3, z, y); m.zona(0, LARG, z - 3, z - 1.2, y, { t: 'mola', dz: -7.4 }); return [8, 0]; },
@@ -79,7 +81,7 @@
     regras(p, dt) {
       let y = 0; for (const s of this.segs) if (p.z < s.z0) { y = s.y; if (s.chk && p.chao && p.z < s.z0 - 0.3 && p.chk.z > s.z0 - 1.3) p.chk = { x: 4, y: s.y, z: s.z0 - 1.3 }; }
       if (p.y < y - 5) return this.cair(p, 'queda');
-      if (p.z < this.chegada) { p.chegou = this.t; p.pos = ++this.nCheg; this.ev.push({ t: 'chegou', p }); if (this.jog.every(q => q.chegou)) this.acabar(); }
+      if (p.z < this.chegada) { p.chegou = p.tm = this.t; p.pos = ++this.nCheg; this.ev.push({ t: 'chegou', p }); if (this.jog.every(q => q.chegou)) this.acabar(); }
     }
     pensar(p, dt) {
       const ia = p.ia, e = p.ent, sg = this.segs.find(s => p.z < s.z0 + 0.5 && p.z > s.z1 - 0.01), n = sg ? sg.n : 'plano';
@@ -121,7 +123,7 @@
       const s = this.cfg.sub; this.W = 16; this.tiles = []; this.L = 16; const add = (x, z, l, y) => { const q = { x0: x, x1: x + l, z0: z, z1: z + l, y1: y, y0: y - 0.5, piso: 1, tile: 1 }; this.solidos.push(q); this.tiles.push(q); return q; };
       this.yMorte = -7;
       if (s === 'laser') { this.solidos.push({ x0: 1, x1: 15, z0: 1, z1: 15, y0: -1, y1: 0, piso: 1 }); this.feixes = [{ a: 0, v: 0.75, y: 0.4 }]; }
-      if (s === 'mel') { this.yMorte = -12; for (let n = 0; n < 3; n++) for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) if (Math.hypot(i - 4, j - 4) < 4.8) { const q = add(1 + i * 1.56, 1 + j * 1.56, 1.5, -n * 4); q.nv = n; q.pisou = () => { if (!q.q) q.q = 0.75 / (this.cfg.vel || 1); }; } }
+      if (s === 'mel') { this.yMorte = -12; for (let n = 0; n < 3; n++) for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) if (Math.hypot(i - 4, j - 4) < 4.8) { const q = add(1 + i * 1.56, 1 + j * 1.56, 1.5, -n * 4); q.nv = n; q.pisou = (p, longe) => { if (!q.q) { q.q = 0.75 / (this.cfg.vel || 1); this.ev.push({ t: 'pisou', s: q, longe }); } }; } }
       if (s === 'bomba') { for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) add(1 + i * 2, 1 + j * 2, 2, 0); this.bombas = []; this.pb = 2; }
       SO.sortearBots(this.jog.filter(p => p.bot), this.cfg.facil);
     }
@@ -134,7 +136,7 @@
         for (const f of this.feixes) { f.a += (f.op && t > 32 ? -1 : 1) * (0.75 + t * 0.014) * vel * dt; const c = Math.cos(f.a), n = Math.sin(f.a); for (const p of this.jog) if (p.vivo && p.y < f.y + 0.08 && p.y > -1 && Math.abs(-(p.x - 8) * n + (p.z - 8) * c) < 0.28) this.cair(p, 'laser'); }
       }
       if (s === 'bomba') {
-        this.pb -= dt; if (this.pb <= 0) { this.pb = Math.max(0.35, 1.5 - t * 0.022) / vel; const v = this.tiles.filter(q => !q.off && !q.alvo), viv = this.jog.filter(p => p.vivo); if (v.length > 3) { const h = viv[Math.random() * viv.length | 0], q = (Math.random() < 0.5 && h && v.find(q => q.x0 < h.x && q.x1 > h.x && q.z0 < h.z && q.z1 > h.z)) || v[Math.random() * v.length | 0]; q.alvo = 1; q.aviso = true; this.bombas.push({ q, t: 1.5, x: q.x0 + 1, z: q.z0 + 1 }); } }
+        this.pb -= dt; if (this.pb <= 0) { this.pb = Math.max(0.35, 1.5 - t * 0.022) / vel; const v = this.tiles.filter(q => !q.off && !q.alvo), viv = this.cfg.semente ? [] : this.jog.filter(p => p.vivo), rnd = this.rnd; /* online a bomba não mira em ninguém, para cair igual em todos */ if (v.length > 3) { const h = viv[rnd() * viv.length | 0], q = (rnd() < 0.5 && h && v.find(q => q.x0 < h.x && q.x1 > h.x && q.z0 < h.z && q.z1 > h.z)) || v[rnd() * v.length | 0]; q.alvo = 1; q.aviso = true; this.bombas.push({ q, t: 1.5, x: q.x0 + 1, z: q.z0 + 1 }); } }
         for (const b of this.bombas) { b.t -= dt; if (b.t <= 0) { b.fim = 1; b.q.off = true; this.ev.push({ t: 'quebra', x: b.x, y: 0, z: b.z }); for (const p of this.jog) if (p.vivo) { const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz); if (d < 1.9) this.bater(p, dx / (d || 1) * 7, dz / (d || 1) * 7); } } }
         this.bombas = this.bombas.filter(b => !b.fim);
       }

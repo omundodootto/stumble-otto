@@ -80,3 +80,13 @@ button.item{cursor:pointer;color:inherit}button.item b{padding-bottom:8px}
 #vitoria{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(34px + var(--sa)) 16px calc(28px + var(--sb));pointer-events:none;z-index:3}#vitoria h1{font-size:clamp(52px,13vw,120px);line-height:1;color:#fff;-webkit-text-stroke:8px #0b3a94;paint-order:stroke fill}#vitoria .bt{pointer-events:auto;min-width:180px}
 @media(max-height:480px){#vitoria{padding-top:10px;padding-bottom:12px}#vitoria h1{font-size:60px}}
 #carregando{position:fixed;inset:0;background:linear-gradient(#1478ff 35%,#ff7a1a);color:#fff;display:grid;place-content:center;text-align:center;z-index:20}#carregando b{font:400 54px "Lilita One",sans-serif}
+/* jogar online */
+.linha .n small{display:block;font:600 13px/1.2 Nunito,sans-serif;color:#3c5186}.linha{flex-wrap:wrap}.linha .n{flex:1 1 110px}
+.codigo{display:flex;gap:9px}.codigo input{flex:1;border:2px solid #b9cdf4;border-radius:12px;background:#fff;padding:9px 12px;font:400 22px "Lilita One",sans-serif;text-transform:uppercase;letter-spacing:3px;-webkit-user-select:text;user-select:text}.codigo input::placeholder{letter-spacing:0;text-transform:none;font-size:17px;color:#64718b}
+.marca{display:flex;gap:10px;align-items:center;font-weight:800;min-height:44px}.marca input{width:24px;height:24px;accent-color:var(--lar);flex:none}
+.bt:disabled{opacity:.6;cursor:default}
+#convite{position:fixed;left:50%;top:calc(10px + var(--sa));transform:translateX(-50%);z-index:8;width:min(94vw,420px);background:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 0 0 4px var(--lar),0 10px 30px rgba(8,22,66,.4);text-align:center}#convite b{display:block;font-size:18px;margin-bottom:10px}#convite div{display:flex;gap:9px}#convite .bt{flex:1}
+.gente{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}.gente span{background:#fff;border-radius:13px;padding:6px 14px;font-weight:800;line-height:1.2}.gente small{display:block;font:600 13px/1.2 Nunito,sans-serif;color:#3c5186}
+#convite:not([hidden])~#avisos{top:calc(138px + var(--sa))}
+@media(max-height:480px){.lado{gap:6px;top:55%}.lado .bt{min-height:42px;padding-block:5px 8px}}
+@media(max-width:700px){.topo{gap:5px}.topo .bt:not(.so){padding-inline:10px;font-size:16px}.topo .conta{padding:0 8px 0 6px;font-size:16px}}

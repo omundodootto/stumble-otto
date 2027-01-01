@@ -15,10 +15,10 @@
     } catch (e) { } // sem internet: continua jogando
   }
   function trocar() { // nunca no meio de uma partida nem com um menu aberto
-    if (!nova || SO.estado !== 'lobby' || !document.querySelector('#painel').hidden) return;
+    if (!nova || SO.rede.sala || SO.estado !== 'lobby' || !document.querySelector('#painel').hidden) return;
     const v = nova; nova = null; SO.aviso('Atualizando o jogo…', 'bom');
     setTimeout(() => {
-      if (SO.estado !== 'lobby' || !document.querySelector('#painel').hidden) { nova = v; return; }
+      if (SO.rede.sala || SO.estado !== 'lobby' || !document.querySelector('#painel').hidden) { nova = v; return; }
       const u = new URL(location.href); u.searchParams.set('v', v); location.replace(u);
     }, 900);
   }
@@ -27,9 +27,9 @@
   setInterval(conferir, 60000); conferir();
   document.addEventListener('visibilitychange', conferir); addEventListener('pageshow', conferir);
 
-  SO.ACOES.mandarJogo = async () => {
-    const link = location.origin + location.pathname;
-    try { if (navigator.share) return await navigator.share({ title: 'Stumble Otto', text: 'Joga Stumble Otto comigo!', url: link }); } catch (e) { if (e.name === 'AbortError') return; }
+  SO.ACOES.mandarJogo = () => SO.compartilhar('Joga Stumble Otto comigo!', location.origin + location.pathname);
+  SO.compartilhar = async (text, link) => {
+    try { if (navigator.share) return await navigator.share({ title: 'Stumble Otto', text, url: link }); } catch (e) { if (e.name === 'AbortError') return; }
     try { await navigator.clipboard.writeText(link); SO.aviso('Link copiado. Agora é só colar na conversa.', 'bom'); } catch (e) { SO.aviso(link); }
   };
 })();
