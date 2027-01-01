@@ -1,0 +1,68 @@
+/* RANKING: temporada de 4 dias e Classificação Global com jogadores de verdade.
+   Não há servidor próprio nem cadastro. Cada celular deixa um bilhete com nome do jogo e pontos nos mesmos servidores
+   públicos do online (SO.REDE), com a opção "guardar o último". Por isso quem está fora do jogo também aparece.
+   Cada celular guarda uma cópia dos bilhetes que viu e devolve os que sumirem de um servidor.
+   Quem entende de programação consegue mandar pontos falsos: os limites de valido() só barram exageros. */
+(function () {
+  const S = SO.S, C = SO.TEMPORADA, INI = Date.parse(C.inicio), DUR = C.dias * 864e5, CH = 'stumbleOtto.ranking', dec = new TextDecoder(), cod = new TextEncoder();
+  let des = 0, certo = !window.SO_VERSAO; // relógio do celular pode estar errado: vale o do site, para virar igual para todos
+  const T = SO.temporada = {
+    agora: () => Date.now() + des, certo: () => certo,
+    numero: () => Math.max(1, Math.floor((T.agora() - INI) / DUR) + 1), fim: () => INI + T.numero() * DUR,
+    falta() { const m = Math.max(1, Math.ceil((T.fim() - T.agora()) / 6e4)), d = m / 1440 | 0, h = (m % 1440) / 60 | 0, p = (n, s) => `${n} ${s}${n > 1 ? 's' : ''}`; return d ? p(d, 'dia') + (h ? ' e ' + p(h, 'hora') : '') : h ? p(h, 'hora') + (m % 60 ? ' e ' + p(m % 60, 'minuto') : '') : p(m, 'minuto'); },
+    conferir() { // só os Pontos Otto voltam a zero; gemas, skins, troféus, coroas e estrelas ficam
+      if (!certo) return; const s = S(), n = T.numero(), de = s.temp || (s.po ? 1 : n); if (s.temp === n) return;
+      if (n > de) { if (s.po) s.tempFim = { t: de, po: s.po }; s.po = 0; s.part = 0; } else if (n < de) return; // nunca volta para trás
+      s.temp = n; if (!s.part && s.po) s.part = Math.ceil(s.po / 100); SO.gravar(); R.trocar(de); if (SO.estado === 'lobby') { SO.lobby(); SO.encher(); }
+    }
+  };
+  async function acertar() {
+    if (!window.SO_VERSAO || document.hidden) return; const a = Date.now();
+    try { const r = await fetch('versao.json?h=' + a, { cache: 'no-store' }), b = Date.now(), d = Date.parse(r.headers.get('date')); if (!r.ok || !(await r.json()).v || !(d > INI) || b - a > 8000) return; const x = d + 500 - (a + b) / 2; des = Math.abs(x) < 2000 ? 0 : x; certo = true; acertar.ult = b; tique(); R.mandar(); } catch (e) { }
+  }
+
+  const R = SO.ranking = { l: new Map(), t: 0 };
+  const topico = (t, id) => `r/${t}/${id}`, linhas = () => SO.rede.linhas;
+  const guardar = () => { clearTimeout(guardar.t); guardar.t = setTimeout(() => { try { localStorage.setItem(CH, JSON.stringify({ t: R.t, l: [...R.l.values()] })); } catch (e) { } }, 800); };
+  /* pontos possíveis? no máximo 100 por partida, uma vitória a cada 20 s desde o começo da temporada */
+  function valido(o) {
+    if (!o || typeof o.de !== 'string' || !/^[a-z0-9]{12}$/.test(o.de) || ![o.po, o.j, o.h].every(Number.isInteger)) return null;
+    const ini = INI + (R.t - 1) * DUR, seg = (T.agora() - ini) / 1000 + 90; if (o.po < 0 || o.j < 0 || o.po > C.maxPO || o.po > o.j * 100 || o.po > seg * 5 || o.j > seg / 4 || o.h < ini - 3e5 || o.h > T.agora() + 3e5) return null;
+    return { de: o.de, n: SO.rede.nomeOk(o.n), po: o.po, j: o.j, h: o.h };
+  }
+  function entra(r) { const a = R.l.get(r.de); if (a && a.h >= r.h) return false; if (!a && R.l.size >= 400) return false; R.l.set(r.de, r); return true; }
+  R.trocar = velha => { // começa a ouvir a temporada nova e apaga o próprio bilhete da velha
+    const n = T.numero(); if (R.t === n) return; const N = SO.rede, B = SO.REDE.base; if (R.t) N.calar(B + topico(R.t, '+')); R.t = n; R.l.clear();
+    try { const g = JSON.parse(localStorage.getItem(CH)); if (g && g.t === n) for (const o of g.l) { const r = valido(o); if (r) entra(r); } } catch (e) { }
+    N.ouvir(B + topico(n, '+')); linhas().forEach(preparar); if (velha && velha < n && N.id) R.apagar = velha; R.mandar();
+  };
+  const publicar = (linha, r) => linha.publicar(SO.REDE.base + topico(R.t, r.de), cod.encode(JSON.stringify(r)), true);
+  R.mandar = () => { // deixa o meu bilhete nos servidores
+    const s = S(), N = SO.rede; if (!certo || !N.id || !s.nome || s.temp !== R.t) return;
+    const r = { de: N.id, n: SO.meuNome(), po: s.po, j: s.part || 0, h: Math.floor(T.agora()) }; linhas().forEach(l => publicar(l, r));
+    if (R.apagar && N.conectada()) { N.falar(topico(R.apagar, N.id), null, true); R.apagar = 0; }
+  };
+  function preparar(linha) { // 8 s depois de ligar: devolve a este servidor o que ele perdeu
+    linha.viu = new Map(); clearTimeout(linha.tr); linha.tr = setTimeout(() => {
+      if (!linha.ok || !R.t) return; const N = SO.rede; [...R.l.values()].filter(r => !((linha.viu.get(r.de) || 0) >= r.h)).sort((a, b) => N.amigo(b.de) - N.amigo(a.de) || b.po - a.po).slice(0, 20).forEach(r => publicar(linha, r));
+    }, 8000);
+  }
+  R.entrou = linha => { preparar(linha); R.mandar(); };
+  R.chegou = (p, c, linha) => {
+    if (+p[1] !== R.t || !c.length || c.length > 400) return; const r = valido(JSON.parse(dec.decode(c))); if (!r || p[2] !== r.de || r.de === SO.rede.id) return;
+    if (linha && linha.viu) linha.viu.set(r.de, Math.max(r.h, linha.viu.get(r.de) || 0)); if (entra(r)) { guardar(); clearTimeout(R.tv); R.tv = setTimeout(() => { if (SO.estado === 'lobby') SO.encher(); }, 200); }
+  };
+  /* jogadores do computador: começam do zero em cada temporada e vão jogando; a conta é igual em todos os celulares */
+  function bots() {
+    const f = SO.lim(1 - (T.fim() - T.agora()) / DUR, 0, 1), cheio = SO.semente('temporada' + T.numero()), nomes = SO.NOMES_BOTS.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.bots);
+    return nomes.map(([, n]) => { const r = SO.semente(n + T.numero()), total = 4 + Math.pow(r(), 2) * 60, jogou = Math.floor(total * f); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return { n, po, bot: 1 }; });
+  }
+  R.bots = bots;
+  R.lista = () => {
+    const s = S(), N = SO.rede, l = bots().filter(b => !s.bloq.includes(b.n)); for (const r of R.l.values()) if (!s.bloqR.some(b => b.id === r.de)) l.push({ id: r.de, n: r.n, po: r.po, amigo: N.amigo(r.de) });
+    l.push({ n: SO.meuNome(), po: s.po, eu: 1 }); return l.sort((a, b) => b.po - a.po || (a.bot || 0) - (b.bot || 0) || a.n.localeCompare(b.n));
+  };
+  const tique = () => { if (SO.estado !== 'vitoria' && SO.estado !== 'jogo') { T.conferir(); if (certo && !R.t) R.trocar(); if (S().tempFim) SO.fimTemporada(); } };
+  setInterval(() => { if (Date.now() - (acertar.ult || 0) > (certo ? 6e5 : 15e3)) acertar(); tique(); }, 3000); setTimeout(() => { acertar(); tique(); }, 0);
+  document.addEventListener('visibilitychange', acertar);
+})();

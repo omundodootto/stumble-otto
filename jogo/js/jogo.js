@@ -81,10 +81,10 @@
   const fmt = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   function premiar(pos, venceu) { // recompensas
     const s = S(), m = P.cfg.modo; let t = '';
-    if (m === 'ranqueado') { const v = SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; t = `+${v} PO`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
+    if (m === 'ranqueado') { SO.temporada.conferir(); const v = SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
     else if (m === 'evento') { const v = SO.ESTRELAS[pos - 1] || 0; s.estrelas += v; if (pos === 1) s.coroas++; t = v ? `+${v} Estrelas${pos === 1 ? ' e +1 Coroa Campeão' : ''}` : 'O Top 10 ganha Estrelas'; }
     else if (venceu) { s.trofeus++;  t = '+1 Troféu Normal'; }
-    SO.gravar(); P.premio = t; return t;
+    SO.gravar(); if (m === 'ranqueado') SO.ranking.mandar(); P.premio = t; return t;
   }
   function terminar(p) { // p = humano que decidiu o resultado
     P.acabou = true; const venceu = p.pos === 1; premiar(p.pos, venceu);

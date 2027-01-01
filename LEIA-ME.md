@@ -14,6 +14,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
 | Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
+| Classificação Global e temporada de 4 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
 | Cores e tamanhos dos botões | `jogo/css/estilo.css` |
 
 ## Versão para vender
@@ -26,6 +27,8 @@ Em `jogo/js/dados.js`, troque `SO.VERSAO_PARA_VENDA = false` por `true`. Times, 
 `node testes/sim.js` simula dezenas de partidas e mostra a duração média, as pistas e a física.
 
 Online: numa pasta fora do projeto, `npm i aedes@0.51 ws`, monte o site com `publicar/montar.js <pasta> http://localhost:9000/`, rode `servidor.js <pasta>` e depois `partida.js` (três jogadores) ou `quedas.js` (servidor fora do ar, dono que cai), de `testes/online/`. Precisa do Playwright.
+
+Ranking: com o mesmo servidor de pé, `ranking.js` confere pontos entre dois jogadores, quem está fora, pontos falsos e a virada da temporada.
 
 ## Virar app (iPhone e Android)
 A pasta já tem a configuração do Capacitor, que ainda não foi montada nem testada.
