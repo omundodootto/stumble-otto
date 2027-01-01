@@ -10,8 +10,8 @@
   SO.luzes = (cena) => { cena.add(new T.HemisphereLight('#ffffff', '#8d86a8', 1.7)); const s = new T.DirectionalLight('#fff4dd', 2.1); s.position.set(6, 14, 9); cena.add(s, s.target); return s; };
   const basico = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c }, o)), fosco = c => new T.MeshStandardMaterial({ color: c, roughness: .6 });
 
-  function plaquinha(nome, eu) {
-    const t = lona(256, 64, (g) => { g.font = '700 34px "Lilita One", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(10,20,60,.9)'; g.strokeText(nome, 128, 34, 240); g.fillStyle = eu ? '#ffe14d' : '#fff'; g.fillText(nome, 128, 34, 240); });
+  function plaquinha(nome, cor) {
+    const t = lona(256, 64, (g) => { g.font = '700 34px "Lilita One", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(10,20,60,.9)'; g.strokeText(nome, 128, 34, 240); g.fillStyle = cor || '#fff'; g.fillText(nome, 128, 34, 240); });
     const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false })); s.scale.set(2, .5, 1); return s;
   }
 
@@ -27,7 +27,7 @@
       this.estaticos();
       this.bon = m.jog.map(p => {
         const b = new SO.Boneco(p.skinD); b.extra = p.animD && p.animD.passos ? { [p.anim]: (k, t) => k.poseCriada(p.animD.passos, t) } : null; c.add(b);
-        b.placa = plaquinha(p.nome, !p.bot); b.placa.position.y = 2.45; b.add(b.placa); this.lixo.push(b.placa.material.map);
+        b.placa = plaquinha(p.nome, p.bot ? null : p.cor); b.placa.position.y = 2.45; b.add(b.placa); this.lixo.push(b.placa.material.map);
         if (!p.bot) { const s = new T.Mesh(new T.ConeGeometry(.24, .42, 4).rotateX(Math.PI), basico(p.cor || '#ffe14d')); b.add(s); b.seta = s; }
         const so = b.sombra = new T.Mesh(new T.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false })); c.add(so); b.t = Math.random() * 9; b.dir = p.dir; return b;
       });

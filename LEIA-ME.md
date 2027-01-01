@@ -12,6 +12,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Visual da partida e câmera | `jogo/js/cena.js` |
 | Lobby, loja, passe, amigos, editores | `jogo/js/interface.js` |
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
+| Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
 | Cores e tamanhos dos botões | `jogo/css/estilo.css` |
 
 ## Versão para vender
@@ -23,8 +24,13 @@ Em `jogo/js/dados.js`, troque `SO.VERSAO_PARA_VENDA = false` por `true`. Times, 
 ## Testes
 `node testes/sim.js` simula dezenas de partidas e mostra a duração média, as pistas e a física.
 
+Online: numa pasta fora do projeto, `npm i aedes@0.51 ws`, monte o site com `publicar/montar.js <pasta> http://localhost:9000/`, rode `servidor.js <pasta>` e depois `partida.js` (três jogadores) ou `quedas.js` (servidor fora do ar, dono que cai), de `testes/online/`. Precisa do Playwright.
+
 ## Virar app (iPhone e Android)
 A pasta já tem a configuração do Capacitor, que ainda não foi montada nem testada.
 1. `npm install`
 2. `npx cap add ios` e `npx cap add android`
 3. `npx cap sync` e depois `npx cap open ios` (precisa de Mac com Xcode) ou `npx cap open android` (Android Studio)
+
+## Como o online funciona
+O site não tem servidor próprio. Os celulares trocam mensagens por dois servidores públicos gratuitos (EMQX e HiveMQ), sem senha e sem garantia de funcionamento: se um cair, segue pelo outro. Tudo ali é público, então só vão nome do jogo, skin e posição. Os blocos e pistas saem iguais em todos pela mesma semente e relógio; cada celular manda no próprio jogador e o primeiro da lista manda nos bots. Ao mudar o formato das mensagens, troque o número em `SO.REDE.base`.

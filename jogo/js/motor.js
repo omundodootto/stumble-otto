@@ -10,7 +10,7 @@
     constructor(o) {
       Object.assign(this, { nome: '?', skin: 'mrotto', anim: 'acenar', bot: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: Math.PI, chao: false, ref: null,
         coiote: 0, buf: 0, dashT: 0, dashou: false, dax: 0, daz: 0, stun: 0, preso: 0, lanca: 0, imune: 0, cd: 0, vivo: true, chegou: 0, pos: 0,
-        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0 }, o);
+        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, tm: 0, remoto: false }, o);
     }
   }
 
@@ -21,6 +21,7 @@
       this.cfg = cfg; this.t = 0; this.solidos = []; this.moveis = []; this.zonas = []; this.perigos = []; this.bananas = []; this.ev = [];
       this.grav = F.gravidade * (cfg.grav || 1); this.vpulo = Math.sqrt(2 * F.gravidade * F.alturaPulo) * (cfg.grav ? Math.sqrt(cfg.grav) * 1.25 : 1);
       this.yMorte = -6; this.tempo = cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
+      this.rnd = cfg.semente ? SO.semente(cfg.semente) : Math.random; // com semente, os blocos saem iguais em todos os celulares
       this.montar();
       this.jog.forEach((p, i) => this.nascer(p, i));
     }
@@ -41,6 +42,7 @@
       const V = this.jog;
       for (const p of V) {
         if (!p.vivo || p.chegou) continue;
+        if (p.remoto) { if (!(p.volta > 0)) this.mover(p, dt); continue; }
         if (p.volta > 0) { p.volta -= dt; if (p.volta <= 0) this.renascer(p); continue; }
         if (p.bot) { p.ent.x = 0; p.ent.z = 0; p.ent.pulo = false; this.pensar(p, dt); }
         this.mover(p, dt);
@@ -54,7 +56,7 @@
           this.deslocar(a, -dx * f, -dz * f); this.deslocar(b, dx * f, dz * f);
         }
       }
-      for (const p of V) if (p.vivo && !p.chegou && !(p.volta > 0)) { this.regras(p, dt); if (p.vivo && p.y < this.yMorte) this.cair(p, 'queda'); }
+      for (const p of V) if (p.vivo && !p.chegou && !p.remoto && !(p.volta > 0)) { this.regras(p, dt); if (p.vivo && p.y < this.yMorte) this.cair(p, 'queda'); }
       for (const b of this.bananas) {
         b.t += dt;
         for (const p of V) if (!b.fim && p.vivo && !(p.volta > 0) && (p !== b.dono || b.t > 1.2) && Math.hypot(p.x - b.x, p.z - b.z) < 0.6 && Math.abs(p.y - b.y) < 0.4) { b.fim = true; if (this.atordoar(p, 1)) { p.vx *= 1.8; p.vz *= 1.8; p.caido = 1; } }
@@ -64,11 +66,12 @@
       else this.checarFim();
     }
     deslocar(p, dx, dz) {
+      if (p.remoto) return;
       const x = p.x, z = p.z; p.x += dx; p.z += dz;
       for (const s of this.solidos) if (!s.off && p.y < s.y1 - 0.25 && toca(p, s)) { p.x = x; p.z = z; return; }
     }
     checarFim() { if (this.vivos <= 1 && this.jog.length > 1) this.acabar(); }
-    acabar() { this.fim = true; let n = 0; const v = this.jog.filter(p => p.vivo && !p.pos).sort((a, b) => (a.bot ? 1 : 0) - (b.bot ? 1 : 0)); const base = this.jog.filter(p => p.pos && p.chegou).length; for (const p of v) p.pos = base + ++n; }
+    acabar() { this.fim = true; if (this.cfg.semente) return; /* online a ordem sai dos horários, ver rede.js */ let n = 0; const v = this.jog.filter(p => p.vivo && !p.pos).sort((a, b) => (a.bot ? 1 : 0) - (b.bot ? 1 : 0)); const base = this.jog.filter(p => p.pos && p.chegou).length; for (const p of v) p.pos = base + ++n; }
 
     /* objetos que se movem carregam quem está em cima e empurram quem está na frente */
     empurrar(s) {
@@ -78,7 +81,7 @@
         if (!p.vivo || p.chegou || p.volta > 0) continue;
         if (p.ref === s && p.chao) { p.x += mx; p.z += mz; if (my < 0) p.y += my; }
         if (!toca(p, s)) continue;
-        if (s.rachado && p.dashT > 0) { this.quebrar(s); continue; }
+        if (s.rachado && p.dashT > 0) { if (!p.remoto) this.quebrar(s); continue; }
         if (p.y > s.y1 - 0.3) { p.y = s.y1; continue; }
         if (Math.abs(mx) > Math.abs(mz)) p.x = mx > 0 ? s.x1 + R : s.x0 - R;
         else if (mz > 0 || s.onda) p.z = s.z1 + R;
@@ -86,7 +89,7 @@
         else p.z = p.z > (s.z0 + s.z1) / 2 ? s.z1 + R : s.z0 - R;
       }
     }
-    quebrar(s) { s.off = true; this.ev.push({ t: 'quebra', x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: (s.z0 + s.z1) / 2 }); }
+    quebrar(s, longe) { s.off = true; this.ev.push({ t: 'quebra', s, longe, x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: (s.z0 + s.z1) / 2 }); }
 
     mover(p, dt) {
       for (const c of ['stun', 'preso', 'imune', 'cd', 'coiote', 'buf', 'caido', 'acaoT']) if (p[c] > 0) p[c] -= dt;
@@ -120,35 +123,37 @@
       const cx = z && z.vx || 0, cz = z && z.vz || 0, L = this.perto(p);
       const px = p.x; p.x += (p.vx + cx) * dt;
       for (const s of L) if (!s.off && toca(p, s)) {
-        if (s.rachado && p.dashT > 0) { this.quebrar(s); continue; }
+        if (s.rachado && p.dashT > 0) { if (!p.remoto) this.quebrar(s); continue; }
         if (p.y > s.y1 - 0.22 && p.vy <= 3) { p.y = s.y1; continue; }
         if (px + R <= s.x0 + 0.02) { p.x = s.x0 - R; p.vx = 0; } else if (px - R >= s.x1 - 0.02) { p.x = s.x1 + R; p.vx = 0; }
       }
       const pz = p.z; p.z += (p.vz + cz) * dt;
       for (const s of L) if (!s.off && toca(p, s)) {
-        if (s.rachado && p.dashT > 0) { this.quebrar(s); continue; }
+        if (s.rachado && p.dashT > 0) { if (!p.remoto) this.quebrar(s); continue; }
         if (p.y > s.y1 - 0.22 && p.vy <= 3) { p.y = s.y1; continue; }
         if (pz + R <= s.z0 + 0.02) { p.z = s.z0 - R; p.vz = 0; } else if (pz - R >= s.z1 - 0.02) { p.z = s.z1 + R; p.vz = 0; }
       }
       const g = p.dashT > 0 ? 0 : this.grav, py = p.y, era = p.chao;
       p.y += p.vy * dt - 0.5 * g * dt * dt; p.vy -= g * dt; p.chao = false;
       for (const s of L) if (!s.off && toca(p, s, 0)) {
-        if (py >= s.y1 - 0.25 && p.vy <= 0) { p.y = s.y1; p.vy = 0; p.chao = true; p.ref = s; p.dashou = false; if (s.pisou) s.pisou(p); }
+        if (py >= s.y1 - 0.25 && p.vy <= 0) { p.y = s.y1; p.vy = 0; p.chao = true; p.ref = s; p.dashou = false; if (s.pisou && !p.remoto) s.pisou(p); }
         else if (py + H <= s.y0 + 0.2 && p.vy > 0) { p.y = s.y0 - H; p.vy = 0; }
       }
       if (!p.chao) { p.ref = null; if (era && p.vy <= 0) p.coiote = 0.09; }
     }
 
     arremessar(p, dx, dz) { // voa exatamente dx,dz blocos
+      if (p.remoto) return;
       const vy = 7 * Math.sqrt(this.grav / F.gravidade), T = 2 * vy / this.grav; p.vy = vy; p.lanca = T; p.vx = dx / T; p.vz = dz / T; p.chao = false; p.dashT = 0; p.dashou = true; p.buf = 0; this.ev.push({ t: 'mola', p });
     }
-    atordoar(p, t) { if (p.imune > 0) return false; p.stun = Math.max(p.stun, t); p.dashT = 0; return true; }
+    atordoar(p, t) { if (p.remoto || p.imune > 0) return false; p.stun = Math.max(p.stun, t); p.dashT = 0; return true; }
     bater(p, vx, vz, vy = 4, t = 0.5) { if (p.stun > 0.25 || !this.atordoar(p, t)) return; p.vx = vx; p.vz = vz; p.vy = vy; p.chao = false; this.ev.push({ t: 'batida', p }); }
     cair(p, como) { // elimina (nas corridas, volta ao último ponto)
+      if (p.remoto) return;
       p.stun = p.preso = p.lanca = p.dashT = 0;
       this.ev.push({ t: 'elim', p, como, x: p.x, y: p.y, z: p.z });
       if (this.corrida) { p.volta = 0.9; return; }
-      p.pos = this.vivos; p.vivo = false; this.ordem.push(p);
+      p.pos = this.vivos; p.vivo = false; p.tm = this.t; this.ordem.push(p);
     }
     alvo(p, alc, frente) {
       let m = null, md = alc;
@@ -164,17 +169,33 @@
       p.cd = 3; p.acao = id; p.acaoT = 0.6;
       const em = { soco: [2, 0], rasteira: [2.4, 0], chute: [2, 0], abraco: [1.8, 0], raio: [5, 1] }[id], q = em && this.alvo(p, em[0], em[1]);
       this.ev.push({ t: 'emote', p, id, q });
+      this.efeito(p, id, q); return true;
+    }
+    emoteLonge(p, id, q) { // emote de quem joga em outro celular: só mexe em quem é daqui
+      if (!p.vivo) return; p.acao = id; p.acaoT = 0.6; this.ev.push({ t: 'emote', p, id, q, longe: true }); this.efeito(p, id, q);
+    }
+    receber(p, e, idade) { // posição que chegou pela rede: adianta pelo tempo de viagem e corrige sem pular
+      if (!e.vivo || (e.chegou && !p.chegou)) {
+        if (p.vivo && !p.chegou) { p.x = e.x; p.y = e.y; p.z = e.z; p.tm = e.tm || this.t; if (e.chegou) { p.chegou = p.tm; p.pos = ++this.nCheg; this.ev.push({ t: 'chegou', p }); } else { p.vivo = false; this.ev.push({ t: 'elim', p, x: p.x, y: p.y, z: p.z }); } }
+        return;
+      }
+      const ar = !e.chao && !(e.dash > 0), x = e.x + e.vx * idade, z = e.z + e.vz * idade, y = ar ? Math.max(e.y - 1.5, e.y + e.vy * idade - this.grav * idade * idade / 2) : e.y, d = Math.hypot(x - p.x, y - p.y, z - p.z), k = d > 1.8 || (p.volta > 0) !== !!e.volta ? 1 : d > 0.06 ? 0.35 : 0;
+      p.x += (x - p.x) * k; p.z += (z - p.z) * k; if (k === 1 || ar || !p.chao || Math.abs(y - p.y) > 0.3) p.y += (y - p.y) * (k === 1 ? 1 : 0.5);
+      p.vx = e.vx; p.vz = e.vz; if (ar) { p.vy = e.vy - this.grav * idade; p.chao = false; } if (Math.hypot(e.ex, e.ez) < 0.15) p.dir = e.dir;
+      p.ent.x = e.ex; p.ent.z = e.ez; p.ent.pulo = false; p.volta = e.volta ? 1 : 0; p.imune = e.imune ? 0.3 : 0; p.lanca = e.lanca ? 0.3 : 0; p.stun = e.stun; p.preso = e.preso; p.caido = e.caido;
+      if (e.dash > 0) { const l = Math.hypot(e.vx, e.vz) || 1; p.dashT = e.dash; p.dax = e.vx / l; p.daz = e.vz / l; } else p.dashT = 0;
+    }
+    efeito(p, id, q) {
       if (id === 'soco') p.imune = 1;
-      if (id === 'banana') { this.bananas.push({ x: p.x, y: p.y, z: p.z, t: 0, dono: p }); return true; }
-      if (!q) return true;
+      if (id === 'banana') { this.bananas.push({ x: p.x, y: p.y, z: p.z, t: 0, dono: p }); return; }
+      if (!q) return;
       const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
       p.dir = Math.atan2(dx, dz);
       if (id === 'soco') this.bater(q, dx / d * 8, dz / d * 8, 3, 0.55);
       if (id === 'chute') this.bater(q, dx / d * 11, dz / d * 11, 5, 0.7);
       if (id === 'rasteira' && this.atordoar(q, 1.1)) q.caido = 1.1;
       if (id === 'raio' && this.atordoar(q, 1.2)) q.caido = 0;
-      if (id === 'abraco' && !(q.imune > 0)) { q.preso = 1.3; p.preso = 0.9; p.acaoT = 0.9; }
-      return true;
+      if (id === 'abraco' && !(q.imune > 0)) { if (!q.remoto) q.preso = 1.3; if (!p.remoto) p.preso = 0.9; p.acaoT = 0.9; }
     }
   }
 
@@ -204,20 +225,20 @@
     criarOnda() {
       const W = this.W, t = this.t, dif = Math.min(1, t / 90), linhas = [[], [], []], n = this.nOnda++;
       for (let c = 0; c < W; c++) for (const l of linhas) l.push({ h: 0 });
-      const tipos = n < 1 ? ['baixo'] : n < 3 ? ['baixo', 'vao', 'vao'] : ['baixo', 'vao', 'vao', 'escada', 'escada', 'rachado', 'rachado', 'misto', 'misto'];
-      const T = tipos[Math.random() * tipos.length | 0];
+      const rnd = this.rnd, tipos = n < 1 ? ['baixo'] : n < 3 ? ['baixo', 'vao', 'vao'] : ['baixo', 'vao', 'vao', 'escada', 'escada', 'rachado', 'rachado', 'misto', 'misto'];
+      const T = tipos[rnd() * tipos.length | 0];
       for (let b = 0; b < W; b += 4) {
-        const fim = Math.min(W, b + 4), larg = Math.random() < dif ? 1 : 2, g = b + (Math.random() * (fim - b - larg + 1) | 0);
-        const tt = T === 'misto' ? ['vao', 'escada', 'rachado', 'baixo'][Math.random() * 4 | 0] : T;
+        const fim = Math.min(W, b + 4), larg = rnd() < dif ? 1 : 2, g = b + (rnd() * (fim - b - larg + 1) | 0);
+        const tt = T === 'misto' ? ['vao', 'escada', 'rachado', 'baixo'][rnd() * 4 | 0] : T;
         for (let c = b; c < fim; c++) {
           const abre = c >= g && c < g + larg;
-          if (tt === 'baixo') { linhas[0][c].h = 1; if (T === 'baixo' && Math.random() < 0.3 && !abre) linhas[1][c].h = 2; }
-          if (tt === 'vao') linhas[0][c].h = abre ? 0 : Math.random() < 0.5 ? 3 : 2;
-          if (tt === 'escada') { linhas[1][c].h = 2; linhas[0][c].h = abre ? 1 : Math.random() < 0.3 ? 2 : 0; }
+          if (tt === 'baixo') { linhas[0][c].h = 1; if (T === 'baixo' && rnd() < 0.3 && !abre) linhas[1][c].h = 2; }
+          if (tt === 'vao') linhas[0][c].h = abre ? 0 : rnd() < 0.5 ? 3 : 2;
+          if (tt === 'escada') { linhas[1][c].h = 2; linhas[0][c].h = abre ? 1 : rnd() < 0.3 ? 2 : 0; }
           if (tt === 'rachado') { linhas[0][c].h = abre ? 2 : 3; if (abre) linhas[0][c].r = true; }
         }
         // no modo rachado também existe um caminho sem dash em metade das vezes
-        if (tt === 'rachado' && Math.random() < 0.5) { const c = b + (Math.random() * (fim - b) | 0); if (!linhas[0][c].r) { linhas[0][c].h = 0; } }
+        if (tt === 'rachado' && rnd() < 0.5) { const c = b + (rnd() * (fim - b) | 0); if (!linhas[0][c].r) { linhas[0][c].h = 0; } }
       }
       const o = { id: n, z: 2.6, y: 8, cels: [], rota: [], cor: n, prof: linhas.reduce((a, l, i) => l.some(c => c.h) ? i + 1 : a, 1) };
       linhas.forEach((l, r) => l.forEach((c, i) => { if (c.h) { const s = { x0: i, x1: i + 1, y0: 8, y1: 8 + c.h, z0: 0, z1: 0, h: c.h, rachado: !!c.r, onda: o, r, c: i }; o.cels.push(s); this.solidos.push(s); this.moveis.push(s); } }));
