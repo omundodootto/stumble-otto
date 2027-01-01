@@ -10,7 +10,7 @@
     constructor(o) {
       Object.assign(this, { nome: '?', skin: 'mrotto', anim: 'acenar', bot: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: Math.PI, chao: false, ref: null,
         coiote: 0, buf: 0, dashT: 0, dashou: false, dax: 0, daz: 0, stun: 0, preso: 0, lanca: 0, imune: 0, cd: 0, vivo: true, chegou: 0, pos: 0,
-        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, tm: 0, remoto: false }, o);
+        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, tm: 0, remoto: false, ox: 0, oy: 0, oz: 0 }, o);
     }
   }
 
@@ -174,13 +174,16 @@
     emoteLonge(p, id, q) { // emote de quem joga em outro celular: só mexe em quem é daqui
       if (!p.vivo) return; p.acao = id; p.acaoT = 0.6; this.ev.push({ t: 'emote', p, id, q, longe: true }); this.efeito(p, id, q);
     }
-    receber(p, e, idade) { // posição que chegou pela rede: adianta pelo tempo de viagem e corrige sem pular
+    /* posição que chegou pela rede: adianta só um pouco (quem muda de direção não passa do ponto) e guarda a diferença em ox, oy, oz, que o desenho desfaz aos poucos */
+    receber(p, e, idade) {
+      idade = Math.min(idade, 0.12); const ax = p.x, ay = p.y, az = p.z, ia = p.volta > 0;
       if (!e.vivo || (e.chegou && !p.chegou)) {
         if (p.vivo && !p.chegou) { p.x = e.x; p.y = e.y; p.z = e.z; p.tm = e.tm || this.t; if (e.chegou) { p.chegou = p.tm; p.pos = ++this.nCheg; this.ev.push({ t: 'chegou', p }); } else { p.vivo = false; this.ev.push({ t: 'elim', p, x: p.x, y: p.y, z: p.z }); } }
         return;
       }
-      const ar = !e.chao && !(e.dash > 0), x = e.x + e.vx * idade, z = e.z + e.vz * idade, y = ar ? Math.max(e.y - 1.5, e.y + e.vy * idade - this.grav * idade * idade / 2) : e.y, d = Math.hypot(x - p.x, y - p.y, z - p.z), k = d > 1.8 || (p.volta > 0) !== !!e.volta ? 1 : d > 0.06 ? 0.35 : 0;
+      const ar = !e.chao && !(e.dash > 0), x = e.x + e.vx * idade, z = e.z + e.vz * idade, y = ar ? Math.max(e.y - 1.5, e.y + e.vy * idade - this.grav * idade * idade / 2) : e.y, d = Math.hypot(x - p.x, y - p.y, z - p.z), k = d > 1.2 || ia !== !!e.volta ? 1 : d > 0.06 ? 0.45 : 0;
       p.x += (x - p.x) * k; p.z += (z - p.z) * k; if (k === 1 || ar || !p.chao || Math.abs(y - p.y) > 0.3) p.y += (y - p.y) * (k === 1 ? 1 : 0.5);
+      if (d < 8 && ia === !!e.volta) { p.ox += ax - p.x; p.oy += ay - p.y; p.oz += az - p.z; } else p.ox = p.oy = p.oz = 0;
       p.vx = e.vx; p.vz = e.vz; if (ar) { p.vy = e.vy - this.grav * idade; p.chao = false; } if (Math.hypot(e.ex, e.ez) < 0.15) p.dir = e.dir;
       p.ent.x = e.ex; p.ent.z = e.ez; p.ent.pulo = false; p.volta = e.volta ? 1 : 0; p.imune = e.imune ? 0.3 : 0; p.lanca = e.lanca ? 0.3 : 0; p.stun = e.stun; p.preso = e.preso; p.caido = e.caido;
       if (e.dash > 0) { const l = Math.hypot(e.vx, e.vz) || 1; p.dashT = e.dash; p.dax = e.vx / l; p.daz = e.vz / l; } else p.dashT = 0;

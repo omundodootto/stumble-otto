@@ -34,7 +34,8 @@ SO.BOTS = {
 
 /* Jogar online: servidores públicos e gratuitos de mensagens (MQTT), sem cadastro. Ver js/rede.js.
    Se o formato das mensagens mudar, troque o número em "base": versões diferentes do jogo não se misturam. */
-SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], base: 'stumble-otto/v1/', maxJogadores: 8 };
+SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], base: 'stumble-otto/v1/', maxJogadores: 8,
+  achar: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }; // ajudam um celular a achar o outro para a ligação direta
 
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {
