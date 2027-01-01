@@ -81,7 +81,7 @@
   let atual = null, args = null;
   function painel(tit, corpo, o = {}) { $('#painel').hidden = false; $('#painel').innerHTML = `<section class="folha ${o.peq ? 'peq' : ''}" role="dialog" aria-label="${esc(tit)}"><header><h2>${esc(tit)}</h2>${o.gemas ? `<span class="conta">${I.gema}${S.gemas}</span>` : ''}<button class="bt branco so" data-a="${o.volta || 'fechar'}" aria-label="Fechar">${I.x}</button></header>${o.abas || ''}<div class="rolar">${corpo}</div></section>`; }
   function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); if (mesmo) $('#painel .rolar').scrollTop = y; }
-  const fechar = SO.fecharPainel = () => { atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
+  const fechar = SO.fecharPainel = () => { SO.pararHino(); atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
   const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
   const ORD = ['especial', 'mitica', 'lendaria', 'epica', 'incomum', 'rara', 'comum'];
   let abaLoja = 'skins', abaPers = 'skins';
@@ -101,7 +101,7 @@
     },
     loja() {
       const L = LISTA[abaLoja]; const meu = { skins: S.skins, emotes: S.emotes, anims: S.anims }[abaLoja];
-      painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : ''}${meu.includes(x.id) ? `<button class="bt cinza" disabled>Comprado</button>` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.PRECOS[r]}</button>`}`, x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
+      painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : SO.temHino(x.id) ? `<button class="bt branco" data-a="ouvir" data-v="${x.id}">Ouvir</button>` : ''}${meu.includes(x.id) ? `<button class="bt cinza" disabled>Comprado</button>` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.PRECOS[r]}</button>`}`, x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
     },
     personalizar() {
       const L = { skins: minhasSkins(), emotes: meusEmotes(), anims: minhasAnims() }[abaPers], eq = S.eq[EQ[abaPers]];
@@ -170,6 +170,7 @@
     abaLoja(d) { abaLoja = d.v; abrir('loja'); $('#painel .rolar').scrollTop = 0; }, abaPers(d) { abaPers = d.v; abrir('personalizar'); $('#painel .rolar').scrollTop = 0; },
     comprar(d) { const x = LISTA[d.t].find(x => x.id === d.v), p = SO.PRECOS[x.r]; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); abrir('loja'); },
     equipar(d) { S.eq[EQ[abaPers]] = d.v; gravar(); SO.vestirLobby(); abrir('personalizar'); },
+    ouvir(d) { if (!S.som) return aviso('O som está desligado. Ligue tocando no seu nome.'); SO.hino(d.v); },
     testar(d) { SO.testando = { id: d.v, emote: d.t === 'emotes' }; fechar(); }, pararTeste() { SO.testando = null; lobby(); abrir('loja'); },
     coletar() { const i = S.coletado + 1; if (nivelPasse() < i) return; S.coletado = i; S.gemas += i * SO.PASSE.gemasPorNivel; gravar(); SO.som('moeda'); aviso(`+${i * SO.PASSE.gemasPorNivel} gemas`, 'bom'); abrir('passe'); },
     convidar(d) { S.convites.push({ n: d.v, de: 'enviado' }); gravar(); abrir('amigos'); setTimeout(() => { const k = S.convites.findIndex(c => c.n === d.v && c.de === 'enviado'); if (k < 0) return; S.convites.splice(k, 1); S.amigos.push(d.v); gravar(); aviso(d.v + ' aceitou seu convite', 'bom'); if (atual === 'amigos' && document.activeElement.id !== 'busca') abrir('amigos'); }, 5000); },
