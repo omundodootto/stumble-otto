@@ -50,8 +50,9 @@ SO.PRECO_CRIAR = 67;
 SO.PASSE = { estrelasPorNivel: 100, gemasPorNivel: 10, niveis: 50 };
 SO.PO = [100, 50, 20, 1];
 SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
-SO.PATENTES = [['Bronze', 0, '#b8733a'], ['Prata', 500, '#9fb0c0'], ['Ouro', 1200, '#f2b21b'], ['Platina', 2200, '#3fc6b8'],
-  ['Diamante', 3500, '#3aa0ff'], ['Mestre', 5000, '#b04cf0'], ['Lenda Otto', 7500, '#ff5a1f']];
+/* nome, pontos para chegar, cor de cima e cor de baixo da carinha (js/patente.js) */
+SO.PATENTES = [['Bronze', 0, '#ff8f2e', '#dd620c'], ['Prata', 500, '#d5dbe2', '#8f9aa7'], ['Ouro', 1200, '#ffdc2e', '#eaab00'], ['Platina', 2200, '#86d8ff', '#43aef2'],
+  ['Diamante', 3500, '#2f7ff2', '#1549ba'], ['Mestre', 5000, '#a44ff6', '#6b20c2'], ['Lenda Otto', 7500, '#1b1b21', '#e01a22']];
 
 /* SKINS: d = desenho (liso, v = listras verticais, h = listras horizontais, faixa = faixa central,
    diagonal, peito = faixas no peito), c = cores da camisa, s = short, m = meia, g = gola e mangas */

@@ -90,3 +90,7 @@ button.item{cursor:pointer;color:inherit}button.item b{padding-bottom:8px}
 #convite:not([hidden])~#avisos{top:calc(138px + var(--sa))}
 @media(max-height:480px){.lado{gap:6px;top:55%}.lado .bt{min-height:42px;padding-block:5px 8px}}
 @media(max-width:700px){.topo{gap:5px}.topo .bt:not(.so){padding-inline:10px;font-size:16px}.topo .conta{padding:0 8px 0 6px;font-size:16px}}
+/* patente */
+.cara{width:34px;height:34px;flex:none;object-fit:contain}
+.selo{display:inline-flex;gap:8px;align-items:center;color:#fff;background:#10265c;border-radius:99px;padding:3px 16px 3px 8px;font:400 19px "Lilita One",sans-serif;box-shadow:0 0 0 3px #fff}.selo small{font:800 13px Nunito,sans-serif}.selo .cara{width:38px;height:38px}
+.gente span{display:flex;gap:8px;align-items:center;padding-left:9px}.gente i{font-style:normal}

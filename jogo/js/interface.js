@@ -33,7 +33,7 @@
   SO.skinDe = id => todasSkins().find(s => s.id === id) || SO.SKINS[0]; SO.animDe = id => todasAnims().find(a => a.id === id) || SO.ANIMS[0];
   const minhasSkins = () => todasSkins().filter(s => s.r === 'inicial' || s.r === 'criada' || S.skins.includes(s.id)), minhasAnims = () => todasAnims().filter(a => a.r === 'inicial' || a.r === 'criada' || S.anims.includes(a.id)), meusEmotes = () => SO.EMOTES.filter(e => S.emotes.includes(e.id));
   SO.meusEmotes = meusEmotes;
-  const patente = SO.patente = po => SO.PATENTES.filter(p => po >= p[1]).pop();
+  const patente = SO.patente;
   SO.aviso = (t, c = '') => { const d = document.createElement('div'); d.textContent = t; d.className = c; $('#avisos').replaceChildren(d); setTimeout(() => d.remove(), 3200); };
   const aviso = SO.aviso;
 
@@ -73,7 +73,7 @@
       <span class="conta" title="Gemas">${I.gema}${S.gemas}</span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
       <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
       <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button></div></div>
-      <div class="meio"><span class="patente" style="background:${p[2]}">${p[0]} <small>${S.po} PO</small></span></div>
+      <div class="meio">${SO.selo(S.po, S.po + ' PO')}</div>
       <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend > 0 ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
     $('#lobby').className = SO.testando ? 'testando' : '';
   }
@@ -151,7 +151,7 @@
     }
   };
   /* partes de Amigos e da sala que mudam sozinhas: só redesenha quando algo mudou, para não atrapalhar o toque nem o teclado */
-  const ln = (n, b, sub = '') => `<div class="linha"><span class="n">${esc(n)}${sub ? `<small>${sub}</small>` : ''}</span>${b}</div>`, bt = (a, v, t, c = '', n = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(v)}" data-n="${esc(n)}">${t}</button>`, vaz = t => `<p class="dica">${t}</p>`;
+  const ln = (n, b, sub = '', po) => `<div class="linha">${po == null ? '' : SO.seloCara(po)}<span class="n">${esc(n)}${sub ? `<small>${sub}</small>` : ''}</span>${b}</div>`, bt = (a, v, t, c = '', n = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(v)}" data-n="${esc(n)}">${t}</button>`, vaz = t => `<p class="dica">${t}</p>`;
   const ONDE = { lobby: 'No menu', sala: 'Em uma sala', jogo: 'Jogando' };
   const VIVO = {
     amigos() {
@@ -160,7 +160,7 @@
       const ped = S.convites.filter(c => c.de === 'recebido'), env = S.convites.filter(c => c.de === 'enviado'), fora = S.amigosR.filter(a => !on.some(p => p.id === a.id) && bate(a.n)), lista = on.filter(p => bate(p.n)), bots = q ? SO.NOMES_BOTS.filter(n => bate(n) && !S.bloq.includes(n)).slice(0, 5) : [];
       const ch = p => bt('chamar', p.id, 'Convidar', 'verde', p.n);
       return (ped.length ? `<h3>Convites Pendentes (${ped.length})</h3>${ped.map(c => ln(c.n, bt('aceitar', c.id, 'Aceitar', 'verde') + bt('recusar', c.id, 'Recusar', 'cinza') + blo(c), 'Quer ser seu amigo')).join('')}` : '') +
-        `<h3>Online agora (${lista.length})</h3>${lista.map(p => ln(p.n, ch(p) + (N.amigo(p.id) ? '' : S.convites.some(c => c.id === p.id) ? '' : bt('pedirAmigo', p.id, '+ Amigo', '', p.n)) + blo(p), (N.amigo(p.id) ? 'Seu amigo. ' : '') + ONDE[p.e])).join('') || vaz(q ? `Ninguém com esse nome está online agora. Peça para a pessoa abrir o jogo ou mande o link para ela.` : 'Ninguém online além de você. Mande o link para um amigo abrir o jogo.')}` +
+        `<h3>Online agora (${lista.length})</h3>${lista.map(p => ln(p.n, ch(p) + (N.amigo(p.id) ? '' : S.convites.some(c => c.id === p.id) ? '' : bt('pedirAmigo', p.id, '+ Amigo', '', p.n)) + blo(p), (N.amigo(p.id) ? 'Seu amigo. ' : '') + patente(p.po)[0] + '. ' + ONDE[p.e], p.po)).join('') || vaz(q ? `Ninguém com esse nome está online agora. Peça para a pessoa abrir o jogo ou mande o link para ela.` : 'Ninguém online além de você. Mande o link para um amigo abrir o jogo.')}` +
         `<h3>Amigos (${S.amigosR.length})</h3>${S.amigosR.filter(a => bate(a.n)).map(a => ln(a.n, bt('desfazer', a.id, 'Remover', 'cinza') + blo(a), fora.includes(a) ? 'Fora do jogo' : 'Online')).join('') || vaz('Toque em "+ Amigo" em quem estiver online.')}` +
         (env.length ? `<h3>Pedidos enviados</h3>${env.map(c => ln(c.n, bt('recusar', c.id, 'Cancelar', 'cinza'))).join('')}` : '') +
         (bots.length || S.amigos.length ? `<h3>Jogadores do computador</h3>${S.amigos.filter(bate).map(n => ln(n, bt('tirarBot', n, 'Remover', 'cinza'))).join('')}${bots.filter(n => !S.amigos.includes(n)).map(n => ln(n, bt('bloquearBot', n, 'Bloquear', 'vermelho'))).join('')}` : '') +
@@ -171,12 +171,12 @@
       const N = SO.rede, s = N.sala; if (!s) return ''; const a = Date.now();
       if (!N.conectada()) return vaz('Conectando… Se demorar, confira a sua internet.');
       if (!s.sou && !s.dono) return vaz(a - s.h0 < 9000 ? 'Procurando a sala…' : 'Ninguém respondeu ainda. Confira o código e peça para quem criou a sala deixar o jogo aberto.');
-      const lista = `<div class="gente">${s.jog.map(p => `<span>${esc(p.n)}${p.id === N.id ? ' (você)' : ''}<small>${p.id !== N.id && a - p.v > 9000 ? 'Saiu por um instante' : p.id === s.dono ? 'Dono da sala' : p.j ? 'Jogando' : 'Pronto'}</small></span>`).join('')}</div>`;
+      const lista = `<div class="gente">${s.jog.map(p => `<span>${SO.seloCara(p.po)}<i>${esc(p.n)}${p.id === N.id ? ' (você)' : ''}<small>${p.id !== N.id && a - p.v > 9000 ? 'Saiu por um instante' : p.id === s.dono ? 'Dono da sala' : p.j ? 'Jogando' : 'Pronto'}. ${patente(p.po)[0]}</small></i></span>`).join('')}</div>`;
       const pode = s.sou && N.presentes().length > 1;
       let h = `<h3>Na sala (${s.jog.length} de ${SO.REDE.maxJogadores})</h3>${lista}`;
       if (s.sou) {
         const on = N.online().filter(p => !s.jog.some(j => j.id === p.id)); h += `<button class="bt verde grande largo" data-a="comecarSala" ${pode ? '' : 'disabled'}>${pode ? 'Começar' : 'Esperando alguém entrar'}</button>`;
-        if (on.length) h += `<h3>Convidar quem está online</h3>${on.slice(0, 30).map(p => ln(p.n, bt('chamar', p.id, 'Convidar', 'verde', p.n), (N.amigo(p.id) ? 'Seu amigo. ' : '') + ONDE[p.e])).join('')}`;
+        if (on.length) h += `<h3>Convidar quem está online</h3>${on.slice(0, 30).map(p => ln(p.n, bt('chamar', p.id, 'Convidar', 'verde', p.n), (N.amigo(p.id) ? 'Seu amigo. ' : '') + patente(p.po)[0] + '. ' + ONDE[p.e], p.po)).join('')}`;
       } else h += `<p class="dica">Mapa: <b>${esc(nm(s.mapa))}</b>${s.bots ? ', com jogadores do computador' : ''}.</p><p class="dica"><b>${a - s.visto > 9000 ? `Esperando ${esc(s.donoNome)} voltar para o jogo…` : `Esperando ${esc(s.donoNome)} começar…`}</b></p>`;
       return h;
     }

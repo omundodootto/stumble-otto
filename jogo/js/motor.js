@@ -206,7 +206,7 @@
   const mistura = (a, b, k) => a + (b - a) * k;
   function sortearBots(bots, cfg) {
     const f = cfg.forca != null ? cfg.forca : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal;
-    for (const b of bots) b.ia = { h: lim(gauss(f, SO.BOTS.variacao), 0.05, 1), faixa: sorte(0.1, 0.9), casa: sorte(7, 11.5), troca: sorte(1, 4), pulinho: sorte(0.03, 0.3), briga: sorte(0.2, 1), em: sorte(4, 14), lapso: 0 };
+    for (const b of bots) b.ia = { h: lim(gauss(b.forca != null ? b.forca : f, SO.BOTS.variacao), 0.05, 1), faixa: sorte(0.1, 0.9), casa: sorte(7, 11.5), troca: sorte(1, 4), pulinho: sorte(0.03, 0.3), briga: sorte(0.2, 1), em: sorte(4, 14), lapso: 0 };
   }
   /* distração: de vez em quando o bot fica um instante sem reagir */
   function distrair(ia, dt, t) { if (ia.lapso > 0) { ia.lapso -= dt; return true; } if (Math.random() < dt * mistura(0.16, 0.012, ia.h) * (1 + t / 60)) ia.lapso = sorte(0.5, 1.4); return false; }
