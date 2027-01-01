@@ -26,10 +26,12 @@ SO.ARENA = {
   espacoInicial: 8, espacoFinal: 5.6
 };
 
+/* Força dos bots, de 0 (bem ruim) a 1 (muito bom). Cada bot sorteia a sua perto desse valor.
+   Ela muda o tempo de reação e quantas vezes ele erra o caminho, se distrai ou pula tarde. */
 SO.BOTS = {
-  normal: { media: 39, desvio: 7 },  // segundos em que o último bot costuma cair
-  facil:  { media: 27, desvio: 5 },
-  muitoBonsDepoisDe: 50              // quem passa daqui fica muito bom até 5:00
+  normal: 0.5, facil: 0.42, evento: 0.45,
+  ranqueado: [0.4, 0.5, 0.6, 0.7, 0.8, 0.88, 0.95], // uma por patente, de Bronze a Lenda Otto
+  variacao: 0.13
 };
 
 /* Jogar online: servidores públicos e gratuitos de mensagens (MQTT), sem cadastro. Ver js/rede.js.
