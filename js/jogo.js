@@ -1,0 +1,131 @@
+/* JOGO: laço principal, controles, partida, recompensas e som. */
+(function () {
+  const T = THREE, $ = q => document.querySelector(q), S = SO.S, tela = $('#tela');
+  const R = new T.WebGLRenderer({ canvas: tela, antialias: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setScissorTest(true); R.toneMapping = T.NoToneMapping;
+  const fila = []; let L = innerWidth, A = innerHeight; SO.estado = 'lobby'; SO.agora = 0;
+  const tam = () => { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, P && P.cena.cheio ? 1.5 : 2)); R.setSize(L, A, false); if (P) arrumarMeias(); };
+
+  /* ---------- som ---------- */
+  let ac; const nota = (f, d, tp = 'square', v = .06, f2, at = 0) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = tp; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); };
+  const SONS = { toque: () => nota(520, .06, 'triangle', .08), pulo: () => nota(330, .14, 'triangle', .12, 660), dash: () => nota(700, .2, 'sawtooth', .05, 180), mola: () => nota(200, .3, 'sine', .16, 900), elim: () => nota(420, .5, 'sawtooth', .07, 60), batida: () => nota(140, .18, 'square', .08, 60), quebra: () => nota(240, .16, 'square', .07, 70), conta: () => nota(440, .12, 'square', .06), ja: () => nota(880, .35, 'square', .07), moeda: () => [880, 1320].forEach((f, i) => nota(f, .15, 'triangle', .1, 0, i * .09)), vitoria: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, .22, 'square', .06, 0, i * .13)), raio: () => nota(1400, .25, 'sawtooth', .06, 90) };
+  SO.som = n => { if (!S().som || !SONS[n]) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); SONS[n](); } catch (e) { } };
+
+  /* ---------- lobby 3D ---------- */
+  const lob = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, .1, 200), cores = ['#ff7a1a', '#ffb000', '#1478ff', '#ff4f7b', '#14c5a2']; lob.background = SO.ceu('#0f6dff', '#ffb27a');
+  const sl = SO.luzes(lob); sl.castShadow = true; sl.shadow.mapSize.set(1024, 1024); Object.assign(sl.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
+  const pod = new T.Mesh(new T.CylinderGeometry(1.5, 1.7, .5, 40), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5 })); pod.position.y = -.25; pod.receiveShadow = true; const aro = new T.Mesh(new T.CylinderGeometry(1.9, 2.1, .35, 40), new T.MeshStandardMaterial({ color: '#ff7a1a', roughness: .5 })); aro.position.y = -.6; lob.add(pod, aro);
+  const flut = []; for (let i = 0; i < 16; i++) { const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color: cores[i % 5], roughness: .5 })); const l = i % 2 ? 1 : -1; b.position.set(l * (2.4 + (i * 1.7) % 6), -2 + (i * 2.3) % 7.5, -3 - (i * 1.9) % 7); b.rotation.set(i, i * 2, 0); b.scale.setScalar(.6 + (i % 3) * .35); b.y0 = b.position.y; flut.push(b); lob.add(b); }
+  const heroi = new SO.Boneco(SO.skinDe(S().eq.skin)); lob.add(heroi);
+  SO.vestirLobby = () => heroi.vestir(SO.skinDe(S().eq.skin));
+  let giro = 0; tela.addEventListener('pointermove', e => { if (SO.estado === 'lobby' && e.buttons) giro += e.movementX * .012; });
+  /* vitória */
+  const vit = new T.Scene(); vit.background = SO.ceu('#1478ff', '#ff7a1a'); SO.luzes(vit); let bv = null;
+
+  /* ---------- partida ---------- */
+  let P = null;
+  SO.iniciar = cfg => {
+    SO.fecharPainel(); SO.testando = null;
+    const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [];
+    const eu = new SO.Jogador({ nome: SO.JOGADOR.nome, bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu);
+    if (cfg.dois) { const d = new SO.Jogador({ nome: 'Jogador 2', bot: false, skin: cfg.skin2, anim: cfg.anim, cor: '#5dff9a' }); J.push(d); hum.push(d); }
+    const emb = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+    const am = emb(s.amigos), nomes = am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x));
+    for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: nomes[i % nomes.length] || 'Bot', skin: SO.SKINS[Math.random() * SO.SKINS.length | 0].id, anim: SO.ANIMS[Math.random() * SO.ANIMS.length | 0].id }));
+    J.forEach(p => { p.skinD = SO.skinDe(p.skin); p.animD = SO.animDe(p.anim); });
+    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: cfg.modo === 'ranqueado' ? ['soco'] : SO.EMOTES.map(e => e.id) }), J);
+    const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
+    P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
+    SO.estado = 'jogo'; SO.P = P; $('#lobby').hidden = true; $('#partida').hidden = false; montarHud(); tam();
+  };
+  function montarHud() {
+    const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div><span style="width:62px"></span></div>` +
+      P.hum.map((p, i) => `<div class="meia ${P.hum.length > 1 ? 'dois' : ''}" data-j="${i}"><div class="cam"></div><div class="joy"><div class="base"><i></i></div></div><button class="bt laranja pular">Pular</button>${P.ctl[i].em ? `<button class="bt emo" aria-label="Usar emote">${SO.mini('e:' + P.ctl[i].em)}</button>` : ''}${c.emotes.length > 1 ? `<button class="bt maisemo">Emotes</button><div class="lista" hidden>${c.emotes.map(e => `<button data-e="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}</button>`).join('')}</div>` : ''}</div>`).join('') + (P.hum.length > 1 ? '<div class="risco"></div>' : '') + '<div class="conte" id="conte"></div>';
+    document.querySelectorAll('.meia').forEach((m, i) => controles(m, i));
+  }
+  function arrumarMeias() {
+    const d = P.hum.length > 1, lado = L > A; P.vistas = d ? (lado ? [[0, 0, L / 2, A], [L / 2, 0, L / 2, A]] : [[0, 0, L, A / 2], [0, A / 2, L, A / 2]]) : [[0, 0, L, A]];
+    document.querySelectorAll('.meia').forEach((m, i) => { const [x, y, w, h] = P.vistas[i]; Object.assign(m.style, { left: x + 'px', top: y + 'px', width: w + 'px', height: h + 'px' }); });
+    const r = $('.risco'); if (r) Object.assign(r.style, lado ? { left: L / 2 - 2 + 'px', top: 0, width: '4px', height: '100%' } : { top: A / 2 - 2 + 'px', left: 0, height: '4px', width: '100%' });
+  }
+  function controles(m, i) {
+    const c = P.ctl[i], o = P.cams[i], j = m.querySelector('.joy'), b = m.querySelector('.base'), k = b.firstChild; let id = null, ox = 0, oy = 0;
+    const solta = e => { if (e.pointerId !== id) return; id = null; c.jx = c.jz = 0; k.style.transform = ''; b.style.left = b.style.top = b.style.bottom = ''; };
+    j.addEventListener('pointerdown', e => { e.preventDefault(); if (id !== null) return; id = e.pointerId; j.setPointerCapture(id); const r = j.getBoundingClientRect(); ox = e.clientX; oy = e.clientY; b.style.left = ox - r.left - 58 + 'px'; b.style.top = oy - r.top - 58 + 'px'; b.style.bottom = 'auto'; });
+    j.addEventListener('pointermove', e => { if (e.pointerId !== id) return; let x = e.clientX - ox, y = e.clientY - oy; const d = Math.hypot(x, y), q = 46; if (d > q) { x *= q / d; y *= q / d; } k.style.transform = `translate(${x}px,${y}px)`; c.jx = d > 7 ? x / q : 0; c.jz = d > 7 ? y / q : 0; });
+    j.addEventListener('pointerup', solta); j.addEventListener('pointercancel', solta);
+    const cm = m.querySelector('.cam'); let cid = null, lx, ly; cm.addEventListener('pointerdown', e => { e.preventDefault(); cid = e.pointerId; cm.setPointerCapture(cid); lx = e.clientX; ly = e.clientY; }); cm.addEventListener('pointermove', e => { if (e.pointerId !== cid) return; o.yaw -= (e.clientX - lx) * .008; o.pitch = SO.lim(o.pitch + (e.clientY - ly) * .006, .12, 1.25); lx = e.clientX; ly = e.clientY; }); const f = e => { if (e.pointerId === cid) cid = null; }; cm.addEventListener('pointerup', f); cm.addEventListener('pointercancel', f);
+    m.querySelector('.pular').addEventListener('pointerdown', e => { e.preventDefault(); c.pulo = true; });
+    const em = m.querySelector('.emo'), ls = m.querySelector('.lista'); if (em) em.addEventListener('pointerdown', e => { e.preventDefault(); usar(i); });
+    const mm = m.querySelector('.maisemo'); if (mm) { mm.addEventListener('pointerdown', e => { e.preventDefault(); ls.hidden = !ls.hidden; }); ls.addEventListener('pointerdown', e => { e.preventDefault(); const q = e.target.closest('[data-e]'); if (!q) return; c.em = q.dataset.e; em.innerHTML = SO.mini('e:' + c.em); ls.hidden = true; usar(i); }); }
+  }
+  const usar = i => { const c = P.ctl[i]; if (c.em && P.conta <= 0) P.mundo.emote(P.hum[i], c.em); };
+  const tec = {}; const PULO = ['Space', 'Enter'], EM = ['KeyE', 'ShiftRight'];
+  addEventListener('keydown', e => { if (!P || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); if (e.repeat) return; tec[e.code] = 1; const dois = P.hum.length > 1; PULO.forEach((k, i) => { if (e.code === k && (dois || i === 0)) P.ctl[dois ? i : 0].pulo = true; }); EM.forEach((k, i) => { if (e.code === k) usar(dois ? i : 0); }); if (e.code === 'ShiftLeft' && !dois) usar(0); });
+  addEventListener('keyup', e => { tec[e.code] = 0; }); addEventListener('blur', () => { for (const k in tec) tec[k] = 0; });
+  document.addEventListener('contextmenu', e => { if (e.target.closest('#partida,#tela')) e.preventDefault(); }); document.addEventListener('gesturestart', e => e.preventDefault());
+
+  function entradas() {
+    const dois = P.hum.length > 1; P.hum.forEach((p, i) => {
+      const c = P.ctl[i]; let x = c.jx, z = c.jz; if (i === 0) { x += (tec.KeyD || 0) - (tec.KeyA || 0); z += (tec.KeyS || 0) - (tec.KeyW || 0); } if (i === 1 || !dois) { x += (tec.ArrowRight || 0) - (tec.ArrowLeft || 0); z += (tec.ArrowDown || 0) - (tec.ArrowUp || 0); }
+      const a = P.cams[i].yaw; p.ent.x = x * Math.cos(a) + z * Math.sin(a); p.ent.z = -x * Math.sin(a) + z * Math.cos(a); p.ent.pulo = c.pulo; c.pulo = false;
+    });
+  }
+  const fmt = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  function premiar(pos, venceu) { // recompensas
+    const s = S(), m = P.cfg.modo; let t = '';
+    if (m === 'ranqueado') { const v = SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; t = `+${v} PO`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
+    else if (m === 'evento') { const v = SO.ESTRELAS[pos - 1] || 0; s.estrelas += v; if (pos === 1) s.coroas++; t = v ? `+${v} Estrelas${pos === 1 ? ' e +1 Coroa Campeão' : ''}` : 'O Top 10 ganha Estrelas'; }
+    else if (venceu) { s.trofeus++; t = '+1 Troféu Normal'; }
+    SO.gravar(); P.premio = t; return t;
+  }
+  function terminar(p) { // p = humano que decidiu o resultado
+    P.acabou = true; const venceu = p.pos === 1; premiar(p.pos, venceu);
+    if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = p; return; }
+    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div><button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button></div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
+  }
+  function verResultado() {
+    if (P.acabou) return; const m = P.mundo, h = P.hum;
+    const g = h.find(p => p.pos === 1); if (g) return terminar(g);
+    if (h.every(p => p.pos)) terminar(h.slice().sort((a, b) => a.pos - b.pos)[0]);
+  }
+  function largar() { if (P) { P.cena.destruir(); P = SO.P = null; } $('#partida').hidden = true; $('#partida').innerHTML = ''; }
+  Object.assign(SO.ACOES, {
+    sairPartida() { largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); },
+    denovo() { const c = P.cfg; largar(); SO.iniciar(c); },
+    sairVitoria() { const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
+  });
+  function festejar() { SO.estado = 'vitoria'; const p = P.venc; if (bv) vit.remove(bv); bv = new SO.Boneco(p.skinD); bv.an = p.animD; vit.add(bv); $('#partida').hidden = true; $('#vitoria').hidden = false; bv.t0 = SO.agora; }
+
+  /* ---------- laço ---------- */
+  function desenhar(c, k, x = 0, y = 0, w = L, h = A) { k.aspect = w / h; k.updateProjectionMatrix(); R.setViewport(x, A - y - h, w, h); R.setScissor(x, A - y - h, w, h); R.render(c, k); }
+  function jogo(dt) {
+    const m = P.mundo;
+    if (P.conta > 0) { const a = Math.ceil(P.conta - .2); P.conta -= dt; const b = Math.ceil(P.conta - .2), e = $('#conte'); if (e && e.dataset.n !== '' + b) { e.dataset.n = b; e.textContent = b > 0 ? b : 'Já!'; SO.som(b > 0 ? 'conta' : 'ja'); } if (P.conta <= 0) { if (e) e.remove(); P.ctl.forEach(c => c.pulo = false); } }
+    else {
+      P.ac = Math.min(.1, P.ac + dt); entradas(); let pv = P.hum.map(p => p.ent.pulo);
+      while (P.ac >= 1 / 60) { P.ac -= 1 / 60; m.passo(1 / 60); P.hum.forEach(p => p.ent.pulo = false); pv = null; }
+      if (pv) P.hum.forEach((p, i) => { if (pv[i]) P.ctl[i].pulo = true; }); // quadro sem passo: guarda o toque
+      for (const e of m.ev) { P.cena.evento(e); const meu = P.hum.includes(e.p); if (meu || e.t === 'quebra') SO.som(e.t === 'emote' ? (e.id === 'raio' ? 'raio' : 'dash') : e.t); } m.ev.length = 0;
+      verResultado(); if (!P.acabou && m.fim) { const p = P.hum.find(p => p.pos) || P.hum[0]; terminar(p); }
+      if (P.espera > 0 && (P.espera -= dt) <= 0) { P.cena.atualizar(0); return festejar(); }
+    }
+    P.cena.atualizar(dt);
+    const rl = $('#rel'), v = $('#viv'), tt = fmt(m.tempo - m.t); if (rl.textContent !== tt) rl.textContent = tt; const vv = m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
+    P.hum.forEach((p, i) => { const em = document.querySelectorAll('.emo')[i]; if (em) em.classList.toggle('espera', p.cd > 0); });
+    P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) p = m.jog.find(q => q.vivo && !q.chegou && !(q.volta > 0)) || p; o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
+  }
+  let ant = 0;
+  function quadro(ms) {
+    requestAnimationFrame(quadro); const dt = Math.min(.1, (ms - ant) / 1000 || 0); ant = ms; const t = SO.agora = ms / 1000;
+    if (SO.estado === 'jogo' && P) jogo(dt);
+    else if (SO.estado === 'vitoria') { const a = bv.an, k = t - bv.t0, rt = L / A < .8; a.passos ? bv.poseCriada(a.passos, k) : bv.pose(a.id, k); cam.position.set(0, 1.35, rt ? 8.2 : 6.4); cam.lookAt(0, 1.1, 0); desenhar(vit, cam); }
+    else {
+      const q = SO.testando, rt = L / A < .8, a = SO.animDe(q && !q.emote ? q.id : S().eq.anim); if (q) { if (q.emote) heroi.pose(q.id, Math.min(t % 1.1, q.id === 'abraco' ? .9 : .6)); else a.passos ? heroi.poseCriada(a.passos, t) : heroi.pose(a.id, t); } else heroi.pose('parado', t);
+      heroi.rotation.y = giro; for (const b of flut) { b.position.y = b.y0 + Math.sin(t * .8 + b.id) * .25; b.rotation.y += dt * .25; }
+      cam.position.set(0, 1.55, rt ? 14.5 : 7.4); cam.lookAt(0, rt ? .1 : .62, 0); desenhar(lob, cam);
+    }
+    SO.quadroUI(t);
+  }
+  addEventListener('resize', tam); addEventListener('orientationchange', () => setTimeout(tam, 250)); SO.lobby(); tam();
+  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
+})();

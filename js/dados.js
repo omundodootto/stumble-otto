@@ -1,0 +1,158 @@
+/* =====================================================================
+   DADOS DO JOGO  -  é aqui que se edita quase tudo sem mexer no resto.
+   Preços, times, emotes, animações, mapas, bots, recompensas e física.
+   ===================================================================== */
+var SO = globalThis.SO || (globalThis.SO = {});
+
+/* Mude para true para trocar nomes de marcas reais (times, mapas e danças)
+   pelos nomes originais que estão em "venda" em cada linha. */
+SO.VERSAO_PARA_VENDA = false;
+
+SO.JOGADOR = { nome: 'Cadotto', gemas: 10, skin: 'mrotto', emote: null, anim: 'acenar' };
+
+SO.FISICA = {
+  gravidade: 22,
+  alturaPulo: 1,        // em blocos
+  velocidade: 5,        // blocos por segundo
+  dashVel: 10, dashTempo: 0.26,
+  raio: 0.35, altura: 2 // personagem tem 2 blocos de altura
+};
+
+SO.ARENA = {
+  comprimento: 16, largura: 8, larguraEvento: 20,
+  espumaBlocos: 3, espumaArremesso: 5,
+  tempo: 300,                   // 5:00
+  velInicial: 2.4, velExtra: 3.9, // acelera até velInicial+velExtra aos 5:00
+  espacoInicial: 8, espacoFinal: 5.6
+};
+
+SO.BOTS = {
+  normal: { media: 39, desvio: 7 },  // segundos em que o último bot costuma cair
+  facil:  { media: 27, desvio: 5 },
+  muitoBonsDepoisDe: 50              // quem passa daqui fica muito bom até 5:00
+};
+
+SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
+SO.RARIDADES = {
+  especial: { nome: 'Especial', cor: '#ff3d8b' }, mitica: { nome: 'Mítica', cor: '#e0312f' },
+  lendaria: { nome: 'Lendária', cor: '#f5a400' }, epica: { nome: 'Épica', cor: '#9a4cf0' },
+  incomum: { nome: 'Incomum', cor: '#2aa84a' }, rara: { nome: 'Rara', cor: '#2f7de1' },
+  comum: { nome: 'Comum', cor: '#7b8794' }, inicial: { nome: 'Inicial', cor: '#ff7a1a' }, criada: { nome: 'Criada por você', cor: '#0aa5a5' }
+};
+SO.PRECO_CRIAR = 67;
+SO.PASSE = { estrelasPorNivel: 100, gemasPorNivel: 10, niveis: 50 };
+SO.PO = [100, 50, 20, 1];
+SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
+SO.PATENTES = [['Bronze', 0, '#b8733a'], ['Prata', 500, '#9fb0c0'], ['Ouro', 1200, '#f2b21b'], ['Platina', 2200, '#3fc6b8'],
+  ['Diamante', 3500, '#3aa0ff'], ['Mestre', 5000, '#b04cf0'], ['Lenda Otto', 7500, '#ff5a1f']];
+
+/* SKINS: d = desenho (liso, v = listras verticais, h = listras horizontais, faixa = faixa central,
+   diagonal, peito = faixas no peito), c = cores da camisa, s = short, m = meia, g = gola e mangas */
+const k = (id, nome, venda, r, d, c, s, m, g) => ({ id, nome, venda, r, d, c, s, m, g: g || c[0] });
+const PT = '#15161a', BR = '#ffffff';
+SO.SKINS = [
+  { id: 'mrotto', nome: 'Mr. Otto', venda: 'Mr. Otto', r: 'inicial', d: 'degrade', c: ['#1478ff', '#ff7a1a'] },
+  k('gremio', 'Grêmio', 'Tricolor do Frio', 'especial', 'v', ['#0d80bf', PT, BR], PT, BR),
+  k('saopaulo', 'São Paulo', 'Três Faixas', 'especial', 'peito', [BR, '#e4002b', PT], BR, BR),
+  k('santos', 'Santos', 'Baleia Branca', 'especial', 'liso', [BR], BR, BR, '#d9dde2'),
+  k('realmadrid', 'Real Madrid', 'Realeza Branca', 'especial', 'liso', [BR], BR, BR, BR),
+  k('barcelona', 'Barcelona', 'Azul e Grená', 'especial', 'v', ['#004d98', '#a50044'], '#004d98', '#004d98', '#a50044'),
+  k('psg', 'PSG', 'Torre Azul', 'especial', 'faixa', ['#0b2250', '#da291c', BR], '#0b2250', '#0b2250'),
+  k('bayern', 'Bayern de Munique', 'Gigante Vermelho', 'especial', 'liso', ['#dc052d'], '#dc052d', '#dc052d', BR),
+  k('brasil', 'Brasil', 'Canário', 'especial', 'liso', ['#ffdc02'], '#1f4fb4', BR, '#19a05a'),
+  k('corinthians', 'Corinthians', 'Timoneiro', 'mitica', 'liso', [BR], PT, BR, PT),
+  k('flamengo', 'Flamengo', 'Rubro-Negro do Rio', 'mitica', 'h', ['#c8102e', PT], BR, '#c8102e'),
+  k('palmeiras', 'Palmeiras', 'Verde Imponente', 'mitica', 'liso', ['#006437'], BR, '#006437', BR),
+  k('atmadrid', 'Atlético de Madrid', 'Colchão Listrado', 'mitica', 'v', ['#cb3524', BR], '#1b3a8c', '#cb3524'),
+  k('mancity', 'Manchester City', 'Céu Azul', 'mitica', 'liso', ['#6cabdd'], BR, '#6cabdd', BR),
+  k('manunited', 'Manchester United', 'Diabo Escarlate', 'mitica', 'liso', ['#da1a20'], BR, PT, PT),
+  k('liverpool', 'Liverpool', 'Porto Vermelho', 'mitica', 'liso', ['#c00a25'], '#c00a25', '#c00a25', '#f2e6c9'),
+  k('juventus', 'Juventus', 'Zebra', 'mitica', 'v', [BR, PT], BR, BR, PT),
+  k('milan', 'Milan', 'Diavolo', 'mitica', 'v', ['#d3121f', PT], BR, PT, PT),
+  k('argentina', 'Argentina', 'Sol do Sul', 'mitica', 'v', ['#75bfe8', BR], PT, BR, BR),
+  k('franca', 'França', 'Galo Azul', 'mitica', 'liso', ['#1d2f6f'], BR, '#d6202c', '#d6202c'),
+  k('chapecoense', 'Chapecoense', 'Verde do Oeste', 'incomum', 'liso', ['#00913c'], '#00913c', '#00913c', BR),
+  k('atleticomg', 'Atlético-MG', 'Galo Listrado', 'incomum', 'v', [PT, BR], PT, BR, PT),
+  k('cruzeiro', 'Cruzeiro', 'Céu Estrelado', 'incomum', 'liso', ['#1746b3'], BR, '#1746b3', BR),
+  k('fluminense', 'Fluminense', 'Tricolor Carioca', 'incomum', 'v', ['#7a1437', BR, '#00613c', BR], BR, BR, '#7a1437'),
+  k('internacional', 'Internacional', 'Colorado', 'incomum', 'liso', ['#e01a22'], BR, '#e01a22', BR),
+  k('botafogo', 'Botafogo', 'Estrela Solitária', 'incomum', 'v', [PT, BR], PT, '#8b8f96', BR),
+  k('ajax', 'Ajax', 'Faixa Holandesa', 'incomum', 'faixa', [BR, '#d2122e', '#d2122e'], BR, BR, '#d2122e'),
+  k('bahia', 'Bahia', 'Tricolor de Aço', 'rara', 'liso', [BR], '#0067b1', '#e2231a', '#0067b1'),
+  k('vitoria', 'Vitória', 'Leão da Barra', 'rara', 'h', [PT, '#d5121e'], BR, PT, '#d5121e'),
+  k('vasco', 'Vasco', 'Cruz de Navegador', 'rara', 'diagonal', [PT, BR], PT, PT, PT),
+  k('bragantino', 'Bragantino', 'Touro Branco', 'rara', 'liso', [BR], BR, BR, '#d3143c'),
+  k('cuiaba', 'Cuiabá', 'Dourado', 'rara', 'liso', ['#f8c91c'], '#08683a', '#f8c91c', '#08683a'),
+  k('sport', 'Sport', 'Leão da Ilha', 'rara', 'h', ['#d01423', PT], PT, PT, '#f4c300'),
+  k('mirassol', 'Mirassol', 'Sol do Interior', 'comum', 'liso', ['#ffe11a'], '#0b8c43', '#ffe11a', '#0b8c43'),
+  k('athletico', 'Athletico-PR', 'Furacão', 'comum', 'v', ['#c8102e', PT], PT, PT, PT),
+  k('fortaleza', 'Fortaleza', 'Leão do Pici', 'comum', 'h', ['#1546a0', '#dd1f26', BR], '#1546a0', '#1546a0'),
+  k('juventude', 'Juventude', 'Verde da Serra', 'comum', 'v', ['#0b7a3c', BR], BR, '#0b7a3c'),
+  k('criciuma', 'Criciúma', 'Tigre', 'comum', 'faixa', ['#ffd400', PT, BR], PT, '#ffd400', PT),
+  k('atleticogo', 'Atlético-GO', 'Dragão', 'comum', 'h', ['#d7141a', PT], BR, '#d7141a', PT),
+  k('ceara', 'Ceará', 'Vovô', 'comum', 'v', [PT, BR], BR, PT, PT)
+];
+
+SO.EMOTES = [
+  { id: 'soco', nome: 'Soquinho Imortal', r: 'especial', txt: 'Empurra quem está na frente e ninguém te derruba por 1 segundo.' },
+  { id: 'rasteira', nome: 'Rasteira', r: 'especial', txt: 'Derruba o jogador mais próximo sozinha, sem mexer a câmera.' },
+  { id: 'chute', nome: 'Chute', r: 'mitica', txt: 'Manda o adversário longe.' },
+  { id: 'abraco', nome: 'Abraço', r: 'lendaria', txt: 'Segura o adversário por um instante.' },
+  { id: 'banana', nome: 'Banana', r: 'epica', txt: 'Deixa uma casca no chão. Quem pisa escorrega.' },
+  { id: 'raio', nome: 'Raio', r: 'rara', txt: 'Paralisa alguém até 5 blocos à frente.' }
+];
+SO.ANIMS = [
+  { id: 'acenar', nome: 'Aceno do Otto', venda: 'Aceno do Otto', r: 'inicial' },
+  { id: 'seissete', nome: '6-7', venda: 'Balança', r: 'especial' },
+  { id: 'fortwo', nome: 'For Two', venda: 'Dois Dedinhos', r: 'especial' },
+  { id: 'takel', nome: 'Take the L', venda: 'Pulinho Provocador', r: 'mitica' },
+  { id: 'orange', nome: 'Orange Justice', venda: 'Gelatina', r: 'mitica' },
+  { id: 'floss', nome: 'Floss', venda: 'Fio Dental', r: 'lendaria' },
+  { id: 'electro', nome: 'Electro Shuffle', venda: 'Passo Elétrico', r: 'lendaria' },
+  { id: 'default', nome: 'Default Dance', venda: 'Dança Padrão', r: 'epica' },
+  { id: 'hype', nome: 'Hype', venda: 'Empolgação', r: 'epica' },
+  { id: 'dab', nome: 'Dab', venda: 'Espirro', r: 'rara' },
+  { id: 'salute', nome: 'Salute', venda: 'Continência', r: 'rara' }
+];
+
+SO.TEMAS = {
+  praia:  { ceu: ['#2fa8ff', '#c9f1ff'], chao: ['#ffd873', '#f7bd4d'], blocos: ['#ff5a5f', '#ff9f1c', '#2ec4b6', '#3a86ff', '#c04cf0'], fundo: '#1fb5d8' },
+  otto:   { ceu: ['#1478ff', '#ffb27a'], chao: ['#4db4ff', '#2f97f2'], blocos: ['#ff7a1a', '#ffb000', '#1478ff', '#ff4f7b', '#14c5a2'], fundo: '#ff8f3a' },
+  gelo:   { ceu: ['#5aa9e6', '#f0faff'], chao: ['#e9f8ff', '#bfe6fa'], blocos: ['#5bc0eb', '#9bc4ff', '#ffffff', '#7a8cff'], fundo: '#3f88c5' },
+  lava:   { ceu: ['#35121a', '#ff6b35'], chao: ['#6b4a4f', '#54383d'], blocos: ['#ff4d1c', '#ffae00', '#a23b2a', '#d1495b'], fundo: '#ff4a0a' },
+  espaco: { ceu: ['#0a0a2a', '#4a2a8a'], chao: ['#8f7cf0', '#7360d8'], blocos: ['#00d4ff', '#ff3df0', '#ffe14d', '#64ff9a'], fundo: '#171243' },
+  selva:  { ceu: ['#3ea66b', '#e2f7b8'], chao: ['#86c95a', '#6cb244'], blocos: ['#b5793c', '#e9a13b', '#3f9e5b', '#d95d39'], fundo: '#2c8f9e' },
+  templo: { ceu: ['#d98b3a', '#ffe7ae'], chao: ['#dcb877', '#c9a05c'], blocos: ['#a3713b', '#e8c170', '#3f8f86', '#b3452f'], fundo: '#7b4a22' },
+  doce:   { ceu: ['#ff8cc6', '#fff0d9'], chao: ['#ffc2dd', '#ff9fca'], blocos: ['#ff4f9a', '#7ad7f0', '#ffe066', '#a06cd5'], fundo: '#ff6fae' },
+  mel:    { ceu: ['#ffb627', '#fff3c4'], chao: ['#ffcb2e', '#f4a300'], blocos: ['#f48c06', '#ffba08', '#e85d04'], fundo: '#c26a00' }
+};
+
+/* MAPAS: tipo bloco | corrida | arena.  "p" = lista de pedaços da pista (ver js/fases.js) */
+SO.MAPAS = [
+  { id: 'block', nome: 'Block Dash Classic', venda: 'Otto Dash', tipo: 'bloco', tema: 'otto', txt: 'Sobreviva aos blocos.' },
+  { id: 'blockl', nome: 'Block Dash Lendário', venda: 'Otto Dash Turbo', tipo: 'bloco', tema: 'lava', turbo: 1.35, txt: 'Blocos 35% mais rápidos.' },
+  { id: 'humble', nome: 'Humble Stumble', venda: 'Primeiro Tropeço', tipo: 'corrida', tema: 'praia', p: ['empurra', 'buracos', 'plano', 'empurra', 'martelo', 'plataforma'], txt: 'Blocos que empurram e buracos.' },
+  { id: 'spin', nome: 'Spin Go Round', venda: 'Gira-Gira', tipo: 'corrida', tema: 'doce', p: ['giro', 'giro', 'buracos', 'giro', 'plataforma', 'giro'], txt: 'Barras giratórias.' },
+  { id: 'over', nome: 'Over and Under', venda: 'Sobe e Desce', tipo: 'corrida', tema: 'otto', p: ['cimabaixo', 'buracos', 'cimabaixo', 'escada', 'cimabaixo'], txt: 'Passe por cima ou por baixo.' },
+  { id: 'icy', nome: 'Icy Heights', venda: 'Pico Gelado', tipo: 'corrida', tema: 'gelo', p: ['gelo', 'escada', 'gelo', 'martelo', 'escada', 'gelo'], txt: 'Chão escorregadio.' },
+  { id: 'pivot', nome: 'Pivot Push', venda: 'Marreta', tipo: 'corrida', tema: 'templo', p: ['martelo', 'giro', 'martelo', 'buracos', 'martelo'], txt: 'Martelos balançando.' },
+  { id: 'space', nome: 'Space Race', venda: 'Corrida Lunar', tipo: 'corrida', tema: 'espaco', grav: 0.45, p: ['buracos', 'escada', 'plataforma', 'giro', 'buracos', 'plataforma'], txt: 'Gravidade baixa.' },
+  { id: 'slide', nome: 'Super Slide', venda: 'Toboágua', tipo: 'corrida', tema: 'praia', p: ['escorrega', 'escorrega', 'martelo', 'escorrega', 'elastico'], txt: 'Água que acelera você.' },
+  { id: 'lavar', nome: 'Lava Rush', venda: 'Fuga da Lava', tipo: 'corrida', tema: 'lava', p: ['buracos', 'rochas', 'escada', 'plataforma', 'rochas', 'buracos'], txt: 'Bolas de fogo e lava.' },
+  { id: 'temple', nome: 'Lost Temple', venda: 'Templo Esquecido', tipo: 'corrida', tema: 'templo', p: ['portas', 'rochas', 'martelo', 'portas', 'lasers', 'buracos'], txt: 'Portas rachadas e pedras.' },
+  { id: 'cannon', nome: 'Cannon Climb', venda: 'Subida dos Canhões', tipo: 'corrida', tema: 'otto', p: ['canhao', 'escada', 'canhao', 'escada', 'canhao'], txt: 'Canhões na subida.' },
+  { id: 'tile', nome: 'Tile Fall', venda: 'Piso Falso', tipo: 'corrida', tema: 'espaco', p: ['azulejos', 'plano', 'azulejos', 'elastico', 'azulejos'], txt: 'Descubra o piso que não cai.' },
+  { id: 'flip', nome: 'Floor Flip', venda: 'Vira-Chão', tipo: 'corrida', tema: 'doce', p: ['vira', 'plano', 'vira', 'buracos', 'vira'], txt: 'O piso some e volta.' },
+  { id: 'paint', nome: 'Paint Splash', venda: 'Chuva de Tinta', tipo: 'corrida', tema: 'doce', p: ['tinta', 'giro', 'tinta', 'empurra', 'tinta'], txt: 'Tinta que prende o pé.' },
+  { id: 'jungle', nome: 'Jungle Roll', venda: 'Troncos da Selva', tipo: 'corrida', tema: 'selva', p: ['rolos', 'buracos', 'rolos', 'martelo', 'rolos'], txt: 'Troncos rolando.' },
+  { id: 'laser', nome: 'Laser Tracer', venda: 'Dança dos Lasers', tipo: 'arena', sub: 'laser', tema: 'espaco', txt: 'Pule os lasers que giram.' },
+  { id: 'honey', nome: 'Honey Drop', venda: 'Favo Falso', tipo: 'arena', sub: 'mel', tema: 'mel', txt: 'O favo some depois da pisada.' },
+  { id: 'bomb', nome: 'Bombardment', venda: 'Bombas ao Mar', tipo: 'arena', sub: 'bomba', tema: 'praia', txt: 'Fuja das bombas.' }
+];
+SO.MAPAS_EM_BREVE = [['Stumble Soccer', 'Futebolada'], ['Rocket Rumble', 'Briga de Foguetes'], ['Capture the Flag', 'Rouba Bandeira']];
+
+SO.NOMES_BOTS = ('Pipoca,Tubarão07,LuaCheia,Zeca Turbo,Bia Ninja,Guga10,Paçoca,MestreYuri,Duda Flash,Capivara,Nando,RaioAzul,Tico,Belinha,Panqueca,ReiDoDash,Kauã BR,Mel,Trovão,Coxinha,' +
+  'Sr Pulo,Jujuba,Leozin,Faísca,Mandioca,Nina,ZéBloco,Farofa,Ravi Pro,Cometa,Lili,Brigadeiro,Dog Louco,Theo X,Açaí,Maluquinho,Gabi GG,Foguete,Tapioca,Vini,Estrelinha,Rapadura,Otávio,Pingo,' +
+  'Luna,Biscoito,Dino,Caju,MatheusZ,Pitanga,Gael,Churros,Nuvem,Bento,Goiaba,Sol,Ligeirinho,Milho,Ana Dash,Tatu').split(',');
+
+SO.nomeDe = x => (SO.VERSAO_PARA_VENDA && x.venda) || x.nome;

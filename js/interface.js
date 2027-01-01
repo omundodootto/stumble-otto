@@ -1,0 +1,198 @@
+/* INTERFACE: progresso salvo, lobby, loja, passe, amigos e editores. */
+(function () {
+  const $ = (q, e = document) => e.querySelector(q), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+  const nm = SO.nomeDe, CH = 'stumbleOtto.v1';
+  const ic = (d, c) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" fill="${c || 'currentColor'}">${d}</svg>`;
+  const I = SO.I = {
+    gema: ic('<path d="M6 3h12l4 6-10 12L2 9z" fill="#35d6ff"/><path d="M6 3h12l4 6H2z" fill="#a6f0ff"/><path d="M8 9h8l-4 12z" fill="#12a8e0"/>'),
+    trofeu: ic('<path d="M6 3h12v2h4v3c0 3-2 5-5 5.400C16 15 14.500 16 13 16.300V19h4v2H7v-2h4v-2.700C9.500 16 8 15 7 13.400 4 13 2 11 2 8V5h4zM4 7v1c0 1.600.8 2.800 2 3.200V7zm16 0h-2v4.200c1.200-.4 2-1.600 2-3.200z"/>', '#ffc81a'),
+    coroa: ic('<path d="M2 7l5 4 5-7 5 7 5-4-2 12H4z"/><path d="M4 20h16v2H4z"/>', '#ff9d2e'),
+    estrela: ic('<path d="M12 2l3 6.700 7.200.8-5.400 4.900 1.500 7.200L12 18l-6.300 3.600 1.500-7.200L1.800 9.500 9 8.700z"/>', '#ffd633'),
+    cheia: ic('<path d="M3 9V3h6v3H6v3zm12-6h6v6h-3V6h-3zM3 15h3v3h3v3H3zm15 0h3v6h-6v-3h3z"/>'),
+    x: ic('<path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/>')
+  };
+  /* ---------- progresso ---------- */
+  const novo = () => ({ gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [{ n: 'Pipoca', de: 'recebido' }, { n: 'RaioAzul', de: 'recebido' }], bloq: [], som: true, ts: 0 });
+  let S = novo(), nuvem = null, pronto = false, tSalva;
+  try { const g = JSON.parse(localStorage.getItem(CH)); if (g) S = Object.assign(novo(), g); } catch (e) { }
+  SO.S = () => S;
+  const gravar = SO.gravar = () => { S.ts = Date.now(); try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) { } if (nuvem && pronto) { clearTimeout(tSalva); tSalva = setTimeout(() => nuvem.set({ dados: JSON.stringify(S), ts: S.ts }).catch(() => { }), 1200); } };
+  (async () => { // dentro do Claude o progresso também fica guardado na sua conta
+    try {
+      const u = await window.claude?.use?.('user'), db = await window.claude?.use?.('db'); if (!u || !db) return; const id = await u.id(); if (!id) return;
+      nuvem = db.doc('data/users/' + id + '/progresso'); const r = await nuvem.get(); if (r.metadata && r.metadata.fromCache && !r.exists) return;
+      pronto = true; if (r.exists && r.data().ts > S.ts) { S = Object.assign(novo(), JSON.parse(r.data().dados)); try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) { } if (SO.estado === 'lobby') { lobby(); SO.vestirLobby(); } } else if (S.ts) gravar();
+    } catch (e) { }
+  })();
+
+  const todasSkins = () => SO.SKINS.concat(S.skinsC), todasAnims = () => SO.ANIMS.concat(S.animsC);
+  SO.skinDe = id => todasSkins().find(s => s.id === id) || SO.SKINS[0]; SO.animDe = id => todasAnims().find(a => a.id === id) || SO.ANIMS[0];
+  const minhasSkins = () => todasSkins().filter(s => s.r === 'inicial' || s.r === 'criada' || S.skins.includes(s.id)), minhasAnims = () => todasAnims().filter(a => a.r === 'inicial' || a.r === 'criada' || S.anims.includes(a.id)), meusEmotes = () => SO.EMOTES.filter(e => S.emotes.includes(e.id));
+  SO.meusEmotes = meusEmotes;
+  const patente = SO.patente = po => SO.PATENTES.filter(p => po >= p[1]).pop();
+  SO.aviso = (t, c = '') => { const d = document.createElement('div'); d.textContent = t; d.className = c; $('#avisos').replaceChildren(d); setTimeout(() => d.remove(), 3200); };
+  const aviso = SO.aviso;
+
+  /* ---------- miniaturas e prévia ao vivo ---------- */
+  const ret = { c: {}, fila: [] }; let R2, C2, K2, B2, alvoPrevia = null;
+  function ini2() { R2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R2.setPixelRatio(1); R2.setSize(360, 360, false); C2 = new THREE.Scene(); SO.luzes(C2); K2 = new THREE.PerspectiveCamera(30, 1, .1, 30); B2 = new SO.Boneco(SO.SKINS[0]); C2.add(B2); }
+  function des2(skin, pose, t, longe) { if (SO.EMOTES.some(e => e.id === pose)) t %= .6; B2.vestir(skin); B2.rotation.y = .35; K2.position.set(0, 1.35, longe ? 6.6 : 4.9); K2.lookAt(0, longe ? 1.1 : .9, 0); typeof pose === 'string' ? B2.pose(pose, t) : B2.poseCriada(pose, t); R2.render(C2, K2); }
+  const TP = { soco: .15, chute: .2, rasteira: .1, abraco: .3, banana: .2, raio: .05, seissete: .25, fortwo: .3, takel: .15, floss: .2, dab: .5, salute: .6, hype: .2, default: .2, orange: .5, electro: .15 };
+  const costas = { c: null };
+  function fazMini(k) {
+    if (ret.c[k]) return ret.c[k]; const [t, id] = k.split(':'); const sk = SO.skinDe(S.eq.skin);
+    if (!R2) ini2();
+    if (t === 's') des2(SO.skinDe(id), 'parado', 0); else if (t === 'e') des2(SO.SKINS[0], id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
+    const c = costas.c || (costas.c = document.createElement('canvas')); c.width = c.height = 180; c.getContext('2d').drawImage(R2.domElement, 0, 0, 180, 180); return ret.c[k] = c.toDataURL();
+  }
+  const mini = k => ret.c[k] ? `<img src="${ret.c[k]}" alt="">` : `<img data-m="${k}" alt="">`; SO.mini = mini;
+  SO.quadroUI = t => { // chamado a cada quadro
+    const l = document.querySelectorAll('img[data-m]'); for (let i = 0; i < Math.min(3, l.length); i++) { const k = l[i].dataset.m; l[i].src = fazMini(k); l[i].removeAttribute('data-m'); }
+    if (alvoPrevia && alvoPrevia.el.isConnected) { const q = alvoPrevia.f(); des2(q.skin, q.pose, t, q.longe); }
+    atualTrilhos();
+  };
+  function previa(f) { if (!R2) ini2(); const el = $('.previa'); if (!el) return; el.append(R2.domElement); alvoPrevia = { el, f }; }
+
+  /* ---------- barra de rolagem sempre visível ---------- */
+  function atualTrilhos() {
+    for (const r of document.querySelectorAll('#painel .rolar')) {
+      let t = r._t; if (!t || !t.isConnected) { t = r._t = document.createElement('div'); t.className = 'trilho'; t.innerHTML = '<i></i>'; r.parentNode.append(t); let y0 = null, s0; const i = t.firstChild; t.addEventListener('pointerdown', e => { if (e.target !== i) { const b = t.getBoundingClientRect(); r.scrollTop = (e.clientY - b.top) / b.height * r.scrollHeight - r.clientHeight / 2; } y0 = e.clientY; s0 = r.scrollTop; t.setPointerCapture(e.pointerId); }); t.addEventListener('pointermove', e => { if (y0 !== null) r.scrollTop = s0 + (e.clientY - y0) / t.clientHeight * r.scrollHeight; }); t.addEventListener('pointerup', () => y0 = null); t.addEventListener('pointercancel', () => y0 = null); }
+      const h = r.clientHeight - 12, f = Math.min(1, r.clientHeight / r.scrollHeight); t.style.top = r.offsetTop + 6 + 'px'; t.style.height = h + 'px'; const a = Math.max(34, h * f); t.firstChild.style.height = a + 'px'; t.firstChild.style.top = (h - a) * (r.scrollTop / Math.max(1, r.scrollHeight - r.clientHeight)) + 'px';
+    }
+  }
+
+  /* ---------- lobby ---------- */
+  function nivelPasse() { return Math.floor(S.estrelas / SO.PASSE.estrelasPorNivel); }
+  function lobby() {
+    const p = patente(S.po), nv = nivelPasse(), pend = nv - S.coletado, rec = S.convites.filter(c => c.de === 'recebido').length, pr = S.estrelas % SO.PASSE.estrelasPorNivel;
+    $('#lobby').innerHTML = `<div class="topo"><button class="bt branco perfil" data-a="perfil">Stumble Otto<small>${SO.JOGADOR.nome}</small></button><button class="bt" data-a="personalizar">Personalizar</button><span class="esp"></span>
+      <span class="conta" title="Gemas">${I.gema}${S.gemas}</span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
+      <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
+      <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button></div></div>
+      <div class="meio"><span class="patente" style="background:${p[2]}">${p[0]} <small>${S.po} PO</small></span></div>
+      <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend > 0 ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
+    $('#lobby').className = SO.testando ? 'testando' : '';
+  }
+  SO.lobby = lobby;
+
+  /* ---------- painéis ---------- */
+  let atual = null, args = null;
+  function painel(tit, corpo, o = {}) { $('#painel').hidden = false; $('#painel').innerHTML = `<section class="folha ${o.peq ? 'peq' : ''}" role="dialog" aria-label="${esc(tit)}"><header><h2>${esc(tit)}</h2>${o.gemas ? `<span class="conta">${I.gema}${S.gemas}</span>` : ''}<button class="bt branco so" data-a="${o.volta || 'fechar'}" aria-label="Fechar">${I.x}</button></header>${o.abas || ''}<div class="rolar">${corpo}</div></section>`; }
+  function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); if (mesmo) $('#painel .rolar').scrollTop = y; }
+  const fechar = SO.fecharPainel = () => { atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
+  const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
+  const ORD = ['especial', 'mitica', 'lendaria', 'epica', 'incomum', 'rara', 'comum'];
+  let abaLoja = 'skins', abaPers = 'skins';
+  const abas = (l, at, ac) => `<div class="abas">${l.map(([i, n]) => `<button class="bt ${i === at ? 'sel' : ''}" data-a="${ac}" data-v="${i}">${n}</button>`).join('')}</div>`;
+  const TIPOS = [['skins', 'Camisas'], ['emotes', 'Emotes'], ['anims', 'Animações de Vitória']];
+  const LISTA = { skins: SO.SKINS, emotes: SO.EMOTES, anims: SO.ANIMS }, PRE = { skins: 's:', emotes: 'e:', anims: 'a:' }, EQ = { skins: 'skin', emotes: 'emote', anims: 'anim' };
+  const opMapas = sel => SO.MAPAS.concat(S.mapas).map(m => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(nm(m))}</option>`).join('');
+  const filaEsc = (tipo, sel, campo) => `<div class="fila">${(tipo === 's' ? todasSkins() : todasAnims()).map(x => `<button class="item ${x.id === sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[x.r].cor}" data-a="escolhe" data-c="${campo}" data-v="${x.id}"><span class="foto">${mini(tipo + ':' + x.id)}</span><b>${esc(nm(x))}</b></button>`).join('')}</div>`;
+  let prep = null, rasc = null, busca = '';
+
+  const TELAS = {
+    perfil() {
+      const p = patente(S.po), prox = SO.PATENTES.find(q => q[1] > S.po);
+      const lista = ranking().map((r, i) => `<div class="linha ${r.eu ? 'eu' : ''}"><b class="n" style="flex:0 0 38px">${i + 1}º</b><span class="n">${esc(r.n)}</span><span>${patente(r.po)[0]}</span><b>${r.po} PO</b></div>`).join('');
+      painel(SO.JOGADOR.nome, `<div class="resumo"><div>Patente<b class="n">${p[0]}</b>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Pontos Otto<b class="n">${S.po}</b></div><div>Troféus<b class="n">${S.trofeus}</b></div><div>Coroas<b class="n">${S.coroas}</b></div></div><button class="bt ${S.som ? 'verde' : 'cinza'}" data-a="som">Som: ${S.som ? 'ligado' : 'desligado'}</button><h3>Classificação Global</h3><p class="dica" style="margin-bottom:8px">Os adversários são jogadores do computador enquanto o modo online não existe.</p>${lista}`);
+    },
+    loja() {
+      const L = LISTA[abaLoja]; const meu = { skins: S.skins, emotes: S.emotes, anims: S.anims }[abaLoja];
+      painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : ''}${meu.includes(x.id) ? `<button class="bt cinza" disabled>Comprado</button>` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.PRECOS[r]}</button>`}`, x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
+    },
+    personalizar() {
+      const L = { skins: minhasSkins(), emotes: meusEmotes(), anims: minhasAnims() }[abaPers], eq = S.eq[EQ[abaPers]];
+      painel('Personalizar', `<div class="dupla"><div><div class="previa"></div></div><div>${abaPers === 'emotes' ? '' : `<button class="bt laranja largo" style="margin-bottom:12px" data-a="${abaPers === 'skins' ? 'criarSkin' : 'criarAnim'}">${abaPers === 'skins' ? 'Criar Skin' : 'Criar Animação'} ${I.gema}${SO.PRECO_CRIAR}</button>`}${L.length ? `<div class="grade">${L.map(x => cartao(PRE[abaPers] + x.id, nm(x), x.r, x.id === eq ? `<button class="bt cinza" disabled>Equipado</button>` : `<button class="bt" data-a="equipar" data-v="${x.id}">Equipar</button>`, '', x.id === eq)).join('')}</div>` : '<p class="dica">Você ainda não comprou nenhum emote. Eles ficam na Loja.</p>'}</div></div>`, { gemas: 1, abas: abas([['skins', 'Skins'], ['emotes', 'Emotes'], ['anims', 'Animações']], abaPers, 'abaPers') });
+      previa(() => { const a = SO.animDe(S.eq.anim); return { skin: SO.skinDe(S.eq.skin), pose: abaPers === 'skins' ? 'parado' : abaPers === 'anims' ? a.passos || a.id : S.eq.emote || 'parado', longe: abaPers !== 'skins' }; });
+    },
+    passe() {
+      const nv = nivelPasse(); let h = `<p class="dica" style="margin-bottom:10px">Cada nível pede ${SO.PASSE.estrelasPorNivel} Estrelas. Você ganha Estrelas ficando no Top 10 dos Eventos. Total: <b>${S.estrelas}</b></p>`;
+      for (let i = 1; i <= SO.PASSE.niveis; i++) { const ok = nv >= i, tem = S.coletado >= i, f = Math.max(0, Math.min(100, S.estrelas - (i - 1) * 100)); h += `<div class="nivel"><b class="n">${i}</b><div>${i * SO.PASSE.gemasPorNivel} gemas<div class="barra"><i style="width:${f}%"></i></div></div>${tem ? '<button class="bt cinza" disabled>Coletado</button>' : ok ? `<button class="bt amarelo" data-a="coletar" ${S.coletado + 1 === i ? '' : 'disabled'}>Coletar</button>` : `<span>${f}/100</span>`}</div>`; }
+      painel('Stumble Pass', h, { gemas: 1 });
+    },
+    amigos() {
+      const q = busca.trim().toLowerCase(), livre = n => !S.amigos.includes(n) && !S.bloq.includes(n) && !S.convites.some(c => c.n === n);
+      const ach = q ? SO.NOMES_BOTS.filter(n => n.toLowerCase().includes(q)) : [];
+      const ln = (n, b) => `<div class="linha"><span class="n">${esc(n)}</span>${b}</div>`, bt = (a, n, t, c = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(n)}">${t}</button>`, blo = n => bt('bloquear', n, 'Bloquear', 'vermelho');
+      const vaz = t => `<p class="dica">${t}</p>`;
+      painel('Amigos', `<label class="campo">Buscar por nome<input id="busca" value="${esc(busca)}" maxlength="20" autocomplete="off" placeholder="Ex.: Paçoca"></label><div id="achados">${q ? (ach.length ? ach.map(n => ln(n, S.bloq.includes(n) ? bt('desbloquear', n, 'Desbloquear', 'cinza') : livre(n) ? bt('convidar', n, 'Convidar', 'verde') + blo(n) : '<span>' + (S.amigos.includes(n) ? 'Amigo' : 'Convite pendente') + '</span>')).join('') : vaz('Ninguém com esse nome.')) : ''}</div>
+      <claude-share hidden><button class="bt laranja largo" style="margin:10px 0">Mandar o jogo para um amigo</button></claude-share>${window.SO_VERSAO ? '<button class="bt laranja largo" data-a="mandarJogo" style="margin:10px 0">Mandar o jogo para um amigo</button>' : ''}<h3>Amigos (${S.amigos.length})</h3>${S.amigos.map(n => ln(n, bt('desfazer', n, 'Remover', 'cinza') + blo(n))).join('') || vaz('Seus amigos aparecem com mais frequência nas suas partidas.')}
+      <h3>Convites Pendentes (${S.convites.length})</h3>${S.convites.map(c => ln(c.n, c.de === 'recebido' ? bt('aceitar', c.n, 'Aceitar', 'verde') + bt('recusar', c.n, 'Recusar', 'cinza') : '<span>Enviado</span>' + bt('recusar', c.n, 'Cancelar', 'cinza'))).join('') || vaz('Nenhum convite.')}
+      <h3>Bloqueados (${S.bloq.length})</h3>${S.bloq.map(n => ln(n, bt('desbloquear', n, 'Desbloquear', 'cinza'))).join('') || vaz('Quem você bloquear não aparece mais nas partidas.')}
+      <p class="dica" style="margin-top:14px">Por enquanto estes são jogadores do computador. Para jogar com alguém de verdade, use Clássico, Jogar em Dois.</p>`);
+    },
+    classico() { painel('Clássico', `<p class="dica" style="margin-bottom:12px">Tudo liberado nesta partida: skins, emotes e animações. Bots mais fáceis. Vencer dá +1 Troféu Normal.</p><div class="pilha"><button class="bt grande largo" data-a="mapas">Escolher Mapa</button><button class="bt verde grande largo" data-a="criarMapa">Criar Mapa (Grátis)</button><button class="bt laranja grande largo" data-a="emDois">Jogar em Dois</button></div>`, { peq: 1 }); },
+    mapas(o) {
+      const c = m => `<button class="item" data-a="mapa" data-v="${esc(m.id)}" style="--c:linear-gradient(${SO.TEMAS[m.tema].ceu[0]},${SO.TEMAS[m.tema].ceu[1]})"><span class="foto">${desenhoMapa(m)}</span><b>${esc(nm(m))}</b><p>${esc(m.txt || '')}</p></button>`;
+      painel(o && o.dois ? 'Jogar em Dois: escolha o mapa' : 'Escolher Mapa', `${S.mapas.length ? `<h3>Meus mapas</h3><div class="grade">${S.mapas.map(c).join('')}</div><h3>Mapas clássicos</h3>` : ''}<div class="grade">${SO.MAPAS.map(c).join('')}</div><h3>Em breve</h3><p class="dica">Mapas de times: ${SO.MAPAS_EM_BREVE.map(m => SO.VERSAO_PARA_VENDA ? m[1] : m[0]).join(', ')}.</p>`, { volta: 'classico' });
+    },
+    criarMapa() { painel('Criar Mapa (Grátis)', `<label class="campo">Nome do mapa<input id="mNome" maxlength="24" value="Mapa do ${SO.JOGADOR.nome}"></label><label class="campo">Descreva a fase<textarea id="mTxt" rows="4" maxlength="300" placeholder="Ex.: um vulcão difícil com martelos, portas rachadas e pedras rolando"></textarea></label><p class="dica" style="margin-bottom:12px">Palavras que funcionam: gelo, lava, espaço, selva, templo, doce, martelo, canhão, laser, barra giratória, plataforma, escada, buraco, porta rachada, trampolim, tinta, tronco, blocos, mel, bombas, fácil, difícil, curto, longo.</p><button class="bt verde grande largo" data-a="gerarMapa">Criar e jogar</button>`, { peq: 1, volta: 'classico' }); },
+    preparar() { const m = mapaDe(prep.mapa); painel(nm(m), `<h3>Skin${prep.dois ? ' do Jogador 1' : ''}</h3>${filaEsc('s', prep.skin, 'skin')}${prep.dois ? `<h3>Skin do Jogador 2</h3>${filaEsc('s', prep.skin2, 'skin2')}` : ''}<h3>Animação de Vitória</h3>${filaEsc('a', prep.anim, 'anim')}<p class="dica" style="margin:4px 0 12px">Todos os ${SO.EMOTES.length} emotes já estão liberados na partida.${prep.dois ? ' No teclado: jogador 1 usa WASD, Espaço e E; jogador 2 usa as setas, Enter e Shift.' : ''}</p><button class="bt laranja grande largo" data-a="jogarPrep">Jogar</button>`, { volta: prep.modo === 'personalizado' ? 'personalizado' : 'mapas' }); document.querySelectorAll('#painel .fila').forEach((f, i) => { const s = $('.sel', f); if (s) f.scrollLeft = s.offsetLeft - 60; }); },
+    ranqueado() { const p = patente(S.po); painel('Ranqueado', `<p style="margin-bottom:10px">4 jogadores no Block Dash. Só o emote Soquinho Imortal está liberado. Sua patente: <b>${p[0]}</b> (${S.po} PO).</p>${SO.PO.map((v, i) => `<div class="linha"><span class="n">${i + 1}º lugar</span><b class="n" style="flex:none">+${v} PO</b></div>`).join('')}<button class="bt vermelho grande largo" data-a="jogarRanq">Jogar</button>`, { peq: 1 }); },
+    eventos() { painel('Eventos', `<p style="margin-bottom:10px">32 jogadores em um Block Dash ampliado. O Top 10 ganha Estrelas para o Stumble Pass, e o campeão leva a Coroa.</p>${[1, 5, 10].map(i => `<div class="linha"><span class="n">${i}º lugar</span>${I.estrela}<b>${SO.ESTRELAS[i - 1]}</b>${i === 1 ? I.coroa + '<b>1</b>' : ''}</div>`).join('')}<button class="bt laranja grande largo" data-a="jogarEvento">Jogar</button>`, { peq: 1 }); },
+    personalizado() { const c = S.cfgP || (S.cfgP = { mapa: 'block', bots: 7, vel: 1, tempo: 300, dois: false }); painel('Jogo Personalizado', `<label class="campo">Mapa<select id="pMapa">${opMapas(c.mapa)}</select></label><label class="campo">Bots: <span id="vBots">${c.bots}</span><input id="pBots" type="range" min="1" max="31" value="${c.bots}"></label><label class="campo">Velocidade<select id="pVel">${[[.75, 'Lenta'], [1, 'Normal'], [1.3, 'Rápida'], [1.7, 'Insana']].map(([v, n]) => `<option value="${v}" ${v === c.vel ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="campo">Tempo<select id="pTempo">${[60, 120, 180, 300].map(v => `<option value="${v}" ${v === c.tempo ? 'selected' : ''}>${v / 60}:00</option>`).join('')}</select></label><label class="campo">Jogadores neste aparelho<select id="pDois"><option value="">1 jogador</option><option value="1" ${c.dois ? 'selected' : ''}>2 jogadores (tela dividida)</option></select></label><button class="bt verde grande largo" data-a="continuarPers">Escolher skins</button>`, { peq: 1 }); },
+    criarSkin() {
+      const d = rasc; const op = [['liso', 'Lisa'], ['degrade', 'Degradê'], ['v', 'Listras em pé'], ['h', 'Listras deitadas'], ['faixa', 'Faixa no centro'], ['diagonal', 'Faixa diagonal'], ['peito', 'Faixas no peito']];
+      const cor = (r, v, i) => `<label class="campo">${r}<input type="color" data-cor="${i}" value="${v}"></label>`;
+      painel('Criar Skin', `<div class="dupla"><div><div class="previa"></div></div><div><label class="campo">Nome<input id="sNome" maxlength="20" value="${esc(d.nome)}"></label><label class="campo">Desenho<select id="sDes">${op.map(([v, n]) => `<option value="${v}" ${v === d.d ? 'selected' : ''}>${n}</option>`).join('')}</select></label><div class="cores">${cor('Cor 1', d.c[0], 0)}${cor('Cor 2', d.c[1], 1)}${cor('Cor 3', d.c[2], 2)}${cor('Mangas', d.g, 'g')}${cor('Short', d.s, 's')}${cor('Meias', d.m, 'm')}</div><p class="dica" style="margin-bottom:10px">Se ficar igual à camisa de um time da Loja, a skin não é criada e as ${SO.PRECO_CRIAR} gemas voltam.</p><button class="bt laranja grande largo" data-a="salvarSkin">Criar ${I.gema}${SO.PRECO_CRIAR}</button></div></div>`, { gemas: 1, volta: 'personalizar' });
+      previa(() => ({ skin: rasc, pose: 'parado' }));
+    },
+    criarAnim() {
+      const d = rasc, sel = (r, k) => `<label class="campo">${r}<select data-mov="${k}">${SO.MOVS[k].map((n, i) => `<option value="${i}" ${i === d[k] ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`, rg = (r, k, a, b) => `<label class="campo">${r}<input type="range" data-mov="${k}" min="${a}" max="${b}" value="${d[k]}"></label>`;
+      painel('Criar Animação', `<div class="dupla"><div><div class="previa"></div></div><div><label class="campo">Nome<input id="aNome" maxlength="20" value="${esc(d.nome)}"></label>${sel('Braços', 'bracos')}${sel('Pernas', 'pernas')}${sel('Corpo', 'corpo')}${rg('Velocidade', 'vel', 1, 6)}${rg('Pulinho', 'pulo', 0, 4)}<button class="bt laranja grande largo" data-a="salvarAnim">Criar ${I.gema}${SO.PRECO_CRIAR}</button></div></div>`, { gemas: 1, volta: 'personalizar' });
+      previa(() => ({ skin: SO.skinDe(S.eq.skin), pose: rasc, longe: 1 }));
+    }
+  };
+  const mapaDe = SO.mapaDe = id => SO.MAPAS.concat(S.mapas).find(m => m.id === id) || SO.MAPAS[0];
+  function desenhoMapa(m) { // ilustração simples: três blocos nas cores do tema
+    const t = SO.TEMAS[m.tema], n = [...m.id].reduce((a, c) => a * 7 + c.charCodeAt(0) & 1023, 3), cb = (x, y, s, c) => `<path d="M${x} ${y}l${s} ${s / 2}l${-s} ${s / 2}l${-s} ${-s / 2}z" fill="#fff"/><path d="M${x} ${y}l${s} ${s / 2}l${-s} ${s / 2}l${-s} ${-s / 2}z" fill="${c}" opacity=".75"/><path d="M${x - s} ${y + s / 2}l${s} ${s / 2}v${s}l${-s} ${-s / 2}z" fill="${c}"/><path d="M${x + s} ${y + s / 2}l${-s} ${s / 2}v${s}l${s} ${-s / 2}z" fill="${c}"/><path d="M${x + s} ${y + s / 2}l${-s} ${s / 2}v${s}l${s} ${-s / 2}z" opacity=".22"/>`;
+    const e = { bloco: cb(50, 42, 22, t.blocos[0]) + cb(100, 34, 26, t.blocos[1]) + cb(76, 64, 20, t.blocos[2]), arena: `<ellipse cx="75" cy="76" rx="58" ry="24" fill="${t.chao[1]}"/><ellipse cx="75" cy="70" rx="58" ry="24" fill="${t.chao[0]}"/>` + (m.sub === 'laser' ? '<path d="M20 62L130 78" stroke="#ff2448" stroke-width="6"/><circle cx="75" cy="68" r="9" fill="#30344d"/>' : m.sub === 'mel' ? `<path d="M75 52l14 6v9l-14 6-14-6v-9z" fill="${t.blocos[2]}"/>` : '<circle cx="75" cy="52" r="17" fill="#23252d"/><path d="M84 38l9-12" stroke="#ff9f1c" stroke-width="5"/>'), corrida: `<path d="M30 112L62 26h28l32 86z" fill="${t.chao[0]}"/><path d="M62 26h28l3 9H59z" fill="#fff"/>` + cb(54 + n % 16, 74, 13, t.blocos[n % t.blocos.length]) + cb(82 + n % 12, 44, 10, t.blocos[(n + 1) % t.blocos.length]) }[m.tipo];
+    return `<svg viewBox="0 0 150 118" width="100%" height="118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${e}</svg>`;
+  }
+  function ranking() { const l = SO.NOMES_BOTS.filter(n => !S.bloq.includes(n)).map((n, i) => ({ n, po: Math.round(9400 * Math.pow(.93, i) + (i * 37) % 60) })); l.push({ n: SO.JOGADOR.nome, po: S.po, eu: 1 }); return l.sort((a, b) => b.po - a.po); }
+  const dist = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+  SO.copiaTime = s => SO.SKINS.find(t => { // mesmo desenho e mesmas cores de um time da loja
+    if (t.d === 'degrade' || t.d !== s.d) return false; const igual = (a, b) => dist(a, b) < 75;
+    if (s.d === 'liso') return igual(s.c[0], t.c[0]) && igual(s.s, t.s) && igual(s.g, t.g);
+    const ts = [...new Set(t.c)], ss = s.c.slice(0, t.c.length); return ts.every(c => ss.some(k => igual(c, k))) && ss.every(c => ts.some(k => igual(c, k)));
+  });
+  const semGemas = () => aviso('Você não tem gemas suficientes para isso', 'ruim');
+
+  const ACOES = SO.ACOES = {
+    fechar, perfil: () => abrir('perfil'), personalizar: () => abrir('personalizar'), loja: () => abrir('loja'), amigos: () => abrir('amigos'), passe: () => abrir('passe'), classico: () => abrir('classico'), ranqueado: () => abrir('ranqueado'), eventos: () => abrir('eventos'), personalizado: () => abrir('personalizado'),
+    som() { S.som = !S.som; gravar(); abrir('perfil'); },
+    cheia() { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; const nao = () => aviso('Este aparelho não deixa abrir em tela cheia por aqui'); if (f) { const p = f.call(e); if (p && p.catch) p.catch(nao); } else nao(); } },
+    abaLoja(d) { abaLoja = d.v; abrir('loja'); $('#painel .rolar').scrollTop = 0; }, abaPers(d) { abaPers = d.v; abrir('personalizar'); $('#painel .rolar').scrollTop = 0; },
+    comprar(d) { const x = LISTA[d.t].find(x => x.id === d.v), p = SO.PRECOS[x.r]; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); abrir('loja'); },
+    equipar(d) { S.eq[EQ[abaPers]] = d.v; gravar(); SO.vestirLobby(); abrir('personalizar'); },
+    testar(d) { SO.testando = { id: d.v, emote: d.t === 'emotes' }; fechar(); }, pararTeste() { SO.testando = null; lobby(); abrir('loja'); },
+    coletar() { const i = S.coletado + 1; if (nivelPasse() < i) return; S.coletado = i; S.gemas += i * SO.PASSE.gemasPorNivel; gravar(); SO.som('moeda'); aviso(`+${i * SO.PASSE.gemasPorNivel} gemas`, 'bom'); abrir('passe'); },
+    convidar(d) { S.convites.push({ n: d.v, de: 'enviado' }); gravar(); abrir('amigos'); setTimeout(() => { const k = S.convites.findIndex(c => c.n === d.v && c.de === 'enviado'); if (k < 0) return; S.convites.splice(k, 1); S.amigos.push(d.v); gravar(); aviso(d.v + ' aceitou seu convite', 'bom'); if (atual === 'amigos' && document.activeElement.id !== 'busca') abrir('amigos'); }, 5000); },
+    aceitar(d) { S.convites = S.convites.filter(c => c.n !== d.v); S.amigos.push(d.v); gravar(); abrir('amigos'); }, recusar(d) { S.convites = S.convites.filter(c => c.n !== d.v); gravar(); abrir('amigos'); }, desfazer(d) { S.amigos = S.amigos.filter(n => n !== d.v); gravar(); abrir('amigos'); },
+    bloquear(d) { S.amigos = S.amigos.filter(n => n !== d.v); S.convites = S.convites.filter(c => c.n !== d.v); if (!S.bloq.includes(d.v)) S.bloq.push(d.v); gravar(); abrir('amigos'); }, desbloquear(d) { S.bloq = S.bloq.filter(n => n !== d.v); gravar(); abrir('amigos'); },
+    mapas() { abrir('mapas', { dois: prep && prep.dois }); },
+    emDois() { prep = { modo: 'classico', dois: true }; abrir('mapas', { dois: true }); }, criarMapa: () => abrir('criarMapa'),
+    mapa(d) { prepara({ modo: 'classico', dois: !!(args && args.dois), mapa: d.v }); },
+    gerarMapa() { const n = $('#mNome').value.trim() || 'Meu mapa', t = $('#mTxt').value.trim(); if (t.length < 3) return aviso('Escreva como é a fase', 'ruim'); const m = SO.mapaPorDescricao(n, t); S.mapas.unshift(m); S.mapas = S.mapas.slice(0, 20); gravar(); prepara({ modo: 'classico', mapa: m.id }); },
+    escolhe(d, el) { prep[d.c] = d.v; const f = el.closest('.fila'); $('.sel', f)?.classList.remove('sel'); el.classList.add('sel'); },
+    jogarPrep() { const c = prep; SO.iniciar({ modo: c.modo, mapa: mapaDe(c.mapa), dois: c.dois, n: c.bots ? c.bots + (c.dois ? 2 : 1) : undefined, vel: c.vel, tempo: c.tempo, skin: c.skin, skin2: c.skin2, anim: c.anim, emotes: SO.EMOTES.map(e => e.id), facil: true }); },
+    continuarPers() { const c = S.cfgP = { mapa: $('#pMapa').value, bots: +$('#pBots').value, vel: +$('#pVel').value, tempo: +$('#pTempo').value, dois: !!$('#pDois').value }; gravar(); prepara(Object.assign({ modo: 'personalizado' }, c)); },
+    jogarRanq: () => SO.iniciar({ modo: 'ranqueado', mapa: SO.MAPAS[0], n: 4, skin: S.eq.skin, anim: S.eq.anim, emotes: ['soco'] }),
+    jogarEvento: () => SO.iniciar({ modo: 'evento', mapa: SO.MAPAS[0], n: 32, skin: S.eq.skin, anim: S.eq.anim, emotes: S.emotes.slice() }),
+    criarSkin() { if (S.gemas < SO.PRECO_CRIAR) return semGemas(); rasc = { nome: 'Minha skin', d: 'faixa', c: ['#7a3cff', '#ffe14d', '#ffffff'], g: '#ffe14d', s: '#2b1470', m: '#ffffff', r: 'criada' }; abrir('criarSkin'); },
+    criarAnim() { if (S.gemas < SO.PRECO_CRIAR) return semGemas(); rasc = { nome: 'Minha dança', bracos: 0, pernas: 1, corpo: 1, vel: 3, pulo: 1 }; abrir('criarAnim'); },
+    salvarSkin() {
+      if (S.gemas < SO.PRECO_CRIAR) return semGemas(); S.gemas -= SO.PRECO_CRIAR; const t = SO.copiaTime(rasc);
+      if (t) { S.gemas += SO.PRECO_CRIAR; gravar(); return aviso(`Essa skin copia ${nm(t)}, da Loja. Suas ${SO.PRECO_CRIAR} gemas foram devolvidas.`, 'ruim'); }
+      const s = JSON.parse(JSON.stringify(rasc)); s.id = 'c' + Date.now(); s.nome = $('#sNome').value.trim() || 'Minha skin'; S.skinsC.push(s); S.eq.skin = s.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso('Skin criada e equipada', 'bom'); abaPers = 'skins'; abrir('personalizar');
+    },
+    salvarAnim() { if (S.gemas < SO.PRECO_CRIAR) return semGemas(); S.gemas -= SO.PRECO_CRIAR; const { bracos, pernas, corpo, vel, pulo } = rasc, a = { id: 'd' + Date.now(), nome: $('#aNome').value.trim() || 'Minha dança', r: 'criada', passos: { bracos, pernas, corpo, vel, pulo } }; S.animsC.push(a); S.eq.anim = a.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso('Animação criada e equipada', 'bom'); abaPers = 'anims'; abrir('personalizar'); }
+  };
+  function prepara(o) { prep = Object.assign({ skin: S.eq.skin, skin2: 'brasil', anim: S.eq.anim }, o); abrir('preparar'); if (!o.dois) prep.dois = false; }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; const f = ACOES[b.dataset.a]; if (f) { SO.som('toque'); if (b.dataset.a === 'classico') prep = null; f(b.dataset, b); } });
+  document.addEventListener('input', e => {
+    const t = e.target; if (t.id === 'busca') { busca = t.value; const p = t.selectionStart; abrir('amigos'); const n = $('#busca'); n.focus(); n.setSelectionRange(p, p); }
+    if (t.id === 'pBots') $('#vBots').textContent = t.value; if (t.id === 'sDes') rasc.d = t.value; if (t.id === 'sNome' || t.id === 'aNome') rasc.nome = t.value;
+    if (t.dataset.cor) { const k = t.dataset.cor; if (isNaN(k)) rasc[k] = t.value; else rasc.c[+k] = t.value; } if (t.dataset.mov) rasc[t.dataset.mov] = +t.value;
+  });
+})();
