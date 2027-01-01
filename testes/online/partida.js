@@ -11,7 +11,7 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  const link=await J.evaluate(()=>SO.rede.link());const B=await abre('Bia',link);await J.waitForFunction(()=>SO.rede.sala.jog.length==3);ok(1,'Bia entrou pelo link');
  await V.waitForTimeout(4500);await J.screenshot({path:'a3.png'});await V.screenshot({path:'a4.png'});
  await J.tap('[data-a=comecarSala]');await Promise.all([J,V,B].map(p=>p.waitForFunction(()=>SO.P&&SO.P.mundo.t>3,null,{timeout:20000})));
- await V.waitForFunction(()=>SO.P);await J.waitForTimeout(0);globalThis.zb=()=>B.evaluate(()=>{SO.P.ctl[0].jx=1});await V.evaluate(()=>{const q=SO.P.hum[0];q.ia={erra:1e9,jeito:'',faixa:.5,casa:10,em:1e9};const m=SO.P.mundo;const ps=m.passo.bind(m);m.passo=d=>{if(q.vivo){q.ent.pulo=false;q.ent.x=q.ent.z=0;m.pensar(q,d)}ps(d)}});
+ await V.waitForFunction(()=>SO.P);await J.waitForTimeout(0);globalThis.zb=()=>B.evaluate(()=>{SO.P.ctl[0].jx=1});await V.evaluate(()=>{const q=SO.P.hum[0];q.ia={h:1,faixa:.5,casa:10,troca:3,pulinho:0,briga:1,em:1e9,lapso:0};const m=SO.P.mundo;const ps=m.passo.bind(m);m.passo=d=>{if(q.vivo){q.ent.pulo=false;q.ent.x=q.ent.z=0;m.pensar(q,d)}ps(d)}});
  const foto=p=>p.evaluate(()=>{const m=SO.P.mundo;return{r:SO.P.cfg.online.relogio(),t:m.t,n:m.jog.map(j=>j.nome),o:(m.ondas||[]).map(o=>[o.id,o.cels.map(c=>[c.r,c.c,c.h,+c.rachado].join()).join('|')]),J:m.jog.map(j=>[j.x,j.y,j.z,j.vivo])}});
  await J.keyboard.down('a');await J.waitForTimeout(300);await J.keyboard.up('a');await J.waitForTimeout(700);
  let f=await Promise.all([J,V,B].map(foto));await J.screenshot({path:'b1.png'});ok(!(await J.$('#conte')),'contagem some');await V.screenshot({path:'b2.png'});
