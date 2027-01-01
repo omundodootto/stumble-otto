@@ -8,6 +8,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Regras, pulo, dash, lasers, espuma, inteligência dos bots | `jogo/js/motor.js` |
 | Pistas, arenas e o Criar Mapa | `jogo/js/fases.js` |
 | Personagem, danças e poses | `jogo/js/boneco.js` |
+| Música de vitória de cada time | `jogo/js/hinos.js` |
 | Visual da partida e câmera | `jogo/js/cena.js` |
 | Lobby, loja, passe, amigos, editores | `jogo/js/interface.js` |
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |

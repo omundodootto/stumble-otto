@@ -10,6 +10,10 @@
   const SONS = { toque: () => nota(520, .06, 'triangle', .08), pulo: () => nota(330, .14, 'triangle', .12, 660), dash: () => nota(700, .2, 'sawtooth', .05, 180), mola: () => nota(200, .3, 'sine', .16, 900), elim: () => nota(420, .5, 'sawtooth', .07, 60), batida: () => nota(140, .18, 'square', .08, 60), quebra: () => nota(240, .16, 'square', .07, 70), conta: () => nota(440, .12, 'square', .06), ja: () => nota(880, .35, 'square', .07), moeda: () => [880, 1320].forEach((f, i) => nota(f, .15, 'triangle', .1, 0, i * .09)), vitoria: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, .22, 'square', .06, 0, i * .13)), raio: () => nota(1400, .25, 'sawtooth', .06, 90) };
   SO.som = n => { if (!S().som || !SONS[n]) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); SONS[n](); } catch (e) { } };
 
+  // hino do time do vencedor (hinos.js). O iPhone só libera som depois de um toque: o áudio já foi aberto no toque em Jogar.
+  SO.hino = id => { if (!S().som || !ac) return; try { if (ac.state !== 'running') ac.resume(); SO.tocarHino(ac, id); } catch (e) { } };
+  addEventListener('pointerup', () => { if (ac && ac.state !== 'running') ac.resume().catch(() => { }); }); // volta do bloqueio de tela ou de uma ligação
+
   /* ---------- lobby 3D ---------- */
   const lob = new T.Scene(), cam = new T.PerspectiveCamera(36, 1, .1, 200), cores = ['#ff7a1a', '#ffb000', '#1478ff', '#ff4f7b', '#14c5a2']; lob.background = SO.ceu('#0f6dff', '#ffb27a');
   const sl = SO.luzes(lob); sl.castShadow = true; sl.shadow.mapSize.set(1024, 1024); Object.assign(sl.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
@@ -92,9 +96,9 @@
   Object.assign(SO.ACOES, {
     sairPartida() { largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); },
     denovo() { const c = P.cfg; largar(); SO.iniciar(c); },
-    sairVitoria() { const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
+    sairVitoria() { SO.pararHino(); const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
   });
-  function festejar() { SO.estado = 'vitoria'; const p = P.venc; if (bv) vit.remove(bv); bv = new SO.Boneco(p.skinD); bv.an = p.animD; vit.add(bv); $('#partida').hidden = true; $('#vitoria').hidden = false; bv.t0 = SO.agora; }
+  function festejar() { SO.estado = 'vitoria'; const p = P.venc; if (bv) vit.remove(bv); bv = new SO.Boneco(p.skinD); bv.an = p.animD; vit.add(bv); $('#partida').hidden = true; $('#vitoria').hidden = false; bv.t0 = SO.agora; SO.hino(p.skin); }
 
   /* ---------- laço ---------- */
   function desenhar(c, k, x = 0, y = 0, w = L, h = A) { k.aspect = w / h; k.updateProjectionMatrix(); R.setViewport(x, A - y - h, w, h); R.setScissor(x, A - y - h, w, h); R.render(c, k); }
