@@ -11,7 +11,7 @@
   SO.som = n => { if (!S().som || !SONS[n]) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); SONS[n](); } catch (e) { } };
 
   // hino do time do vencedor (hinos.js). O iPhone só libera som depois de um toque: o áudio já foi aberto no toque em Jogar.
-  SO.hino = id => { if (!S().som || !ac) return; try { if (ac.state !== 'running') ac.resume(); SO.tocarHino(ac, id); } catch (e) { } };
+  SO.hino = id => { if (!S().som || !ac || !SO.temHino(id)) return; try { if (ac.state !== 'running') ac.resume(); SO.tocarHino(ac, id); } catch (e) { } };
   addEventListener('pointerup', () => { if (ac && ac.state !== 'running') ac.resume().catch(() => { }); }); // volta do bloqueio de tela ou de uma ligação
 
   /* ---------- lobby 3D ---------- */

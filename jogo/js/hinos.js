@@ -10,6 +10,10 @@
      ini   tempo (em meios tempos) de notas antes do primeiro compasso                                            */
 (function () {
   const SO = globalThis.SO || (globalThis.SO = {});
+  /* Camisas que tocam música na vitória. As outras ficam só com o toquezinho (pedido do Julio).
+     Para ligar outra, acrescente o id dela aqui, por exemplo ['gremio', 'franca']. */
+  SO.HINOS_LIGADOS = ['gremio'];
+  SO.temHino = id => SO.HINOS_LIGADOS.includes(id);
   const t = (bpm, tom, r, c, m, x) => Object.assign({ tipo: 'tema', bpm, tom, r, c, m }, x);
   const H = SO.HINOS = {
     mrotto: t(138, 60, 'rock', '1 4 5 1/5 1', "1:1 3:1 5 1' 5:1 3:1 | 4:1 6:1 1' 6 1':1 2':1 | 7 5:1 7:1 2':3 1':1 | 1' 5 7:1 1':1 2' | 1':8"),
