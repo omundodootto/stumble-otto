@@ -39,9 +39,9 @@ SO.BOTS = {
 SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], base: 'stumble-otto/v1/', maxJogadores: 8,
   achar: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }; // ajudam um celular a achar o outro para a ligação direta
 
-/* Temporada do Ranqueado: a cada 4 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
+/* Temporada do Ranqueado: a cada 7 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
    posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
-SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 4, posicoes: 100, maxPO: 40000 };
+SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 7, posicoes: 100, maxPO: 40000 };
 
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {
