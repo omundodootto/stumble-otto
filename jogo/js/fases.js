@@ -45,7 +45,7 @@
       let z = 6, y = 0; this.chao(0, LARG, -2, 6, 0); z = -2;
       for (const n of c.p) { const [l, dy] = P[n](this, z, y, r, f); this.segs.push({ n, z0: z, z1: z - l, y }); z -= l; y += dy; this.chao(0, LARG, z - 2.6, z, y); this.segs.push({ n: 'plano', z0: z, z1: z - 2.6, y, chk: 1 }); z -= 2.6; }
       this.chao(0, LARG, z - 9, z, y); this.chegada = z - 2; this.yFim = y; this.segs.push({ n: 'plano', z0: z, z1: z - 9, y });
-      this.jog.forEach(p => { if (p.bot) p.ia = { faixa: sorte(1.4, 6.6), nivel: c.facil ? sorte(0.55, 0.8) : sorte(0.72, 0.97), t: 0, em: sorte(8, 20) }; });
+      SO.sortearBots(this.jog.filter(p => p.bot), c); this.jog.forEach(p => { if (p.bot) Object.assign(p.ia, { faixa: sorte(1.4, 6.6), nivel: SO.mistura(0.5, 0.97, p.ia.h), t: 0 }); });
     }
     chao(x0, x1, z0, z1, y, alt = 1) { const s = { x0, x1, z0, z1, y1: y, y0: y - alt, piso: 1 }; this.solidos.push(s); return s; }
     bloco(x0, x1, y0, y1, z0, z1, rachado) { const s = { x0, x1, y0, y1, z0, z1, rachado: !!rachado }; this.solidos.push(s); return s; }
@@ -85,7 +85,7 @@
     }
     pensar(p, dt) {
       const ia = p.ia, e = p.ent, sg = this.segs.find(s => p.z < s.z0 + 0.5 && p.z > s.z1 - 0.01), n = sg ? sg.n : 'plano';
-      if (ia.sg !== sg) { ia.sg = sg; ia.t = 0; ia.erro = Math.random() > ia.nivel; ia.esp = ia.erro ? sorte(0.3, 1.2) : sorte(0, 0.3); } ia.t += dt;
+      if (ia.sg !== sg) { ia.sg = sg; ia.t = 0; ia.erro = Math.random() > ia.nivel; ia.esp = ia.erro ? sorte(0.3, 1.2) : sorte(0, 0.3); if (Math.random() < 0.5) ia.faixa = sorte(1.4, 6.6); ia.corre = Math.random() < ia.nivel * 0.35 ? sorte(0.2, 1) : 0; } ia.t += dt;
       if (ia.t > 11 && p.chao) { const s = this.segs.find(s => s.chk && s.z0 < p.z - 1); if (s) { p.chk = { x: 4, y: s.y, z: s.z0 - 1.3 }; p.volta = 0.4; ia.t = 0; return; } } // ajuda quem travou
       if (ia.esp > 0) { ia.esp -= dt; return; }
       let tx = ia.faixa, vai = 1, pulo = false, d = p.dir;
@@ -112,6 +112,9 @@
       }
       if (p.chao && vai && !this.chaoEm(p.x, p.z - 0.55, p.y) && n !== 'elastico') pulo = true;
       if (!p.chao && p.vy < -2 && !p.dashou && !this.chaoEm(p.x, p.z - 0.4, p.y) && !(ia.erro && Math.random() < 0.9)) { pulo = true; }
+      if (n === 'plano' && vai && !pulo && !mu) { // no reto, gente pula e dá dash para ganhar tempo
+        if (ia.corre > 0 && ia.t > ia.corre && p.chao && this.chaoEm(p.x, p.z - 2.6, p.y)) { pulo = true; ia.corre = -1; } else if (ia.corre < 0 && !p.chao && !p.dashou && p.vy < 2) { pulo = true; ia.corre = 0; }
+      }
       e.z = -vai; e.x = lim((tx - p.x) * 2, -1, 1); if (Math.abs(e.x) < 0.1) e.x = 0; if (!p.chao && pulo) e.x *= 0.4;
       e.pulo = pulo && (p.chao || !p.dashou) && !(p.buf > 0) && (p.chao || p.vy < 1);
       if (this.cfg.emoteBots !== false && this.t > ia.em) { ia.em = this.t + sorte(8, 20); const l = this.cfg.emotes || ['soco']; if (this.alvo(p, 1.9)) this.emote(p, l[Math.random() * l.length | 0]); }
@@ -122,28 +125,28 @@
     montar() {
       const s = this.cfg.sub; this.W = 16; this.tiles = []; this.L = 16; const add = (x, z, l, y) => { const q = { x0: x, x1: x + l, z0: z, z1: z + l, y1: y, y0: y - 0.5, piso: 1, tile: 1 }; this.solidos.push(q); this.tiles.push(q); return q; };
       this.yMorte = -7;
-      if (s === 'laser') { this.solidos.push({ x0: 1, x1: 15, z0: 1, z1: 15, y0: -1, y1: 0, piso: 1 }); this.feixes = [{ a: 0, v: 0.75, y: 0.4 }]; }
+      if (s === 'laser') { this.solidos.push({ x0: 1, x1: 15, z0: 1, z1: 15, y0: -1, y1: 0, piso: 1 }); this.feixes = [{ a: -0.9, v: 0.75, y: 0.4 }]; }
       if (s === 'mel') { this.yMorte = -12; for (let n = 0; n < 3; n++) for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) if (Math.hypot(i - 4, j - 4) < 4.8) { const q = add(1 + i * 1.56, 1 + j * 1.56, 1.5, -n * 4); q.nv = n; q.pisou = (p, longe) => { if (!q.q) { q.q = 0.75 / (this.cfg.vel || 1); this.ev.push({ t: 'pisou', s: q, longe }); } }; } }
       if (s === 'bomba') { for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) add(1 + i * 2, 1 + j * 2, 2, 0); this.bombas = []; this.pb = 2; }
-      SO.sortearBots(this.jog.filter(p => p.bot), this.cfg.facil);
+      SO.sortearBots(this.jog.filter(p => p.bot), this.cfg);
     }
-    nascer(p, i) { const a = i / this.jog.length * 6.283; p.x = 8 + Math.cos(a) * 4.6; p.z = 8 + Math.sin(a) * 4.6; p.y = 0; p.chao = true; p.dir = Math.PI; }
+    nascer(p, i) { const a = i / this.jog.length * 6.283; p.ia.faixa = (a / 6.28 + sorte(-0.04, 0.04) + 1) % 1; p.x = 8 + Math.cos(a) * 4.6; p.z = 8 + Math.sin(a) * 4.6; p.y = 0; p.chao = true; p.dir = Math.PI; }
     atualizar(dt) {
       const s = this.cfg.sub, t = this.t, vel = this.cfg.vel || 1;
       for (const q of this.tiles) if (q.q > 0) { q.q -= dt; q.aviso = true; if (q.q <= 0) { q.off = true; this.ev.push({ t: 'tile' }); } }
       if (s === 'laser') {
         if (t > 15 && this.feixes.length < 2) this.feixes.push({ a: this.feixes[0].a + 1.57, v: 0.75, y: 0.4, op: 1 });
-        for (const f of this.feixes) { f.a += (f.op && t > 32 ? -1 : 1) * (0.75 + t * 0.014) * vel * dt; const c = Math.cos(f.a), n = Math.sin(f.a); for (const p of this.jog) if (p.vivo && p.y < f.y + 0.08 && p.y > -1 && Math.abs(-(p.x - 8) * n + (p.z - 8) * c) < 0.28) this.cair(p, 'laser'); }
+        for (const f of this.feixes) { f.a += (f.op && t > 32 ? -1 : 1) * (0.75 + t * 0.014) * vel * dt; const c = Math.cos(f.a), n = Math.sin(f.a); for (const p of this.jog) if (p.vivo && t > 1.5 && p.y < f.y + 0.08 && p.y > -1 && Math.abs(-(p.x - 8) * n + (p.z - 8) * c) < 0.28) this.cair(p, 'laser'); }
       }
       if (s === 'bomba') {
-        this.pb -= dt; if (this.pb <= 0) { this.pb = Math.max(0.35, 1.5 - t * 0.022) / vel; const v = this.tiles.filter(q => !q.off && !q.alvo), viv = this.cfg.semente ? [] : this.jog.filter(p => p.vivo), rnd = this.rnd; /* online a bomba não mira em ninguém, para cair igual em todos */ if (v.length > 3) { const h = viv[rnd() * viv.length | 0], q = (rnd() < 0.5 && h && v.find(q => q.x0 < h.x && q.x1 > h.x && q.z0 < h.z && q.z1 > h.z)) || v[rnd() * v.length | 0]; q.alvo = 1; q.aviso = true; this.bombas.push({ q, t: 1.5, x: q.x0 + 1, z: q.z0 + 1 }); } }
+        this.pb -= dt; if (this.pb <= 0) { this.pb = Math.max(0.35, 1.5 - t * 0.022) / vel; const v = this.tiles.filter(q => !q.off && !q.alvo), viv = this.cfg.semente ? [] : this.jog.filter(p => p.vivo), rnd = this.rnd; /* online a bomba não mira em ninguém, para cair igual em todos */ if (v.length) { const h = viv[rnd() * viv.length | 0], q = (rnd() < 0.5 && h && v.find(q => q.x0 < h.x && q.x1 > h.x && q.z0 < h.z && q.z1 > h.z)) || v[rnd() * v.length | 0]; q.alvo = 1; q.aviso = true; this.bombas.push({ q, t: 1.5, x: q.x0 + 1, z: q.z0 + 1 }); } }
         for (const b of this.bombas) { b.t -= dt; if (b.t <= 0) { b.fim = 1; b.q.off = true; this.ev.push({ t: 'quebra', x: b.x, y: 0, z: b.z }); for (const p of this.jog) if (p.vivo) { const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz); if (d < 1.9) this.bater(p, dx / (d || 1) * 7, dz / (d || 1) * 7); } } }
         this.bombas = this.bombas.filter(b => !b.fim);
       }
     }
     regras() { }
     pensar(p, dt) {
-      const ia = p.ia, e = p.ent, s = this.cfg.sub, errou = this.t > ia.erra;
+      const ia = p.ia, e = p.ent, s = this.cfg.sub, errou = SO.distrair(ia, dt, this.t);
       if (s === 'laser') {
         const r = 4.5, a = ia.faixa * 6.28, tx = 8 + Math.cos(a) * r, tz = 8 + Math.sin(a) * r; e.x = lim((tx - p.x) * 0.5, -0.5, 0.5); e.z = lim((tz - p.z) * 0.5, -0.5, 0.5); if (errou) return;
         for (const f of this.feixes) { const c = Math.cos(f.a), n = Math.sin(f.a), dx = p.x - 8, dz = p.z - 8, d = -dx * n + dz * c, ao = dx * c + dz * n, w = (f.op && this.t > 32 ? -1 : 1) * (0.75 + this.t * 0.014) * (this.cfg.vel || 1), falta = d / (w * ao || 1e-3); if (falta > 0 && falta < 0.2) { e.pulo = p.chao; } }
