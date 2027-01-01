@@ -202,14 +202,14 @@
     }
   }
 
-  /* horários em que cada bot "erra": o último define a duração média da partida */
-  function sortearBots(bots, facil, extra = 0) {
-    const c = facil ? SO.BOTS.facil : SO.BOTS.normal, ult = Math.max(16, gauss(c.media + extra, c.desvio));
-    bots.forEach((b, i) => {
-      let t = i === 0 ? ult : 6 + (ult - 6) * Math.pow(Math.random(), 0.8);
-      b.ia = { erra: !facil && t > SO.BOTS.muitoBonsDepoisDe ? Infinity : t, jeito: Math.random() < 0.15 ? 'laser' : 'parado', faixa: sorte(0.1, 0.9), casa: sorte(8.5, 11.5), em: sorte(6, 25) };
-    });
+  /* jeito de cada bot: h = habilidade; o resto é gosto pessoal */
+  const mistura = (a, b, k) => a + (b - a) * k;
+  function sortearBots(bots, cfg) {
+    const f = cfg.forca != null ? cfg.forca : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal;
+    for (const b of bots) b.ia = { h: lim(gauss(f, SO.BOTS.variacao), 0.05, 1), faixa: sorte(0.1, 0.9), casa: sorte(7, 11.5), troca: sorte(1, 4), pulinho: sorte(0.03, 0.3), briga: sorte(0.2, 1), em: sorte(4, 14), lapso: 0 };
   }
+  /* distração: de vez em quando o bot fica um instante sem reagir */
+  function distrair(ia, dt, t) { if (ia.lapso > 0) { ia.lapso -= dt; return true; } if (Math.random() < dt * mistura(0.16, 0.012, ia.h) * (1 + t / 60)) ia.lapso = sorte(0.5, 1.4); return false; }
 
   /* ---------------- BLOCK DASH ---------------- */
   class BlockDash extends Mundo {
@@ -218,7 +218,7 @@
       this.W = this.cfg.largura || (n > 16 ? A.larguraEvento : A.largura); this.L = A.comprimento;
       this.piso = { x0: -0.6, x1: this.W + 0.6, y0: -1, y1: 0, z0: -0.5, z1: this.L }; this.solidos.push(this.piso);
       this.ondas = []; this.prox = 0.6; this.nOnda = 0; this.turbo = (this.cfg.turbo || 1) * (this.cfg.vel || 1);
-      sortearBots(this.jog.filter(p => p.bot), this.cfg.facil, n < 6 ? 5 : n > 16 ? -3 : 1);
+      sortearBots(this.jog.filter(p => p.bot), this.cfg);
     }
     nascer(p, i) {
       const n = this.jog.length, porLinha = Math.min(n, this.W), l = Math.floor(i / porLinha), k = i % porLinha, c = (Math.floor(porLinha / 2) + (k % 2 ? -(k + 1) / 2 : k / 2) + porLinha) % porLinha; // você começa no meio
@@ -270,24 +270,31 @@
       if (p.chao && p.ref === this.piso && p.z < A.espumaBlocos) this.arremessar(p, 0, A.espumaArremesso);
     }
     pensar(p, dt) {
-      const ia = p.ia, e = p.ent, t = this.t, v = this.vel(), errando = t > ia.erra;
+      const ia = p.ia, e = p.ent, t = this.t, v = this.vel(), ruim = 1 - ia.h;
       const o = this.ondas.find(o => o.z - o.prof < p.z + R + 0.05 && o.z < this.L + 2);
-      if (errando && ia.jeito === 'laser') { e.x = p.x < this.W / 2 ? -1 : 1; return; }
-      let tx = lim(p.x, 0.8, this.W - 0.8), tz = ia.casa;
+      if ((ia.troca -= dt) <= 0) { ia.troca = sorte(1.5, 5); ia.casa = sorte(6.5, 12); ia.passeio = Math.random() < 0.6 ? sorte(1, this.W - 1) : null; } // ninguém fica parado no mesmo lugar
+      const longe = !o || p.z - R - o.z > 4.5; let tx = lim(longe && ia.passeio != null ? ia.passeio : p.x, 0.8, this.W - 0.8), tz = ia.casa;
       if (o) {
         if (ia.onda !== o.id) {
-          ia.onda = o.id; ia.lento = errando || t > SO.BOTS.muitoBonsDepoisDe ? 0 : sorte(0, 0.35);
-          ia.falha = errando || (t > SO.BOTS.muitoBonsDepoisDe && Math.random() < 0.0012);
+          ia.onda = o.id; ia.passeio = null; ia.des = sorte(-0.1, 0.1); ia.tarde = ia.engano = 0;
+          ia.lento = mistura(0.15, 0.55, ruim) * sorte(0.5, 1.6); // tempo de reação
+          const perr = mistura(0.02, 0.85, ruim) * (0.5 + v / 5), x = Math.random();
+          if (x < perr * 0.35) ia.engano = sorte(1.2, 2.6); // lê errado e vai para a coluna fechada, depois corrige
+          else if (x < perr * 0.65) ia.lento += sorte(1, 2.2); // distraído
+          else if (x < perr) ia.tarde = sorte(0.35, 1); // pula tarde
+          ia.falha = ia.engano > 0;
           if (ia.falha) { const ruins = []; for (let c = 0; c < this.W; c++) if (o.cels.some(s => s.c === c && s.h > 0)) ruins.push(c); ia.col = ruins.sort((a, b) => Math.abs(a + 0.5 - p.x) - Math.abs(b + 0.5 - p.x))[0] ?? 0; }
           else { let m = 1e9; for (const r of o.rota) { const gente = this.jog.reduce((n, q) => n + (q !== p && q.vivo && q.bot && q.ia.onda === o.id && q.ia.col === r.c ? 0.5 : 0), 0); const k = Math.abs(r.c + 0.5 - p.x) + r.esf + gente + Math.random() * 0.8; if (k < m) { m = k; ia.col = r.c; } } }
         }
-        tx = ia.col + 0.5;
+        if (ia.engano > 0 && (ia.engano -= dt) <= 0) { ia.falha = false; let m = 1e9; for (const r of o.rota) { const k = Math.abs(r.c + 0.5 - p.x) + r.esf; if (k < m) { m = k; ia.col = r.c; } } }
+        tx = ia.col + 0.5 + (ia.des || 0);
         if (ia.lento > 0) { ia.lento -= dt; tx = p.x; }
       }
       const fx = tx - p.x, alinhado = Math.abs(fx) < 0.14;
       e.x = Math.abs(fx) < 0.05 ? 0 : lim(fx * 5, -1, 1);
       e.z = lim((tz - p.z) * 1.2, -0.7, 0.7); if (Math.abs(e.z) < 0.15) e.z = 0;
-      if (ia.falha) { e.z = lim((ia.casa - p.z) * 1, -0.3, 0.3); return; }
+      if (longe && p.chao && Math.random() < ia.pulinho * dt) e.pulo = true; // pulinho à toa
+      if (ia.falha) { if (o && p.z - R - o.z < 0.3 && p.chao && Math.random() < dt * 4) e.pulo = true; return; } // percebe o bloco e tenta pular
       if (o) {
         let frente = null, dist = 99;
         for (const s of o.cels) if (!s.off && s.c === ia.col && s.y1 > p.y + 0.25 && s.z0 < p.z) { const d = p.z - R - s.z1; if (d > -0.6 && d < dist) { dist = d; frente = s; } }
@@ -297,15 +304,16 @@
         if (ia.sair > 0) { ia.sair -= dt; if (!alinhado) { e.z = 1; e.x = 0; } } // preso num canto: pula de lado ou sai para a frente
         const dentro = p.y > 0.4 && p.chao;
         if (dentro) e.z = p.z > 4.3 ? -1 : 0;
-        if (frente && alinhado && o.y <= 0) {
+        if (frente && alinhado && ia.tarde > 0 && dist < 0.6 && p.chao) ia.tarde -= dt;
+        else if (frente && alinhado && o.y <= 0) {
           if (frente.rachado) { if (dist < 1.6) { e.x *= 0.3; if (p.chao && p.buf <= 0) e.pulo = true; else if (!p.chao && !p.dashou && p.vy < 3.5) { e.x = 0; e.z = -1; e.pulo = true; } } }
           else if (frente.y1 - p.y <= 1.15) { if (dist < 0.45 + v * 0.08 && p.chao) e.pulo = true; if (!p.chao && p.y > frente.y1 - 1.05) e.z = -1; }
         }
         if (!p.chao && p.y > 0.3) e.z = e.z || -0.6;
       }
-      if (this.cfg.emoteBots !== false && t > ia.em) { ia.em = t + sorte(10, 24); const l = this.cfg.emotes || ['soco']; if (this.alvo(p, 1.9)) this.emote(p, l[Math.random() * l.length | 0]); }
+      if (this.cfg.emoteBots !== false && t > ia.em) { ia.em = t + sorte(5, 14) / ia.briga; const l = this.cfg.emotes || ['soco']; if (this.alvo(p, 1.9)) this.emote(p, l[Math.random() * l.length | 0]); }
     }
   }
 
-  SO.Jogador = Jogador; SO.Mundo = Mundo; SO.BlockDash = BlockDash; SO.sortearBots = sortearBots; SO.tocaSolido = toca;
+  SO.Jogador = Jogador; SO.Mundo = Mundo; SO.BlockDash = BlockDash; SO.sortearBots = sortearBots; SO.distrair = distrair; SO.mistura = mistura; SO.tocaSolido = toca;
 })();
