@@ -4,6 +4,7 @@
    Cada celular guarda uma cópia dos bilhetes que viu e devolve os que sumirem de um servidor.
    Quem entende de programação consegue mandar pontos falsos: os limites de valido() só barram exageros. */
 (function () {
+  const hist = () => { const s = SO.S(); return s.hist = s.hist || { mp: 0, mo: 0, t: [] }; }; // histórico: melhor posição, mais pontos e as 5 últimas temporadas [número, pontos, melhor posição]
   const S = SO.S, C = SO.TEMPORADA, INI = Date.parse(C.inicio), DUR = C.dias * 864e5, CH = 'stumbleOtto.ranking', dec = new TextDecoder(), cod = new TextEncoder();
   let des = 0, certo = !window.SO_VERSAO; // relógio do celular pode estar errado: vale o do site, para virar igual para todos
   const T = SO.temporada = {
@@ -12,7 +13,7 @@
     falta() { const m = Math.max(1, Math.ceil((T.fim() - T.agora()) / 6e4)), d = m / 1440 | 0, h = (m % 1440) / 60 | 0, p = (n, s) => `${n} ${s}${n > 1 ? 's' : ''}`; return d ? p(d, 'dia') + (h ? ' e ' + p(h, 'hora') : '') : h ? p(h, 'hora') + (m % 60 ? ' e ' + p(m % 60, 'minuto') : '') : p(m, 'minuto'); },
     conferir() { // só os Pontos Otto voltam a zero; gemas, skins, troféus, coroas e estrelas ficam
       if (!certo) return; const s = S(), n = T.numero(), de = s.temp || (s.po ? 1 : n); if (s.temp === n) return;
-      if (n > de) { const pend = TR.pendentes(); pend.forEach(TR.dar); if (s.po) s.tempFim = { t: de, po: s.po, pr: pend.length }; s.po = 0; s.part = 0; s.premios = []; } else if (n < de) return; // nunca volta para trás
+      if (n > de) { const pend = TR.pendentes(); pend.forEach(TR.dar); const h = hist(); if (s.po) { h.t.unshift([de, s.po, s.posT || 0]); h.t = h.t.slice(0, 5); } s.posT = 0; if (s.po) s.tempFim = { t: de, po: s.po, pr: pend.length }; s.po = 0; s.part = 0; s.premios = []; } else if (n < de) return; // nunca volta para trás
       s.temp = n; if (!s.part && s.po) s.part = Math.ceil(s.po / 100); SO.gravar(); R.trocar(de); if (SO.estado === 'lobby') { SO.lobby(); SO.encher(); }
     }
   };
@@ -34,7 +35,8 @@
   function valido(o) {
     if (!o || typeof o.de !== 'string' || !/^[a-z0-9]{12}$/.test(o.de) || ![o.po, o.j, o.h].every(Number.isInteger)) return null;
     const ini = INI + (R.t - 1) * DUR, seg = (T.agora() - ini) / 1000 + 90; if (o.po < 0 || o.j < 0 || o.po > C.maxPO || o.po > o.j * 100 || o.po > seg * 5 || o.j > seg / 4 || o.h < ini - 3e5 || o.h > T.agora() + 3e5) return null;
-    return { de: o.de, n: SO.rede.nomeOk(o.n), po: o.po, j: o.j, h: o.h };
+    const i = (x, a, b) => Number.isInteger(x) && x >= a && x <= b, c = o.c && typeof o.c === 'object' && Array.isArray(o.c.t) ? o.c : { t: [] };
+    return { de: o.de, n: SO.rede.nomeOk(o.n), po: o.po, j: o.j, h: o.h, c: { mp: i(c.mp, 1, 9999) ? c.mp : 0, mo: i(c.mo, 0, C.maxPO) ? c.mo : 0, t: c.t.filter(x => Array.isArray(x) && i(x[0], 1, R.t - 1) && i(x[1], 0, C.maxPO) && i(x[2], 0, 9999)).slice(0, 5).map(x => x.slice(0, 3)) } };
   }
   function entra(r) { const a = R.l.get(r.de); if (a && a.h >= r.h) return false; if (!a && R.l.size >= 400) return false; R.l.set(r.de, r); return true; }
   R.trocar = velha => { // começa a ouvir a temporada nova e apaga o próprio bilhete da velha
@@ -45,32 +47,49 @@
   const publicar = (linha, r) => linha.publicar(SO.REDE.base + topico(R.t, r.de), cod.encode(JSON.stringify(r)), true);
   R.mandar = () => { // deixa o meu bilhete nos servidores
     const s = S(), N = SO.rede; if (!certo || !N.id || !s.nome || s.temp !== R.t) return;
-    const r = { de: N.id, n: SO.meuNome(), po: s.po, j: s.part || 0, h: Math.floor(T.agora()) }; linhas().forEach(l => publicar(l, r));
+    const r = { de: N.id, n: SO.meuNome(), po: s.po, j: s.part || 0, h: Math.floor(T.agora()), c: hist() }; linhas().forEach(l => publicar(l, r));
     if (R.apagar && N.conectada()) { N.falar(topico(R.apagar, N.id), null, true); R.apagar = 0; }
   };
   function preparar(linha) { // 8 s depois de ligar: devolve a este servidor o que ele perdeu
     linha.viu = new Map(); clearTimeout(linha.tr); linha.tr = setTimeout(() => {
-      if (!linha.ok || !R.t) return; const N = SO.rede; [...R.l.values()].filter(r => !((linha.viu.get(r.de) || 0) >= r.h)).sort((a, b) => N.amigo(b.de) - N.amigo(a.de) || b.po - a.po).slice(0, 20).forEach(r => publicar(linha, r));
+      if (!linha.ok || !R.t) return; R.completa = R.t; const N = SO.rede; [...R.l.values()].filter(r => !((linha.viu.get(r.de) || 0) >= r.h)).sort((a, b) => N.amigo(b.de) - N.amigo(a.de) || b.po - a.po).slice(0, 20).forEach(r => publicar(linha, r));
     }, 8000);
   }
   R.entrou = linha => { preparar(linha); R.mandar(); };
   R.chegou = (p, c, linha) => {
-    if (+p[1] !== R.t || !c.length || c.length > 400) return; const r = valido(JSON.parse(dec.decode(c))); if (!r || p[2] !== r.de || r.de === SO.rede.id) return;
+    if (+p[1] !== R.t || !c.length || c.length > 900) return; const r = valido(JSON.parse(dec.decode(c))); if (!r || p[2] !== r.de || r.de === SO.rede.id) return;
     if (linha && linha.viu) linha.viu.set(r.de, Math.max(r.h, linha.viu.get(r.de) || 0)); if (entra(r)) { guardar(); clearTimeout(R.tv); R.tv = setTimeout(() => { if (SO.estado === 'lobby') SO.encher(); }, 200); }
   };
   /* jogadores do computador: começam do zero em cada temporada e vão jogando; a conta é igual em todos os celulares */
+  const parte = () => SO.lim(1 - (T.fim() - T.agora()) / DUR, 0, 1), MEIO = 432e5 / DUR; // a melhor posição só vale depois de 12 horas de temporada: antes disso qualquer vitória daria o 1º lugar
   const NOMES = SO.NOMES_BOTS.slice(); for (let i = 0; NOMES.length < C.posicoes + 20; i++) NOMES.push(`${SO.NOMES_BOTS[i * 7 % SO.NOMES_BOTS.length].replace(/\d+$/, '').slice(0, 11)} ${11 + i * 13 % 88}`);
-  function bots() {
-    const cheio = SO.semente('temporada' + T.numero()), nomes = NOMES.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.posicoes);
-    return nomes.map(([, n]) => ({ n, po: R.poBot(n), bot: 1 }));
+  function bots(t = T.numero(), f = parte()) {
+    const cheio = SO.semente('temporada' + t), nomes = NOMES.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.posicoes);
+    return nomes.map(([, n]) => ({ n, po: R.poBot(n, t, f), bot: 1, v: 'b:' + n }));
   }
   /* uns jogam pouco e outros muito, e mais no começo da temporada: assim aparecem todas as patentes, de Bronze a Lenda Otto */
-  R.poBot = n => { const f = SO.lim(1 - (T.fim() - T.agora()) / DUR, 0, 1), r = SO.semente(n + T.numero()), jogou = Math.floor((4 + Math.pow(r(), 2.2) * 220) * Math.pow(f, .4)); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return po; };
+  R.poBot = (n, t = T.numero(), f = parte()) => { const r = SO.semente(n + t), jogou = Math.floor((4 + Math.pow(r(), 2.2) * 220) * Math.pow(f, .4)); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return po; };
   R.lista = () => {
-    const s = S(), N = SO.rede, l = bots().filter(b => !s.bloq.includes(b.n)); for (const r of R.l.values()) if (!s.bloqR.some(b => b.id === r.de)) l.push({ id: r.de, n: r.n, po: r.po, amigo: N.amigo(r.de) });
-    l.push({ n: SO.meuNome(), po: s.po, eu: 1 }); return l.sort((a, b) => b.po - a.po || (a.bot || 0) - (b.bot || 0) || a.n.localeCompare(b.n));
+    const s = S(), N = SO.rede, l = bots().filter(b => !s.bloq.includes(b.n)); for (const r of R.l.values()) if (!s.bloqR.some(b => b.id === r.de)) l.push({ id: r.de, v: r.de, n: r.n, po: r.po, amigo: N.amigo(r.de) });
+    l.push({ n: SO.meuNome(), po: s.po, eu: 1, v: 'eu' }); return l.sort((a, b) => b.po - a.po || (a.bot || 0) - (b.bot || 0) || a.n.localeCompare(b.n));
   };
-  const tique = () => { if (SO.estado !== 'vitoria' && SO.estado !== 'jogo') { T.conferir(); if (certo && !R.t) R.trocar(); if (S().tempFim) SO.fimTemporada(); } };
+  R.marcar = () => { // anota recordes quando os meus pontos mudam ou quando a lista de gente termina de chegar
+    const s = S(), h = hist(), vale = R.completa === R.t && parte() >= MEIO && s.po > 0, k = [R.t, s.po, vale, R.l.size].join(); if (!certo || !R.t || s.temp !== R.t || R.chave === k) return; R.chave = k;
+    const p = vale ? R.lista().findIndex(r => r.eu) + 1 : 0; let m = false; if (s.po > h.mo) { h.mo = s.po; m = true; } if (p && (!s.posT || p < s.posT)) { s.posT = p; m = true; } if (p && (!h.mp || p < h.mp)) { h.mp = p; m = true; }
+    if (m) { SO.gravar(); R.mandar(); }
+  };
+  R.jogador = v => { // histórico de quem foi tocado na lista: 'eu', o id de uma pessoa ou 'b:' + nome do computador
+    const l = R.lista(), i = l.findIndex(r => r.v === v), r = l[i]; if (!r) return null; let c = r.eu ? hist() : r.bot ? null : R.l.get(r.id).c;
+    if (r.bot) { // os do computador são recalculados, então dão igual em todos os celulares
+      c = { mp: 0, mo: r.po, t: [] }; const n = T.numero(), lugar = (t, f) => { const b = bots(t, f).sort((a, b) => b.po - a.po || a.n.localeCompare(b.n)), k = b.findIndex(x => x.n === r.n); return k < 0 ? null : [k + 1, b[k].po]; };
+      const melhor = (t, ate) => { let m = 0; for (let f = MEIO; f <= ate + 1e-9; f += MEIO) { const x = lugar(t, f); if (x && x[1] && (!m || x[0] < m)) m = x[0]; } return m; };
+      for (let t = n - 1; t >= 1 && t >= n - 5; t--) { const x = lugar(t, 1); if (x) { c.t.push([t, x[1], melhor(t, 1)]); c.mo = Math.max(c.mo, x[1]); } }
+      for (const m of [melhor(n, parte()), ...c.t.map(x => x[2])]) if (m && (!c.mp || m < c.mp)) c.mp = m;
+    }
+    const mp = r.po && parte() >= MEIO ? Math.min(c.mp || 9999, i + 1) : c.mp; // nunca pior do que o lugar de agora
+    return { n: r.n, r, pos: i + 1, po: r.po, mp, mo: Math.max(c.mo, r.po), t: c.t };
+  };
+  const tique = () => { if (SO.estado !== 'vitoria' && SO.estado !== 'jogo') { T.conferir(); if (certo && !R.t) R.trocar(); R.marcar(); if (S().tempFim) SO.fimTemporada(); } };
   setInterval(() => { if (Date.now() - (acertar.ult || 0) > (certo ? 6e5 : 15e3)) acertar(); tique(); }, 3000); setTimeout(() => { acertar(); tique(); }, 0);
   document.addEventListener('visibilitychange', acertar);
 })();
