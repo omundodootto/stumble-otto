@@ -89,11 +89,11 @@
     }
     animar(b, p, dt) {
       const v = p.vivo && !(p.volta > 0); b.visible = v; b.sombra.visible = false; if (!v) return; b.t += dt;
-      b.position.set(p.x, p.y, p.z); let d = p.dir - b.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); b.dir += d * Math.min(1, dt * 14); b.rotation.y = b.dir;
+      if (p.ox || p.oy || p.oz) { const k = Math.exp(-dt * 9); p.ox *= k; p.oy *= k; p.oz *= k; } b.position.set(p.x + p.ox, p.y + p.oy, p.z + p.oz); let d = p.dir - b.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); b.dir += d * Math.min(1, dt * 14); b.rotation.y = b.dir;
       const sp = Math.hypot(p.vx, p.vz);
       if (p.chegou || (this.m.fim && p.pos === 1)) b.pose(p.anim, b.t); else if (p.acao) b.pose(p.acao, (p.acao === 'abraco' ? .9 : .6) - p.acaoT); else if (p.caido > 0) b.pose('caido', b.t); else if (p.preso > 0) b.pose('preso', b.t); else if (p.stun > 0) b.pose(p.chao ? 'tonto' : 'caido', b.t); else if (p.dashT > 0) b.pose('dash', b.t); else if (!p.chao) b.pose('ar', b.t); else if (sp > .4) b.pose('correr', b.t, Math.min(1, sp / 4)); else b.pose('parado', b.t);
       if (b.seta) { b.seta.position.y = 3.05 + Math.sin(b.t * 5) * .1; b.seta.rotation.y = b.t * 2; }
-      let y = null; for (const s of this.m.perto(p)) if (p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && s.y1 <= p.y + .1 && (y === null || s.y1 > y)) y = s.y1; if (y !== null) { b.sombra.visible = true; b.sombra.position.set(p.x, y + .03, p.z); }
+      let y = null; for (const s of this.m.perto(p)) if (p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && s.y1 <= p.y + .1 && (y === null || s.y1 > y)) y = s.y1; if (y !== null) { b.sombra.visible = true; b.sombra.position.set(p.x + p.ox, y + .03, p.z + p.oz); }
     }
     camera(cam, p, o, dt) { // câmera atrás do jogador
       const m = this.m, retr = cam.aspect < .9, dist = (retr ? 10.5 : 8.2) + (m.W > 10 ? 1 : 0), a = o.yaw, t = o.pitch; cam.fov = retr ? 62 : 52; cam.updateProjectionMatrix();

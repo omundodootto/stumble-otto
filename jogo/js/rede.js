@@ -43,12 +43,12 @@
     refazer() { const w = this.ws; this.ws = null; this.ok = false; this.espera = 1000; try { w && w.close(); } catch (e) { } this.abrir(); this.rede.mudou(); }
   }
 
-  const N = SO.rede = { id: '', linhas: [], assin: new Set(), on: new Map(), sala: null, part: null, convite: null, ligada: false };
+  const N = SO.rede = { id: '', linhas: [], assin: new Set(), on: new Map(), direto: new Map(), sala: null, part: null, convite: null, ligada: false };
   const vistos = new Set(); let seq = 0;
   N.nomeOk = nomeOk; N.conectada = () => N.linhas.some(l => l.ok);
   N.mudou = () => { if (SO.redeMudou) SO.redeMudou(); };
   const ouvir = t => { N.assin.add(t); N.linhas.forEach(l => l.assinar(t)); }, calar = t => { N.assin.delete(t); N.linhas.forEach(l => l.largar(t)); };
-  const falar = (t, o, fica) => { const c = o ? cod.encode(JSON.stringify(Object.assign({ m: N.id.slice(0, 6) + sortear(4, LETRAS) + ++seq, de: N.id, n: SO.meuNome(), h: Date.now() }, o))) : new Uint8Array(0); return N.linhas.map(l => l.publicar(BASE + t, c, fica)).some(Boolean); };
+  const falar = (t, o, fica) => { const c = o ? cod.encode(JSON.stringify(Object.assign({ m: N.id.slice(0, 6) + sortear(4, LETRAS) + ++seq, de: N.id, n: SO.meuNome(), h: Date.now() }, o))) : new Uint8Array(0); if (o && t[0] === 's') for (const d of N.direto.values()) d.mandar(c); return N.linhas.map(l => l.publicar(BASE + t, c, fica)).some(Boolean); };
   const bloqueado = id => S().bloqR.some(b => b.id === id);
   const amigo = N.amigo = id => S().amigosR.some(a => a.id === id);
 
@@ -66,11 +66,11 @@
   const presenca = N.presenca = () => { if (!N.ligada || document.hidden) return; falar('on/' + N.id, S().invisivel ? null : { e: onde() }, true); };
   N.online = () => { const a = Date.now(); for (const [k, v] of N.on) if (a - v.v > 75000) N.on.delete(k); return [...N.on.values()].filter(p => !bloqueado(p.id)).sort((a, b) => (amigo(b.id) - amigo(a.id)) || a.n.localeCompare(b.n)); };
 
-  N.chegou = (topico, c, guardada) => {
+  N.chegou = (topico, c, guardada, canal) => {
     if (!topico.startsWith(BASE)) return; const p = topico.slice(BASE.length).split('/');
     if (p[0] === 's' && p[2] === 'b') { if (N.part && N.sala && p[1] === N.sala.cod) N.part.receber(c); return; }
     if (!c.length) { const a = p[0] === 'on' && N.on.get(p[1]); if (a) a.v = Math.min(a.v, Date.now() - 42000); return; } // caiu de um servidor: some em 30 s se não der sinal pelo outro
-    if (c.length > 6000) return; const o = JSON.parse(dec.decode(c)); if (!o || !idOk(o.de) || !eTexto(o.m) || o.m.length > 40 || o.de === N.id || vistos.has(o.m)) return;
+    if (c.length > 6000) return; const o = JSON.parse(dec.decode(c)); if (!o || !idOk(o.de) || !eTexto(o.m) || o.m.length > 40 || o.de === N.id || (canal && canal !== o.de) || vistos.has(o.m)) return;
     vistos.add(o.m); if (vistos.size > 600) { let k = 300; for (const x of vistos) { if (!k--) break; vistos.delete(x); } }
     o.n = nomeOk(o.n); const velha = Date.now() - num(o.h, 0, 1e15, 0);
     if (p[0] === 'on') { if (p[1] !== o.de || (guardada && velha > 180000) || N.on.size > 500) return; const a = N.on.get(o.de); N.on.set(o.de, { id: o.de, n: o.n, e: ['jogo', 'sala'].includes(o.e) ? o.e : 'lobby', v: Date.now() }); const am = S().amigosR.find(x => x.id === o.de); if (am && am.n !== o.n) { am.n = o.n; SO.gravar(); } if (!a || a.n !== o.n || a.e !== o.e) N.mudou(); return; }
@@ -97,6 +97,46 @@
   N.chamar = id => { if (!N.sala) N.criarSala(); return falar(`u/${id}/${N.id}c`, { t: 'convite', sala: N.sala.cod }); };
   N.responder = vai => { const c = N.convite; N.convite = null; SO.mostrarConvite(); if (!c) return; if (vai) return c.sala; falar(`u/${c.de}/${N.id}c`, { t: 'naovai' }); };
 
+  /* ---------- ligação direta entre celulares (WebRTC) ----------
+     Mais rápida que passar pelos servidores. Se a rede de alguém não deixar, a partida segue pelos servidores.
+     O recado para se acharem leva o endereço de internet, então vai cifrado: só o outro celular consegue ler. */
+  const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))), de64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)), chaveOk = c => eTexto(c) && /^[A-Za-z0-9+/=]{88}$/.test(c) ? c : undefined;
+  let par = null, chavePub; const sub = window.RTCPeerConnection && window.crypto && crypto.subtle;
+  if (sub) sub.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveKey']).then(async k => { chavePub = b64(await sub.exportKey('raw', k.publicKey)); par = k; }).catch(() => { });
+  const segredo = async c => sub.deriveKey({ name: 'ECDH', public: await sub.importKey('raw', de64(c), { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, par.privateKey, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const cifrar = async (k, t) => { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64(iv) + '.' + b64(await sub.encrypt({ name: 'AES-GCM', iv }, k, cod.encode(t))); };
+  const decifrar = async (k, t) => { const [a, b] = t.split('.'); return dec.decode(await sub.decrypt({ name: 'AES-GCM', iv: de64(a) }, k, de64(b))); };
+  class Direto {
+    constructor(id, chave, chama, r) { Object.assign(this, { id, chave, chama, r, nasc: Date.now(), visto: 0, ok: false }); N.direto.set(id, this); this.preparar(); }
+    preparar() {
+      const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: SO.REDE.achar }] });
+      const usar = c => { this.cn = c; c.binaryType = 'arraybuffer'; c.onopen = () => { this.ok = true; this.visto = Date.now(); N.mudou(); }; c.onclose = () => this.fechar(); c.onmessage = e => { if (!(e.data instanceof ArrayBuffer) || e.data.byteLength > 6000 || !N.sala) return; this.visto = Date.now(); const b = new Uint8Array(e.data); try { if (b[0] === 123) N.chegou(`${BASE}s/${N.sala.cod}/j`, b, 0, this.id); else if (N.part) N.part.receber(b, this.id); } catch (x) { } }; };
+      if (this.chama) usar(pc.createDataChannel('jogo', { ordered: false, maxRetransmits: 0 })); else pc.ondatachannel = e => usar(e.channel);
+      pc.onconnectionstatechange = () => { if (['failed', 'closed'].includes(pc.connectionState)) this.fechar(); };
+    }
+    async descrever(d) { // espera juntar os caminhos e manda tudo de uma vez
+      const pc = this.pc; await pc.setLocalDescription(d); await new Promise(f => { if (pc.iceGatheringState === 'complete') return f(); pc.onicegatheringstatechange = () => { if (pc.iceGatheringState === 'complete') f(); }; setTimeout(f, 2500); });
+      if (N.direto.get(this.id) === this && N.sala) falar(`s/${N.sala.cod}/j`, { t: 'rtc', para: this.id, r: this.r, x: await cifrar(await segredo(this.chave), JSON.stringify(pc.localDescription)) });
+    }
+    mandar(c) { if (this.ok && this.cn.readyState === 'open' && this.cn.bufferedAmount < 20000) try { this.cn.send(c); return true; } catch (e) { } return false; }
+    get viva() { return this.ok && Date.now() - this.visto < 1500; }
+    fechar() { if (N.direto.get(this.id) === this) { N.direto.delete(this.id); tentei.set(this.id, Date.now()); } this.ok = false; try { this.pc.close(); } catch (e) { } }
+  }
+  const tentei = new Map();
+  function ligarDiretos() { // quem tem o id menor chama
+    const s = N.sala, a = Date.now(); if (!par || !s) return;
+    for (const d of [...N.direto.values()]) if (!s.jog.some(p => p.id === d.id) || (!d.ok && a - d.nasc > 15000) || (d.ok && a - d.visto > 8000)) d.fechar();
+    for (const p of s.jog) if (p.id > N.id && p.c && a - p.v < 9000 && !N.direto.has(p.id) && a - (tentei.get(p.id) || 0) > 10000) { const d = new Direto(p.id, p.c, true, sortear(6, LETRAS)); d.pc.createOffer().then(o => d.descrever(o)).catch(() => d.fechar()); }
+  }
+  async function sinal(o) {
+    const s = N.sala, p = s && s.jog.find(p => p.id === o.de); if (!par || !p || !p.c || !eTexto(o.x) || !eTexto(o.r)) return;
+    try {
+      const d = JSON.parse(await decifrar(await segredo(p.c), o.x)); let q = N.direto.get(o.de);
+      if (d.type === 'offer' && o.de < N.id) { if (q) q.fechar(); q = new Direto(o.de, p.c, false, o.r.slice(0, 6)); await q.pc.setRemoteDescription(d); await q.descrever(await q.pc.createAnswer()); }
+      else if (d.type === 'answer' && q && q.chama && q.r === o.r) await q.pc.setRemoteDescription(d);
+    } catch (e) { }
+  }
+
   /* ---------- sala: quem criou (dono) guarda a lista; os outros avisam que estão lá a cada 2 s ---------- */
   const corOk = c => eTexto(c) && /^#[0-9a-f]{6}$/i.test(c);
   const skinPub = () => { const k = SO.skinDe(S().eq.skin); return k.r === 'criada' ? { d: k.d, c: k.c, g: k.g, s: k.s, m: k.m } : k.id; };
@@ -111,15 +151,16 @@
     if (r.tipo === 'corrida') { if (!Array.isArray(m.p)) return SO.MAPAS[0]; r.p = m.p.filter(x => SO.PEDACOS.includes(x)).slice(0, 10); if (!r.p.length) return SO.MAPAS[0]; } return r;
   };
   const MAX = SO.REDE.maxJogadores, novaSala = (c, dono) => ({ cod: c, dono, sou: dono === N.id, jog: [], mapa: SO.mapaDe(S().mapaSala || 'block'), bots: S().botsSala !== false, visto: Date.now(), des: 0, rtt: 1e9, h0: Date.now() });
-  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), j: SO.estado !== 'lobby' ? 1 : 0, v: Date.now() });
+  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), c: chavePub, j: SO.estado !== 'lobby' ? 1 : 0, v: Date.now() });
   function abrirSala(s) { N.sala = s; ouvir(`${BASE}s/${s.cod}/j`); ouvir(`${BASE}s/${s.cod}/b`); batida(); presenca(); N.mudou(); }
   N.criarSala = () => { N.sairSala(); const s = novaSala(sortear(5, LETRAS), N.id); s.jog = [eu()]; abrirSala(s); };
   N.entrarSala = c => { c = String(c || '').toUpperCase().trim(); if (!codOk(c)) return false; if (N.sala && N.sala.cod === c) return true; N.sairSala(); abrirSala(novaSala(c, null)); return true; };
-  N.sairSala = () => { const s = N.sala; if (!s) return; falar(`s/${s.cod}/j`, { t: s.sou ? 'fecha' : 'sai' }); calar(`${BASE}s/${s.cod}/j`); calar(`${BASE}s/${s.cod}/b`); N.sala = null; presenca(); N.mudou(); };
+  N.sairSala = () => { const s = N.sala; if (!s) return; falar(`s/${s.cod}/j`, { t: s.sou ? 'fecha' : 'sai' }); calar(`${BASE}s/${s.cod}/j`); calar(`${BASE}s/${s.cod}/b`); N.sala = null; for (const d of [...N.direto.values()]) d.fechar(); presenca(); N.mudou(); };
   N.link = () => location.origin + location.pathname + '?sala=' + N.sala.cod;
-  const mandaSala = () => { const s = N.sala; falar(`s/${s.cod}/j`, { t: 'sala', jog: s.jog.map(({ id, n, k, a, j, v }) => ({ id, n, k, a, j, aus: Date.now() - v > 9000 ? 1 : 0 })), mapa: mapaPub(s.mapa), bots: s.bots }); };
+  const mandaSala = () => { const s = N.sala; falar(`s/${s.cod}/j`, { t: 'sala', jog: s.jog.map(({ id, n, k, a, c, j, v }) => ({ id, n, k, a, c, j, aus: Date.now() - v > 9000 ? 1 : 0 })), mapa: mapaPub(s.mapa), bots: s.bots }); };
   function batida() {
     const s = N.sala; if (!s || document.hidden) return; const a = Date.now();
+    ligarDiretos();
     if (s.sou) { Object.assign(s.jog[0], eu()); const n = s.jog.length; s.jog = s.jog.filter((p, i) => !i || a - p.v < 90000); mandaSala(); if (n !== s.jog.length) N.mudou(); }
     else falar(`s/${s.cod}/j`, Object.assign({ t: 'entra', a0: a }, eu()));
     N.mudou();
@@ -136,14 +177,14 @@
     if (s.sou) {
       if (o.t === 'entra') {
         let p = s.jog.find(p => p.id === o.de); const novo = !p; if (novo) { if (s.jog.length >= MAX) return falar(`s/${s.cod}/j`, { t: 'cheia', para: o.de }); p = { id: o.de }; s.jog.push(p); SO.som('moeda'); SO.aviso(`${o.n} entrou na sala`, 'bom'); }
-        Object.assign(p, { n: o.n, k: N.skinD(o.k).id === 'outro' ? o.k : N.skinD(o.k).id, a: o.a && typeof o.a === 'object' ? N.animD(o.a).passos : N.animD(o.a).id, j: o.j ? 1 : 0, v: a });
+        Object.assign(p, { n: o.n, k: N.skinD(o.k).id === 'outro' ? o.k : N.skinD(o.k).id, a: o.a && typeof o.a === 'object' ? N.animD(o.a).passos : N.animD(o.a).id, c: chaveOk(o.c), j: o.j ? 1 : 0, v: a });
         falar(`s/${s.cod}/j`, { t: 'pong', para: o.de, a0: o.a0 }); if (novo) { mandaSala(); N.mudou(); }
       }
       if (o.t === 'sai') { const n = s.jog.length; s.jog = s.jog.filter(p => p.id !== o.de); if (n !== s.jog.length) { SO.aviso(`${o.n} saiu da sala`); mandaSala(); N.mudou(); } }
       return;
     }
     if (s.dono && o.de !== s.dono) return;
-    if (o.t === 'sala' && Array.isArray(o.jog)) { s.dono = o.de; s.donoNome = o.n; s.visto = a; s.mapa = mapaOk(o.mapa); s.bots = !!o.bots; s.jog = o.jog.slice(0, MAX).filter(p => p && idOk(p.id)).map(p => ({ id: p.id, n: nomeOk(p.n), k: p.k, a: p.a, j: p.j ? 1 : 0, v: p.aus ? 0 : a })); N.mudou(); }
+    if (o.t === 'sala' && Array.isArray(o.jog)) { s.dono = o.de; s.donoNome = o.n; s.visto = a; s.mapa = mapaOk(o.mapa); s.bots = !!o.bots; s.jog = o.jog.slice(0, MAX).filter(p => p && idOk(p.id)).map(p => ({ id: p.id, n: nomeOk(p.n), k: p.k, a: p.a, c: chaveOk(p.c), j: p.j ? 1 : 0, v: p.aus ? 0 : a })); N.mudou(); }
     if (o.t === 'pong' && o.para === N.id && Number.isFinite(o.a0) && Number.isFinite(o.h)) { const r = a - o.a0; if (r >= 0 && r < 5000) { s.rtt *= 1.03; if (r <= s.rtt) { s.rtt = r; s.des = o.h + r / 2 - a; } } } // acerta o relógio pelo do dono
     if (o.t === 'fecha') { calar(`${BASE}s/${s.cod}/j`); if (!N.part) { calar(`${BASE}s/${s.cod}/b`); N.sala = null; presenca(); N.mudou(); } else s.fechada = true; SO.aviso(`${o.n} fechou a sala`); }
     if (o.t === 'cheia' && o.para === N.id && !s.dono) { N.sairSala(); SO.aviso('Essa sala já está cheia', 'ruim'); }
@@ -163,7 +204,7 @@
     SO.iniciar({ modo: 'online', mapa, online: p, gente: gente.map(g => ({ id: g.id, nome: nomeOk(g.n), skinD: N.skinD(g.k), animD: N.animD(g.a) })), semente: o.sem.slice(0, 16), eu: i, n: o.bots ? Math.max(gente.length, mapa.tipo === 'bloco' ? 8 : 10) : gente.length, emotes: SO.EMOTES.map(e => e.id), facil: true }); presenca();
   }
   class Partida {
-    constructor(pid, i, t0, des, ng) { Object.assign(this, { pid, i, t0, des, ng, sq: 0, ult: 0, passos: 0, rx: Array.from({ length: ng }, () => ({ sq: -1, t: 0, v: Date.now() + 5000, sumiu: false })), ev: 0, vistoEv: new Set(), tent: 0 }); }
+    constructor(pid, i, t0, des, ng) { Object.assign(this, { pid, i, t0, des, ng, sq: 0, ult: 0, ultS: 0, tq: Date.now(), passos: 0, rx: Array.from({ length: ng }, () => ({ sq: -1, t: 0, v: Date.now() + 5000, sumiu: false })), ev: 0, vistoEv: new Set(), tent: 0 }); }
     relogio() { return (Date.now() + this.des - this.t0) / 1000; }
     ligar(m) { this.m = m; this.donos(); }
     dono() { const a = Date.now(); for (let k = 0; k < this.ng; k++) if (k === this.i || (!this.rx[k].sumiu && a - this.rx[k].v < 2500)) return k; }
@@ -171,20 +212,24 @@
     quadro() { // chamado a cada quadro
       const a = Date.now(), m = this.m; this.donos();
       for (let k = 0; k < this.ng; k++) { const r = this.rx[k], p = m.jog[k]; if (k !== this.i && !r.sumiu && a - r.v > 7000) { r.sumiu = true; this.tirar(p); } }
-      if (a - this.ult >= 80) { this.ult = a; this.mandar(); }
+      const dq = Math.min(100, a - this.tq) / 1000, s = N.sala; this.tq = a; if (s && !s.sou) { const f = s.des - this.des; if (Math.abs(f) < 3000) this.des += SO.lim(f, -60 * dq, 60 * dq); } // acerta o relógio devagar se a medida melhorar
+      if (a - this.ult >= 48) {
+        const g = SO.P.cfg.gente, todos = g.every((p, k) => k === this.i || this.rx[k].sumiu || (N.direto.get(p.id) || {}).viva), pelo = a - this.ultS >= (todos ? 1000 : 80); // com ligação direta os servidores só recebem uma cópia por segundo
+        this.ult = a; if (pelo) this.ultS = a; this.mandar(pelo);
+      }
     }
     tirar(p) { if (p.vivo && !p.chegou) { p.tm = this.m.t || .01; p.fora = true; p.vivo = false; this.m.ev.push({ t: 'elim', p, x: p.x, y: p.y, z: p.z }); if (p.nome) SO.aviso(`${p.nome} saiu da partida`); } }
-    mandar() {
+    mandar(pelo) {
       const m = this.m, l = []; m.jog.forEach((p, k) => { if (!p.remoto) l.push([p, k]); }); const b = new DataView(new ArrayBuffer(CAB + l.length * TAM));
       b.setUint8(0, this.i); b.setUint16(1, this.sq = this.sq + 1 & 65535); b.setUint16(3, this.pid); b.setFloat32(5, m.t); b.setUint8(9, l.length); let o = CAB;
       for (const [p, k] of l) {
         b.setUint8(o, k); [p.x, p.y, p.z, p.vx, p.vy, p.vz, p.dir * 10].forEach((v, j) => b.setInt16(o + 1 + j * 2, q100(v))); b.setInt8(o + 15, SO.lim(p.ent.x, -1, 1) * 100); b.setInt8(o + 16, SO.lim(p.ent.z, -1, 1) * 100);
         b.setUint8(o + 17, (p.vivo ? 1 : 0) | (p.chao ? 2 : 0) | (p.imune > 0 ? 4 : 0) | (p.volta > 0 ? 8 : 0) | (p.chegou ? 16 : 0) | (p.lanca > 0 ? 32 : 0)); [p.stun, p.preso, p.caido, p.dashT, 0].forEach((v, j) => b.setUint8(o + 18 + j, SO.lim(Math.round(v * 50), 0, 255))); b.setFloat32(o + 23, p.tm || 0); o += TAM;
       }
-      const c = new Uint8Array(b.buffer), t = `${BASE}s/${N.sala ? N.sala.cod : ''}/b`; if (N.sala) N.linhas.forEach(x => x.publicar(t, c));
+      const c = new Uint8Array(b.buffer), t = `${BASE}s/${N.sala ? N.sala.cod : ''}/b`; for (const d of N.direto.values()) d.mandar(c); if (N.sala && pelo) N.linhas.forEach(x => { if (x.ws && x.ws.bufferedAmount < 1500) x.publicar(t, c); });
     }
-    receber(c) {
-      if (!this.m || c.length < CAB) return; const b = new DataView(c.buffer, c.byteOffset, c.length), de = b.getUint8(0), sq = b.getUint16(1); if (b.getUint16(3) !== this.pid || de >= this.ng || de === this.i) return;
+    receber(c, canal) {
+      if (!this.m || c.length < CAB) return; const b = new DataView(c.buffer, c.byteOffset, c.length), de = b.getUint8(0), sq = b.getUint16(1); if (b.getUint16(3) !== this.pid || de >= this.ng || de === this.i || (canal && SO.P.cfg.gente[de].id !== canal)) return;
       const r = this.rx[de]; if (r.sq >= 0 && ((sq - r.sq) & 65535) - 1 >= 32767 || sq === r.sq) return; if (r.sumiu) return; r.sq = sq; r.v = Date.now();
       const t = b.getFloat32(5), n = b.getUint8(9); if (c.length !== CAB + n * TAM || !Number.isFinite(t)) return; r.t = t; const m = this.m, idade = SO.lim(m.t - t, 0, .35);
       for (let i = 0, o = CAB; i < n; i++, o += TAM) {
@@ -216,6 +261,7 @@
   const naSala0 = naSala; naSala = o => { // mensagens da partida valem de qualquer jogador; o resto é entre dono e convidado
     if (o.t === 'ev') { if (N.part) N.part.ouvirEv(o); return; }
     if (o.t === 'saiu') { const P = N.part; if (P && P.m && o.pid === P.pid) { const k = SO.P.cfg.gente.findIndex(g => g.id === o.de); if (k >= 0 && k !== P.i && !P.rx[k].sumiu) { P.rx[k].sumiu = true; if (!P.m.fim) P.tirar(P.m.jog[k]); } } return; }
+    if (o.t === 'rtc') { if (o.para === N.id) sinal(o); return; }
     naSala0(o);
   };
 })();
