@@ -1,4 +1,4 @@
-/* RANKING: temporada de 4 dias e Classificação Global com jogadores de verdade.
+/* RANKING: temporada de 7 dias e Classificação Global com jogadores de verdade.
    Não há servidor próprio nem cadastro. Cada celular deixa um bilhete com nome do jogo e pontos nos mesmos servidores
    públicos do online (SO.REDE), com a opção "guardar o último". Por isso quem está fora do jogo também aparece.
    Cada celular guarda uma cópia dos bilhetes que viu e devolve os que sumirem de um servidor.

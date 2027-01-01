@@ -41,9 +41,9 @@ SO.BOTS = {
 SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'], base: 'stumble-otto/v1/', maxJogadores: 8,
   achar: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }; // ajudam um celular a achar o outro para a ligação direta
 
-/* Temporada do Ranqueado: a cada 4 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
+/* Temporada do Ranqueado: a cada 7 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
    posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
-SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 4, posicoes: 100, maxPO: 40000 };
+SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 7, posicoes: 100, maxPO: 40000 };
 
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {
@@ -63,13 +63,13 @@ SO.PATENTES = [['Bronze', 0, '#ff8f2e', '#dd620c'], ['Prata', 500, '#d5dbe2', '#
 /* PRÊMIOS DO RANQUEADO: [pontos, prêmios]. As patentes começam nos pontos de SO.PATENTES, logo acima.
    estrelas: voltam a valer em cada temporada. skin e anim: ids das listas abaixo, entregues uma vez só. */
 SO.PREMIOS = [
-  [100, { estrelas: 50 }],                            // Bronze
+  [100, { estrelas: 20 }],                            // Bronze
   [200, { anim: 'salute' }],
   [300, { skin: 'ceara' }],
-  ['Prata', { estrelas: 50, skin: 'atleticogo' }],    // ao chegar na patente
-  ['Ouro', { estrelas: 50, skin: 'vasco' }],
-  ['Platina', { estrelas: 50, skin: 'cruzeiro' }],
-  ['Diamante', { estrelas: 50, anim: 'dab' }],
+  ['Prata', { estrelas: 35, skin: 'atleticogo', anim: 'dab' }],    // ao chegar na patente
+  ['Ouro', { estrelas: 40, skin: 'vasco', anim: 'hype' }],
+  ['Platina', { estrelas: 50, skin: 'ajax', anim: 'default' }],
+  ['Diamante', { estrelas: 50, skin: 'cruzeiro' }],
   ['Mestre', { estrelas: 100, skin: 'barcelona' }],
   ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }]
 ];
