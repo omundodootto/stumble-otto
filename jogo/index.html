@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Stumble Otto</title>
+<meta name="claude:search" content="Jogo 3D de sobrevivência e corrida em português. O jogador controla o Mr. Otto, pula e dá dash em blocos que avançam numa arena com lasers, corre em pistas com obstáculos, junta estrelas, gemas e troféus, compra camisas de times, emotes e danças. Party game no estilo Block Dash e Stumble Guys, com tela dividida para dois.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1478ff">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<canvas id="tela"></canvas>
+<div id="lobby"></div>
+<div id="partida" hidden></div>
+<div id="vitoria" hidden><h1>GANHADOR</h1><button class="bt laranja grande" data-a="sairVitoria">Sair</button></div>
+<div id="painel" hidden></div>
+<div id="avisos" role="status"></div>
+<div id="carregando"><b>Stumble Otto</b><span>Carregando…</span></div>
+<script src="lib/three.min.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/motor.js"></script>
+<script src="js/fases.js"></script>
+<script src="js/boneco.js"></script>
+<script src="js/cena.js"></script>
+<script src="js/interface.js"></script>
+<script src="js/jogo.js"></script>
+<script src="js/atualizar.js"></script>
+</body>
+</html>
