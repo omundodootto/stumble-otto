@@ -4,6 +4,7 @@
   const lim = (v, a, b) => v < a ? a : v > b ? b : v;
   const sorte = (a, b) => a + Math.random() * (b - a);
   const gauss = (m, d) => m + d * (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73;
+  const mistura = (a, b, k) => a + (b - a) * k;
   SO.lim = lim; SO.sorte = sorte;
 
   class Jogador {
@@ -164,6 +165,16 @@
       }
       return m;
     }
+    /* bot usando as habilidades: escolhe uma que sirva para quem está por perto. Ninguém apanha de vários bots seguidos (SO.BOTS.folga) */
+    brigar(p) {
+      const ia = p.ia, t = this.t; if (this.cfg.emoteBots === false || t < ia.em || p.cd > 0 || p.stun > 0) return;
+      const l = this.cfg.emotes || ['soco'], q = this.alvo(p, 1.8), longe = !q && l.includes('raio') && this.alvo(p, 4.8, true), v = q || longe; if (!v) return;
+      if (t - (v.apanhou == null ? -9 : v.apanhou) < (v.bot ? SO.BOTS.folga / 2 : SO.BOTS.folga)) return;
+      let op = q ? l.filter(e => e !== 'raio' || Math.random() < 0.3) : ['raio'];
+      if (q && this.ondas) { const d = Math.hypot(q.x - p.x, q.z - p.z) || 1, x = q.x + (q.x - p.x) / d * 3.8; if ((x < 0 || x > this.W) && Math.random() > Math.pow(ia.h, 4) * 0.25) op = op.filter(e => e !== 'soco' && e !== 'chute'); } // só os muito bons empurram de propósito para o laser
+      if (!op.length) { ia.em = t + 0.8; return; }
+      ia.em = t + sorte(...SO.BOTS.pausaGolpe) / mistura(0.7, 1.5, ia.briga) / mistura(0.6, 1.3, ia.h); if (this.emote(p, op[Math.random() * op.length | 0])) v.apanhou = t;
+    }
     emote(p, id) {
       if (!p.vivo || p.chegou || p.volta > 0 || p.cd > 0 || p.stun > 0) return false;
       p.cd = 3; p.acao = id; p.acaoT = 0.6;
@@ -203,10 +214,9 @@
   }
 
   /* jeito de cada bot: h = habilidade; o resto é gosto pessoal */
-  const mistura = (a, b, k) => a + (b - a) * k;
   function sortearBots(bots, cfg) {
     const f = cfg.forca != null ? cfg.forca : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal;
-    for (const b of bots) b.ia = { h: lim(gauss(f, SO.BOTS.variacao), 0.05, 1), faixa: sorte(0.1, 0.9), casa: sorte(7, 11.5), troca: sorte(1, 4), pulinho: sorte(0.03, 0.3), briga: sorte(0.2, 1), em: sorte(4, 14), lapso: 0 };
+    for (const b of bots) b.ia = { h: lim(gauss(b.forca != null ? b.forca : f, cfg.parelho ? SO.BOTS.variacao / 2 : SO.BOTS.variacao), 0.05, 1), faixa: sorte(0.1, 0.9), casa: sorte(7, 11.5), troca: sorte(1, 4), pulinho: sorte(0.03, 0.3), briga: sorte(0.2, 1), em: sorte(4, 14), lapso: 0 };
   }
   /* distração: de vez em quando o bot fica um instante sem reagir */
   function distrair(ia, dt, t) { if (ia.lapso > 0) { ia.lapso -= dt; return true; } if (Math.random() < dt * mistura(0.16, 0.012, ia.h) * (1 + t / 60)) ia.lapso = sorte(0.5, 1.4); return false; }
@@ -272,19 +282,19 @@
     pensar(p, dt) {
       const ia = p.ia, e = p.ent, t = this.t, v = this.vel(), ruim = 1 - ia.h;
       const o = this.ondas.find(o => o.z - o.prof < p.z + R + 0.05 && o.z < this.L + 2);
-      if ((ia.troca -= dt) <= 0) { ia.troca = sorte(1.5, 5); ia.casa = sorte(6.5, 12); ia.passeio = Math.random() < 0.6 ? sorte(1, this.W - 1) : null; } // ninguém fica parado no mesmo lugar
+      if ((ia.troca -= dt) <= 0) { ia.troca = sorte(1.5, 5); ia.casa = sorte(6.5, 12); ia.passeio = Math.random() < 0.6 ? sorte(1 + ia.h * 1.6, this.W - 1 - ia.h * 1.6) : null; } // ninguém fica parado no mesmo lugar
       const longe = !o || p.z - R - o.z > 4.5; let tx = lim(longe && ia.passeio != null ? ia.passeio : p.x, 0.8, this.W - 0.8), tz = ia.casa;
       if (o) {
         if (ia.onda !== o.id) {
           ia.onda = o.id; ia.passeio = null; ia.des = sorte(-0.1, 0.1); ia.tarde = ia.engano = 0;
           ia.lento = mistura(0.15, 0.55, ruim) * sorte(0.5, 1.6); // tempo de reação
           const perr = mistura(0.02, 0.85, ruim) * (0.5 + v / 5), x = Math.random();
-          if (x < perr * 0.35) ia.engano = sorte(1.2, 2.6); // lê errado e vai para a coluna fechada, depois corrige
-          else if (x < perr * 0.65) ia.lento += sorte(1, 2.2); // distraído
+          if (x < perr * 0.35) ia.engano = sorte(1.2, 2.6) * mistura(0.7, 1.9, ruim); // lê errado e vai para a coluna fechada, depois corrige
+          else if (x < perr * 0.65) ia.lento += sorte(1, 2.2) * mistura(0.7, 1.7, ruim); // distraído
           else if (x < perr) ia.tarde = sorte(0.35, 1); // pula tarde
           ia.falha = ia.engano > 0;
           if (ia.falha) { const ruins = []; for (let c = 0; c < this.W; c++) if (o.cels.some(s => s.c === c && s.h > 0)) ruins.push(c); ia.col = ruins.sort((a, b) => Math.abs(a + 0.5 - p.x) - Math.abs(b + 0.5 - p.x))[0] ?? 0; }
-          else { let m = 1e9; for (const r of o.rota) { const gente = this.jog.reduce((n, q) => n + (q !== p && q.vivo && q.bot && q.ia.onda === o.id && q.ia.col === r.c ? 0.5 : 0), 0); const k = Math.abs(r.c + 0.5 - p.x) + r.esf + gente + Math.random() * 0.8; if (k < m) { m = k; ia.col = r.c; } } }
+          else { let m = 1e9; for (const r of o.rota) { const gente = this.jog.reduce((n, q) => n + (q !== p && q.vivo && q.bot && q.ia.onda === o.id && q.ia.col === r.c ? 0.5 : 0), 0); const k = Math.abs(r.c + 0.5 - p.x) + r.esf + gente + (r.c < 2 || r.c > this.W - 3 ? ia.h * 1.2 : 0) + Math.random() * 0.8; if (k < m) { m = k; ia.col = r.c; } } }
         }
         if (ia.engano > 0 && (ia.engano -= dt) <= 0) { ia.falha = false; let m = 1e9; for (const r of o.rota) { const k = Math.abs(r.c + 0.5 - p.x) + r.esf; if (k < m) { m = k; ia.col = r.c; } } }
         tx = ia.col + 0.5 + (ia.des || 0);
@@ -311,7 +321,7 @@
         }
         if (!p.chao && p.y > 0.3) e.z = e.z || -0.6;
       }
-      if (this.cfg.emoteBots !== false && t > ia.em) { ia.em = t + sorte(5, 14) / ia.briga; const l = this.cfg.emotes || ['soco']; if (this.alvo(p, 1.9)) this.emote(p, l[Math.random() * l.length | 0]); }
+      this.brigar(p);
     }
   }
 

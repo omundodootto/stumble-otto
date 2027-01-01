@@ -30,14 +30,16 @@
   SO.iniciar = cfg => {
     SO.fecharPainel(); SO.testando = null;
     const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [], on = cfg.online;
-    if (on) cfg.gente.forEach((g, i) => { const p = new SO.Jogador({ nome: g.nome, bot: false, skin: g.skinD.id, anim: g.animD.id, skinD: g.skinD, animD: g.animD, cor: i === cfg.eu ? '#ffe14d' : '#5dff9a', remoto: i !== cfg.eu }); J.push(p); if (i === cfg.eu) hum.push(p); });
-    else { const eu = new SO.Jogador({ nome: SO.meuNome(), bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu); }
+    if (on) cfg.gente.forEach((g, i) => { const p = new SO.Jogador({ nome: g.nome, bot: false, skin: g.skinD.id, anim: g.animD.id, skinD: g.skinD, animD: g.animD, po: g.po, cor: i === cfg.eu ? '#ffe14d' : '#5dff9a', remoto: i !== cfg.eu }); J.push(p); if (i === cfg.eu) hum.push(p); });
+    else { const eu = new SO.Jogador({ nome: SO.meuNome(), po: s.po, bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu); }
     if (cfg.dois) { const d = new SO.Jogador({ nome: 'Jogador 2', bot: false, skin: cfg.skin2, anim: cfg.anim, cor: '#5dff9a' }); J.push(d); hum.push(d); }
     const emb = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const sm = on ? SO.semente(cfg.semente + 'bots') : Math.random, am = on ? [] : emb(s.amigos), nomes = on ? SO.NOMES_BOTS.map(x => [sm(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x) && x !== SO.meuNome());
-    for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: nomes[i % nomes.length] || 'Bot', skin: SO.SKINS[sm() * SO.SKINS.length | 0].id, anim: SO.ANIMS[sm() * SO.ANIMS.length | 0].id }));
+    const nv = SO.nivelPatente(s.po), rank = cfg.modo === 'ranqueado'; if (rank) { const k = new Map(nomes.filter((x, i) => nomes.indexOf(x) === i).map(x => [x, Math.abs(SO.nivelPatente(SO.poBot(x)) - nv) + Math.random() * 1.6])); nomes.sort((a, b) => k.get(a) - k.get(b)); } // no Ranqueado os bots são de patentes perto da sua
+    for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: nomes[i % nomes.length] || 'Bot', po: SO.poBot(nomes[i % nomes.length]), skin: SO.SKINS[sm() * SO.SKINS.length | 0].id, anim: SO.ANIMS[sm() * SO.ANIMS.length | 0].id }));
+    J.forEach(p => { if (p.bot) { const b = SO.nivelPatente(p.po); p.forca = rank ? SO.BOTS.ranqueado[Math.max(b, nv)] : (cfg.modo === 'evento' ? SO.BOTS.evento : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal) + (b - 1.5) * .04; } }); // joga no nível da patente que aparece
     J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
-    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, forca: cfg.modo === 'ranqueado' ? SO.BOTS.ranqueado[SO.PATENTES.indexOf(SO.patente(s.po))] : cfg.modo === 'evento' ? SO.BOTS.evento : undefined, semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: cfg.modo === 'ranqueado' ? ['soco'] : SO.EMOTES.map(e => e.id) }), J);
+    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, parelho: cfg.modo === 'ranqueado', semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: cfg.modo === 'ranqueado' ? ['soco'] : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
     if (on) on.ligar(mundo);

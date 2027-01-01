@@ -10,7 +10,7 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  await ganhar(V,350,5);await V.waitForTimeout(500);await V.context().close();
  const J=await abre('Cadotto',0,{nome:'Cadotto',po:n0===1?170:0,gemas:77,trofeus:3,skins:['gremio'],ts:1});ok(await J.evaluate(()=>SO.S().po)===(n0===1?170:0),'progresso antigo mantido na primeira temporada');
  await J.waitForFunction(()=>SO.ranking.l.size>0,null,{timeout:8000});ok(await ve(J,'Vi')===350,'Julio vê o Vi, que está fora do jogo');
- await J.tap('.patente');await J.waitForSelector('#vivo .eu');await J.screenshot({path:'r1.png'});
+ await J.tap('.btselo');await J.waitForSelector('#vivo .eu');await J.screenshot({path:'r1.png'});
  const B=await abre('Bia');await B.waitForFunction(()=>SO.ranking.l.size>1,null,{timeout:8000});ok(await ve(B,'Cadotto')===(n0===1?170:0)&&await ve(B,'Vi')===350,'outra pessoa vê os dois');
  await ganhar(J,270,4);await B.waitForFunction(()=>SO.ranking.lista().some(r=>r.n==='Cadotto'&&r.po===270));ok(1,'pontos novos chegam na hora');
  await B.evaluate(()=>{const o={de:'zzzzzzzzzzzz',n:'Hacker',po:39999,j:1,h:Date.now()};SO.rede.falar(`r/${SO.ranking.t}/zzzzzzzzzzzz`,o,true);SO.rede.falar(`r/${SO.ranking.t}/yyyyyyyyyyyy`,{...o,de:'yyyyyyyyyyyy',po:-5},true);SO.rede.falar(`r/${SO.ranking.t}/xxxxxxxxxxxx`,{...o,de:'xxxxxxxxxxxx',po:100,h:Date.now()+9e9},true)});await J.waitForTimeout(700);ok(await ve(J,'Hacker')===undefined,'pontos impossíveis são ignorados');

@@ -33,7 +33,7 @@
   SO.skinDe = id => todasSkins().find(s => s.id === id) || SO.SKINS[0]; SO.animDe = id => todasAnims().find(a => a.id === id) || SO.ANIMS[0];
   const minhasSkins = () => todasSkins().filter(s => s.r === 'inicial' || s.r === 'criada' || S.skins.includes(s.id)), minhasAnims = () => todasAnims().filter(a => a.r === 'inicial' || a.r === 'criada' || S.anims.includes(a.id)), meusEmotes = () => SO.EMOTES.filter(e => S.emotes.includes(e.id));
   SO.meusEmotes = meusEmotes;
-  const patente = SO.patente = po => SO.PATENTES.filter(p => po >= p[1]).pop();
+  const patente = SO.patente;
   SO.aviso = (t, c = '') => { const d = document.createElement('div'); d.textContent = t; d.className = c; $('#avisos').replaceChildren(d); setTimeout(() => d.remove(), 3200); };
   const aviso = SO.aviso;
 
@@ -73,7 +73,7 @@
       <span class="conta" title="Gemas">${I.gema}${S.gemas}</span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
       <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
       <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado${SO.trilha && SO.trilha.pendentes().length ? ' (prêmio!)' : ''}</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button></div></div>
-      <div class="meio"><button class="patente" data-a="ranking" style="background:${p[2]}">${p[0]} <small>${S.po} PO</small><small>Ver ranking</small></button></div>
+      <div class="meio"><button class="btselo" data-a="ranking">${SO.selo(S.po, S.po + ' PO. Ver ranking')}</button></div>
       <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend > 0 ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
     $('#lobby').className = SO.testando ? 'testando' : '';
   }
@@ -102,7 +102,7 @@
     },
     ranking() { painel('Classificação Global', '<div id="vivo"></div>'); },
     jogador(v) {
-      const j = SO.ranking.jogador(v), sel = po => { const p = patente(po); return `<span class="patente" style="background:${p[2]}">${p[0]}</span>`; }; if (!j) return TELAS.ranking();
+      const j = SO.ranking.jogador(v), sel = SO.selo; if (!j) return TELAS.ranking();
       painel(j.n, `<p class="dica" style="margin-bottom:10px">${j.r.eu ? 'Você' : j.r.amigo ? 'Seu amigo' : j.r.bot ? 'Computador' : 'Jogador'}</p><div class="resumo"><div>Melhor posição<b class="n">${j.mp ? `${j.mp}º${j.mp <= SO.TEMPORADA.posicoes ? ` (Top ${[1, 3, 10, 50, 100].find(x => j.mp <= x)})` : ''}` : 'Ainda não tem'}</b></div><div>Melhor patente<b class="n">${sel(j.mo)}</b>${j.mo} PO</div></div>
         <h3>Temporada atual</h3><div class="linha"><span class="n">${j.pos}º lugar agora</span>${sel(j.po)}<b>${j.po} PO</b></div>
         <h3>Temporadas passadas</h3>${j.t.map(t => `<div class="linha"><span class="n">Temporada ${t[0]}<small>${t[2] ? `Melhor posição: ${t[2]}º` : 'Sem posição anotada'}</small></span>${sel(t[1])}<b>${t[1]} PO</b></div>`).join('') || vaz('As classificações aparecem aqui quando uma temporada termina.')}${j.mp ? '' : '<p class="dica" style="margin-top:8px">A melhor posição começa a contar 12 horas depois do início da temporada, para quem já fez pontos.</p>'}`, { volta: 'voltarRanking' });
@@ -147,8 +147,8 @@
       const nome = x => [x.p.estrelas && `${I.estrela}<b>${x.p.estrelas} Estrelas</b>`, x.p.skin && `<b>Skin ${esc(nm(SO.skinDe(x.p.skin)))}</b>`, x.p.anim && `<b>Comemoração ${esc(nm(SO.animDe(x.p.anim)))}</b>`].filter(Boolean).join(' + ');
       const foto = x => [x.p.skin && mini('s:' + x.p.skin), x.p.anim && mini('a:' + x.p.anim)].filter(Boolean).join('') || I.estrela, ja = x => [S.skins.includes(x.p.skin) && 'skin', S.anims.includes(x.p.anim) && 'comemoração'].filter(Boolean).join(' e ');
       const pr = SO.trilha.lista(), item = x => { const tem = SO.trilha.tem(x.po), ok = S.po >= x.po; return `<div class="premio ${tem ? 'tem' : ok ? 'ok' : ''}"><span class="foto">${foto(x)}</span><div><small>${x.chegada ? 'Ao chegar: ' : ''}${x.po} PO</small><span>${nome(x)}</span>${!tem && ja(x) ? `<small>Você já tem: ${ja(x)}</small>` : ''}</div>${tem ? '<button class="bt cinza" disabled>Coletado</button>' : ok ? `<button class="bt amarelo" data-a="pegarPremio" data-v="${x.po}">Coletar</button>` : `<small>Faltam ${x.po - S.po}</small>`}</div>`; };
-      const trilha = SO.PATENTES.map((q, i) => { const ate = SO.PATENTES[i + 1], eu = q === p; return `<div class="degrau"><h3><span class="patente" style="background:${q[2]}">${q[0]}</span> <small>${ate ? `${q[1]} a ${ate[1] - 1} PO` : `${q[1]} PO ou mais`}${eu ? '. Você está aqui' : ''}</small></h3>${pr.filter(x => x.po >= q[1] && (!ate || x.po < ate[1])).map(item).join('')}</div>`; }).join('');
-      painel('Ranqueado', `<div class="resumo"><div>Sua patente<b class="n">${p[0]}</b>${S.po} PO<div class="barra rk"><i style="width:${prox ? (S.po - p[1]) / (prox[1] - p[1]) * 100 : 100}%"></i></div>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Ranking global<b class="n">${lugar ? lugar + 'º' : '…'}</b><button class="bt" data-a="ranking">Ver ranking</button></div></div>
+      const trilha = SO.PATENTES.map((q, i) => { const ate = SO.PATENTES[i + 1], eu = q === p; return `<div class="degrau"><h3>${SO.selo(q[1])} <small>${ate ? `${q[1]} a ${ate[1] - 1} PO` : `${q[1]} PO ou mais`}${eu ? '. Você está aqui' : ''}</small></h3>${pr.filter(x => x.po >= q[1] && (!ate || x.po < ate[1])).map(item).join('')}</div>`; }).join('');
+      painel('Ranqueado', `<div class="resumo"><div>Sua patente<b class="n pt">${SO.seloCara(S.po)}${p[0]}</b>${S.po} PO<div class="barra rk"><i style="width:${prox ? (S.po - p[1]) / (prox[1] - p[1]) * 100 : 100}%"></i></div>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Ranking global<b class="n">${lugar ? lugar + 'º' : '…'}</b><button class="bt" data-a="ranking">Ver ranking</button></div></div>
         <button class="bt vermelho grande largo" data-a="jogarRanq">Jogar</button><p class="dica" style="margin:8px 0 14px">${SO.PO.map((v, i) => `${i + 1}º: +${v}`).join(' · ')} PO. Só o Soquinho Imortal está liberado.${cert ? ` A temporada termina em <b>${T.falta()}</b>.` : ''}</p>
         <h3>Prêmios da temporada</h3>${trilha}<p class="dica">As Estrelas podem ser ganhas de novo em cada temporada. Skins e comemorações são suas para sempre.</p>`);
     },
@@ -167,13 +167,13 @@
     }
   };
   /* partes de Amigos e da sala que mudam sozinhas: só redesenha quando algo mudou, para não atrapalhar o toque nem o teclado */
-  const ln = (n, b, sub = '') => `<div class="linha"><span class="n">${esc(n)}${sub ? `<small>${sub}</small>` : ''}</span>${b}</div>`, bt = (a, v, t, c = '', n = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(v)}" data-n="${esc(n)}">${t}</button>`, vaz = t => `<p class="dica">${t}</p>`;
+  const ln = (n, b, sub = '', po) => `<div class="linha">${po == null ? '' : SO.seloCara(po)}<span class="n">${esc(n)}${sub ? `<small>${sub}</small>` : ''}</span>${b}</div>`, bt = (a, v, t, c = '', n = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(v)}" data-n="${esc(n)}">${t}</button>`, vaz = t => `<p class="dica">${t}</p>`;
   const ONDE = { lobby: 'No menu', sala: 'Em uma sala', jogo: 'Jogando' };
   const VIVO = {
     ranking() {
       const T = SO.temporada; if (!T.certo()) return vaz('Conferindo a temporada…'); const l = SO.ranking.lista(), eu = l.findIndex(r => r.eu), max = SO.TEMPORADA.posicoes, on = !window.SO_VERSAO ? 'Para ver seus amigos aqui, abra o jogo pelo link da internet.' : SO.rede.conectada() ? 'Aparece só o nome do jogo de cada pessoa.' : 'Sem conexão agora. Mostrando os últimos pontos que chegaram.';
       const gente = l.filter(r => r.eu || r.amigo).concat(l.filter(r => !r.eu && !r.amigo && !r.bot).slice(0, 5)).slice(0, 20).sort((a, b) => l.indexOf(a) - l.indexOf(b));
-      const linha = (r, i) => `<button class="linha ${r.eu ? 'eu' : ''}" data-a="jogador" data-v="${esc(r.v)}"><b class="n" style="flex:0 0 38px">${i + 1}º</b><span class="n">${esc(r.n)}<small>${r.eu ? 'Você' : r.amigo ? 'Seu amigo' : r.bot ? 'Computador' : 'Jogador'}</small></span><span>${patente(r.po)[0]}</span><b>${r.po} PO</b></button>`;
+      const linha = (r, i) => `<button class="linha ${r.eu ? 'eu' : ''}" data-a="jogador" data-v="${esc(r.v)}"><b class="n" style="flex:0 0 38px">${i + 1}º</b><span class="n">${esc(r.n)}<small>${r.eu ? 'Você' : r.amigo ? 'Seu amigo' : r.bot ? 'Computador' : 'Jogador'}</small></span><span class="pt">${SO.seloCara(r.po)}${patente(r.po)[0]}</span><b>${r.po} PO</b></button>`;
       return `<div class="resumo"><div>Temporada ${T.numero()}<b class="n">Termina em ${T.falta()}</b></div><div>Sua posição<b class="n">${eu + 1}º</b></div></div><p class="dica" style="margin-bottom:10px">Ganhe Pontos Otto (PO) no Ranqueado. A cada ${SO.TEMPORADA.dias} dias todos voltam a zero. Toque em um jogador para ver o histórico. ${on}</p>${gente.length > 1 || eu >= max ? `<h3>${gente.length > 1 ? 'Você e outros jogadores' : 'Você'}</h3>${gente.map(r => linha(r, l.indexOf(r))).join('')}<h3>Top ${max}</h3>` : ''}${l.slice(0, max).map(linha).join('')}`;
     },
     amigos() {
@@ -182,7 +182,7 @@
       const ped = S.convites.filter(c => c.de === 'recebido'), env = S.convites.filter(c => c.de === 'enviado'), fora = S.amigosR.filter(a => !on.some(p => p.id === a.id) && bate(a.n)), lista = on.filter(p => bate(p.n)), bots = q ? SO.NOMES_BOTS.filter(n => bate(n) && !S.bloq.includes(n)).slice(0, 5) : [];
       const ch = p => bt('chamar', p.id, 'Convidar', 'verde', p.n);
       return (ped.length ? `<h3>Convites Pendentes (${ped.length})</h3>${ped.map(c => ln(c.n, bt('aceitar', c.id, 'Aceitar', 'verde') + bt('recusar', c.id, 'Recusar', 'cinza') + blo(c), 'Quer ser seu amigo')).join('')}` : '') +
-        `<h3>Online agora (${lista.length})</h3>${lista.map(p => ln(p.n, ch(p) + (N.amigo(p.id) ? '' : S.convites.some(c => c.id === p.id) ? '' : bt('pedirAmigo', p.id, '+ Amigo', '', p.n)) + blo(p), (N.amigo(p.id) ? 'Seu amigo. ' : '') + ONDE[p.e])).join('') || vaz(q ? `Ninguém com esse nome está online agora. Peça para a pessoa abrir o jogo ou mande o link para ela.` : 'Ninguém online além de você. Mande o link para um amigo abrir o jogo.')}` +
+        `<h3>Online agora (${lista.length})</h3>${lista.map(p => ln(p.n, ch(p) + (N.amigo(p.id) ? '' : S.convites.some(c => c.id === p.id) ? '' : bt('pedirAmigo', p.id, '+ Amigo', '', p.n)) + blo(p), (N.amigo(p.id) ? 'Seu amigo. ' : '') + patente(p.po)[0] + '. ' + ONDE[p.e], p.po)).join('') || vaz(q ? `Ninguém com esse nome está online agora. Peça para a pessoa abrir o jogo ou mande o link para ela.` : 'Ninguém online além de você. Mande o link para um amigo abrir o jogo.')}` +
         `<h3>Amigos (${S.amigosR.length})</h3>${S.amigosR.filter(a => bate(a.n)).map(a => ln(a.n, bt('desfazer', a.id, 'Remover', 'cinza') + blo(a), fora.includes(a) ? 'Fora do jogo' : 'Online')).join('') || vaz('Toque em "+ Amigo" em quem estiver online.')}` +
         (env.length ? `<h3>Pedidos enviados</h3>${env.map(c => ln(c.n, bt('recusar', c.id, 'Cancelar', 'cinza'))).join('')}` : '') +
         (bots.length || S.amigos.length ? `<h3>Jogadores do computador</h3>${S.amigos.filter(bate).map(n => ln(n, bt('tirarBot', n, 'Remover', 'cinza'))).join('')}${bots.filter(n => !S.amigos.includes(n)).map(n => ln(n, bt('bloquearBot', n, 'Bloquear', 'vermelho'))).join('')}` : '') +
@@ -193,12 +193,12 @@
       const N = SO.rede, s = N.sala; if (!s) return ''; const a = Date.now();
       if (!N.conectada()) return vaz('Conectando… Se demorar, confira a sua internet.');
       if (!s.sou && !s.dono) return vaz(a - s.h0 < 9000 ? 'Procurando a sala…' : 'Ninguém respondeu ainda. Confira o código e peça para quem criou a sala deixar o jogo aberto.');
-      const lista = `<div class="gente">${s.jog.map(p => `<span>${esc(p.n)}${p.id === N.id ? ' (você)' : ''}<small>${p.id !== N.id && a - p.v > 9000 ? 'Saiu por um instante' : p.id === s.dono ? 'Dono da sala' : p.j ? 'Jogando' : 'Pronto'}</small></span>`).join('')}</div>`;
+      const lista = `<div class="gente">${s.jog.map(p => `<span>${SO.seloCara(p.po)}<i>${esc(p.n)}${p.id === N.id ? ' (você)' : ''}<small>${p.id !== N.id && a - p.v > 9000 ? 'Saiu por um instante' : p.id === s.dono ? 'Dono da sala' : p.j ? 'Jogando' : 'Pronto'}. ${patente(p.po)[0]}</small></i></span>`).join('')}</div>`;
       const pode = s.sou && N.presentes().length > 1;
       let h = `<h3>Na sala (${s.jog.length} de ${SO.REDE.maxJogadores})</h3>${lista}`;
       if (s.sou) {
         const on = N.online().filter(p => !s.jog.some(j => j.id === p.id)); h += `<button class="bt verde grande largo" data-a="comecarSala" ${pode ? '' : 'disabled'}>${pode ? 'Começar' : 'Esperando alguém entrar'}</button>`;
-        if (on.length) h += `<h3>Convidar quem está online</h3>${on.slice(0, 30).map(p => ln(p.n, bt('chamar', p.id, 'Convidar', 'verde', p.n), (N.amigo(p.id) ? 'Seu amigo. ' : '') + ONDE[p.e])).join('')}`;
+        if (on.length) h += `<h3>Convidar quem está online</h3>${on.slice(0, 30).map(p => ln(p.n, bt('chamar', p.id, 'Convidar', 'verde', p.n), (N.amigo(p.id) ? 'Seu amigo. ' : '') + patente(p.po)[0] + '. ' + ONDE[p.e], p.po)).join('')}`;
       } else h += `<p class="dica">Mapa: <b>${esc(nm(s.mapa))}</b>${s.bots ? ', com jogadores do computador' : ''}.</p><p class="dica"><b>${a - s.visto > 9000 ? `Esperando ${esc(s.donoNome)} voltar para o jogo…` : `Esperando ${esc(s.donoNome)} começar…`}</b></p>`;
       return h;
     }

@@ -12,6 +12,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Visual da partida e câmera | `jogo/js/cena.js` |
 | Lobby, loja, passe, amigos, editores | `jogo/js/interface.js` |
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
+| Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
 | Cores e tamanhos dos botões | `jogo/css/estilo.css` |

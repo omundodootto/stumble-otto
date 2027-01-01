@@ -30,8 +30,10 @@ SO.ARENA = {
    Ela muda o tempo de reação e quantas vezes ele erra o caminho, se distrai ou pula tarde. */
 SO.BOTS = {
   normal: 0.5, facil: 0.42, evento: 0.45,
-  ranqueado: [0.4, 0.5, 0.6, 0.7, 0.8, 0.88, 0.95], // uma por patente, de Bronze a Lenda Otto
-  variacao: 0.13
+  ranqueado: [0.24, 0.4, 0.5, 0.58, 0.67, 0.77, 0.95], // uma por patente: Bronze é fácil, sobe um pouco a cada uma e Lenda Otto é bem difícil
+  variacao: 0.13,
+  pausaGolpe: [4, 10], // segundos entre uma habilidade (soquinho, rasteira, raio...) e outra de cada bot
+  folga: 5             // depois de levar um golpe de bot, você fica estes segundos sem levar outro
 };
 
 /* Jogar online: servidores públicos e gratuitos de mensagens (MQTT), sem cadastro. Ver js/rede.js.
@@ -54,8 +56,9 @@ SO.PRECO_CRIAR = 67;
 SO.PASSE = { estrelasPorNivel: 100, gemasPorNivel: 10, niveis: 50 };
 SO.PO = [100, 50, 20, 1];
 SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
-SO.PATENTES = [['Bronze', 0, '#b8733a'], ['Prata', 500, '#9fb0c0'], ['Ouro', 1200, '#f2b21b'], ['Platina', 2200, '#3fc6b8'],
-  ['Diamante', 3500, '#3aa0ff'], ['Mestre', 5000, '#b04cf0'], ['Lenda Otto', 7500, '#ff5a1f']];
+/* nome, pontos para chegar, cor de cima e cor de baixo da carinha (js/patente.js) */
+SO.PATENTES = [['Bronze', 0, '#ff8f2e', '#dd620c'], ['Prata', 500, '#d5dbe2', '#8f9aa7'], ['Ouro', 1200, '#ffdc2e', '#eaab00'], ['Platina', 2200, '#86d8ff', '#43aef2'],
+  ['Diamante', 3500, '#2f7ff2', '#1549ba'], ['Mestre', 5000, '#a44ff6', '#6b20c2'], ['Lenda Otto', 7500, '#1b1b21', '#e01a22']];
 
 /* PRÊMIOS DO RANQUEADO: [pontos, prêmios]. As patentes começam nos pontos de SO.PATENTES, logo acima.
    estrelas: voltam a valer em cada temporada. skin e anim: ids das listas abaixo, entregues uma vez só. */
