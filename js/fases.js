@@ -117,7 +117,7 @@
       }
       e.z = -vai; e.x = lim((tx - p.x) * 2, -1, 1); if (Math.abs(e.x) < 0.1) e.x = 0; if (!p.chao && pulo) e.x *= 0.4;
       e.pulo = pulo && (p.chao || !p.dashou) && !(p.buf > 0) && (p.chao || p.vy < 1);
-      if (this.cfg.emoteBots !== false && this.t > ia.em) { ia.em = this.t + sorte(8, 20); const l = this.cfg.emotes || ['soco']; if (this.alvo(p, 1.9)) this.emote(p, l[Math.random() * l.length | 0]); }
+      this.brigar(p);
     }
   }
 
@@ -146,7 +146,7 @@
     }
     regras() { }
     pensar(p, dt) {
-      const ia = p.ia, e = p.ent, s = this.cfg.sub, errou = SO.distrair(ia, dt, this.t);
+      this.brigar(p); const ia = p.ia, e = p.ent, s = this.cfg.sub, errou = SO.distrair(ia, dt, this.t);
       if (s === 'laser') {
         const r = 4.5, a = ia.faixa * 6.28, tx = 8 + Math.cos(a) * r, tz = 8 + Math.sin(a) * r; e.x = lim((tx - p.x) * 0.5, -0.5, 0.5); e.z = lim((tz - p.z) * 0.5, -0.5, 0.5); if (errou) return;
         for (const f of this.feixes) { const c = Math.cos(f.a), n = Math.sin(f.a), dx = p.x - 8, dz = p.z - 8, d = -dx * n + dz * c, ao = dx * c + dz * n, w = (f.op && this.t > 32 ? -1 : 1) * (0.75 + this.t * 0.014) * (this.cfg.vel || 1), falta = d / (w * ao || 1e-3); if (falta > 0 && falta < 0.2) { e.pulo = p.chao; } }

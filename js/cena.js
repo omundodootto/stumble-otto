@@ -10,9 +10,12 @@
   SO.luzes = (cena) => { cena.add(new T.HemisphereLight('#ffffff', '#8d86a8', 1.7)); const s = new T.DirectionalLight('#fff4dd', 2.1); s.position.set(6, 14, 9); cena.add(s, s.target); return s; };
   const basico = (c, o) => new T.MeshBasicMaterial(Object.assign({ color: c }, o)), fosco = c => new T.MeshStandardMaterial({ color: c, roughness: .6 });
 
-  function plaquinha(nome, cor) {
-    const t = lona(256, 64, (g) => { g.font = '700 34px "Lilita One", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 9; g.strokeStyle = 'rgba(10,20,60,.9)'; g.strokeText(nome, 128, 34, 240); g.fillStyle = cor || '#fff'; g.fillText(nome, 128, 34, 240); });
-    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false })); s.scale.set(2, .5, 1); return s;
+  function plaquinha(nome, cor, po) { // nome em cima; carinha e nome da patente embaixo
+    const p = SO.patente(po), t = lona(256, 104, (g) => {
+      g.textBaseline = 'middle'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(10,20,60,.9)'; g.textAlign = 'center'; g.font = '700 34px "Lilita One", Arial'; g.lineWidth = 9; g.strokeText(nome, 128, 26, 240); g.fillStyle = cor || '#fff'; g.fillText(nome, 128, 26, 240);
+      g.font = '700 27px "Lilita One", Arial'; const w = g.measureText(p[0]).width, x = 128 - (w + 50) / 2; g.drawImage(SO.caraPatente(po), x, 52, 44, 44); g.textAlign = 'left'; g.lineWidth = 8; if (p[0] === SO.PATENTES.at(-1)[0]) g.strokeStyle = '#000'; g.strokeText(p[0], x + 50, 76); g.fillStyle = p === SO.PATENTES.at(-1) ? '#ff4a50' : p[2]; g.fillText(p[0], x + 50, 76);
+    });
+    const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthWrite: false })); s.scale.set(2.5, 1.0156, 1); return s;
   }
 
   class Cena {
@@ -27,7 +30,7 @@
       this.estaticos();
       this.bon = m.jog.map(p => {
         const b = new SO.Boneco(p.skinD); b.extra = p.animD && p.animD.passos ? { [p.anim]: (k, t) => k.poseCriada(p.animD.passos, t) } : null; c.add(b);
-        b.placa = plaquinha(p.nome, p.bot ? null : p.cor); b.placa.position.y = 2.45; b.add(b.placa); this.lixo.push(b.placa.material.map);
+        b.placa = plaquinha(p.nome, p.bot ? null : p.cor, p.po); b.placa.position.y = 2.72; b.add(b.placa); this.lixo.push(b.placa.material.map);
         if (!p.bot) { const s = new T.Mesh(new T.ConeGeometry(.24, .42, 4).rotateX(Math.PI), basico(p.cor || '#ffe14d')); b.add(s); b.seta = s; }
         const so = b.sombra = new T.Mesh(new T.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false })); c.add(so); b.t = Math.random() * 9; b.dir = p.dir; return b;
       });
@@ -92,7 +95,7 @@
       if (p.ox || p.oy || p.oz) { const k = Math.exp(-dt * 9); p.ox *= k; p.oy *= k; p.oz *= k; } b.position.set(p.x + p.ox, p.y + p.oy, p.z + p.oz); let d = p.dir - b.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); b.dir += d * Math.min(1, dt * 14); b.rotation.y = b.dir;
       const sp = Math.hypot(p.vx, p.vz);
       if (p.chegou || (this.m.fim && p.pos === 1)) b.pose(p.anim, b.t); else if (p.acao) b.pose(p.acao, (p.acao === 'abraco' ? .9 : .6) - p.acaoT); else if (p.caido > 0) b.pose('caido', b.t); else if (p.preso > 0) b.pose('preso', b.t); else if (p.stun > 0) b.pose(p.chao ? 'tonto' : 'caido', b.t); else if (p.dashT > 0) b.pose('dash', b.t); else if (!p.chao) b.pose('ar', b.t); else if (sp > .4) b.pose('correr', b.t, Math.min(1, sp / 4)); else b.pose('parado', b.t);
-      if (b.seta) { b.seta.position.y = 3.05 + Math.sin(b.t * 5) * .1; b.seta.rotation.y = b.t * 2; }
+      if (b.seta) { b.seta.position.y = 3.5 + Math.sin(b.t * 5) * .1; b.seta.rotation.y = b.t * 2; }
       let y = null; for (const s of this.m.perto(p)) if (p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && s.y1 <= p.y + .1 && (y === null || s.y1 > y)) y = s.y1; if (y !== null) { b.sombra.visible = true; b.sombra.position.set(p.x + p.ox, y + .03, p.z + p.oz); }
     }
     camera(cam, p, o, dt) { // câmera atrás do jogador

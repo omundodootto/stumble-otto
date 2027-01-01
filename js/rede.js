@@ -64,7 +64,7 @@
   };
   N.entrou = linha => { presenca(); batida(); SO.ranking.entrou(linha); N.mudou(); };
   const onde = () => SO.estado !== 'lobby' ? 'jogo' : N.sala ? 'sala' : 'lobby';
-  const presenca = N.presenca = () => { if (!N.ligada || document.hidden) return; falar('on/' + N.id, S().invisivel ? null : { e: onde() }, true); };
+  const presenca = N.presenca = () => { if (!N.ligada || document.hidden) return; falar('on/' + N.id, S().invisivel ? null : { e: onde(), po: S().po }, true); };
   N.online = () => { const a = Date.now(); for (const [k, v] of N.on) if (a - v.v > 75000) N.on.delete(k); return [...N.on.values()].filter(p => !bloqueado(p.id)).sort((a, b) => (amigo(b.id) - amigo(a.id)) || a.n.localeCompare(b.n)); };
 
   N.chegou = (topico, c, guardada, canal, linha) => {
@@ -75,7 +75,7 @@
     if (c.length > 6000) return; const o = JSON.parse(dec.decode(c)); if (!o || !idOk(o.de) || !eTexto(o.m) || o.m.length > 40 || o.de === N.id || (canal && canal !== o.de) || vistos.has(o.m)) return;
     vistos.add(o.m); if (vistos.size > 600) { let k = 300; for (const x of vistos) { if (!k--) break; vistos.delete(x); } }
     o.n = nomeOk(o.n); const velha = Date.now() - num(o.h, 0, 1e15, 0);
-    if (p[0] === 'on') { if (p[1] !== o.de || (guardada && velha > 180000) || N.on.size > 500) return; const a = N.on.get(o.de); N.on.set(o.de, { id: o.de, n: o.n, e: ['jogo', 'sala'].includes(o.e) ? o.e : 'lobby', v: Date.now() }); const am = S().amigosR.find(x => x.id === o.de); if (am && am.n !== o.n) { am.n = o.n; SO.gravar(); } if (!a || a.n !== o.n || a.e !== o.e) N.mudou(); return; }
+    if (p[0] === 'on') { if (p[1] !== o.de || (guardada && velha > 180000) || N.on.size > 500) return; const a = N.on.get(o.de); N.on.set(o.de, { id: o.de, n: o.n, e: ['jogo', 'sala'].includes(o.e) ? o.e : 'lobby', po: poOk(o.po), v: Date.now() }); const am = S().amigosR.find(x => x.id === o.de); if (am && am.n !== o.n) { am.n = o.n; SO.gravar(); } if (!a || a.n !== o.n || a.e !== o.e || a.po !== o.po) N.mudou(); return; }
     if (bloqueado(o.de)) { return; }
     if (p[0] === 'u') return recado(o, topico.slice(BASE.length), guardada, velha);
     if (p[0] === 's' && N.sala && p[1] === N.sala.cod) naSala(o);
@@ -152,14 +152,15 @@
     if (r.tipo === 'arena') r.sub = ['laser', 'mel', 'bomba'].includes(m.sub) ? m.sub : 'laser';
     if (r.tipo === 'corrida') { if (!Array.isArray(m.p)) return SO.MAPAS[0]; r.p = m.p.filter(x => SO.PEDACOS.includes(x)).slice(0, 10); if (!r.p.length) return SO.MAPAS[0]; } return r;
   };
+  const poOk = x => Math.round(num(x, 0, 1e6, 0));
   const MAX = SO.REDE.maxJogadores, novaSala = (c, dono) => ({ cod: c, dono, sou: dono === N.id, jog: [], mapa: SO.mapaDe(S().mapaSala || 'block'), bots: S().botsSala !== false, visto: Date.now(), des: 0, rtt: 1e9, h0: Date.now() });
-  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), c: chavePub, j: SO.estado !== 'lobby' ? 1 : 0, v: Date.now() });
+  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), c: chavePub, po: S().po, j: SO.estado !== 'lobby' ? 1 : 0, v: Date.now() });
   function abrirSala(s) { N.sala = s; ouvir(`${BASE}s/${s.cod}/j`); ouvir(`${BASE}s/${s.cod}/b`); batida(); presenca(); N.mudou(); }
   N.criarSala = () => { N.sairSala(); const s = novaSala(sortear(5, LETRAS), N.id); s.jog = [eu()]; abrirSala(s); };
   N.entrarSala = c => { c = String(c || '').toUpperCase().trim(); if (!codOk(c)) return false; if (N.sala && N.sala.cod === c) return true; N.sairSala(); abrirSala(novaSala(c, null)); return true; };
   N.sairSala = () => { const s = N.sala; if (!s) return; falar(`s/${s.cod}/j`, { t: s.sou ? 'fecha' : 'sai' }); calar(`${BASE}s/${s.cod}/j`); calar(`${BASE}s/${s.cod}/b`); N.sala = null; for (const d of [...N.direto.values()]) d.fechar(); presenca(); N.mudou(); };
   N.link = () => location.origin + location.pathname + '?sala=' + N.sala.cod;
-  const mandaSala = () => { const s = N.sala; falar(`s/${s.cod}/j`, { t: 'sala', jog: s.jog.map(({ id, n, k, a, c, j, v }) => ({ id, n, k, a, c, j, aus: Date.now() - v > 9000 ? 1 : 0 })), mapa: mapaPub(s.mapa), bots: s.bots }); };
+  const mandaSala = () => { const s = N.sala; falar(`s/${s.cod}/j`, { t: 'sala', jog: s.jog.map(({ id, n, k, a, c, po, j, v }) => ({ id, n, k, a, c, po, j, aus: Date.now() - v > 9000 ? 1 : 0 })), mapa: mapaPub(s.mapa), bots: s.bots }); };
   function batida() {
     const s = N.sala; if (!s || document.hidden) return; const a = Date.now();
     ligarDiretos();
@@ -171,7 +172,7 @@
   N.presentes = () => N.sala.jog.filter(p => p.id === N.id || Date.now() - p.v < 9000);
   N.comecar = () => {
     const s = N.sala; if (!s || !s.sou) return; const pres = N.presentes(); if (pres.length < 2) return SO.aviso('Espere pelo menos um amigo entrar', 'ruim'); if (pres.some(p => p.j && p.id !== N.id)) return SO.aviso('Ainda tem gente terminando a outra partida', 'ruim');
-    const msg = { t: 'comeca', pid: 1 + (Math.random() * 65000 | 0), sem: sortear(8, LETRAS), t0: Date.now() + 4500, jog: pres.map(({ id, n, k, a }) => ({ id, n, k, a })), mapa: mapaPub(s.mapa), bots: s.bots };
+    const msg = { t: 'comeca', pid: 1 + (Math.random() * 65000 | 0), sem: sortear(8, LETRAS), t0: Date.now() + 4500, jog: pres.map(({ id, n, k, a, po }) => ({ id, n, k, a, po })), mapa: mapaPub(s.mapa), bots: s.bots };
     for (const t of [0, 400, 1000, 2000]) setTimeout(() => { if (N.sala === s) falar(`s/${s.cod}/j`, msg); }, t); iniciar(msg, N.id);
   };
   function naSala(o) {
@@ -179,14 +180,14 @@
     if (s.sou) {
       if (o.t === 'entra') {
         let p = s.jog.find(p => p.id === o.de); const novo = !p; if (novo) { if (s.jog.length >= MAX) return falar(`s/${s.cod}/j`, { t: 'cheia', para: o.de }); p = { id: o.de }; s.jog.push(p); SO.som('moeda'); SO.aviso(`${o.n} entrou na sala`, 'bom'); }
-        Object.assign(p, { n: o.n, k: N.skinD(o.k).id === 'outro' ? o.k : N.skinD(o.k).id, a: o.a && typeof o.a === 'object' ? N.animD(o.a).passos : N.animD(o.a).id, c: chaveOk(o.c), j: o.j ? 1 : 0, v: a });
+        Object.assign(p, { n: o.n, k: N.skinD(o.k).id === 'outro' ? o.k : N.skinD(o.k).id, a: o.a && typeof o.a === 'object' ? N.animD(o.a).passos : N.animD(o.a).id, c: chaveOk(o.c), po: poOk(o.po), j: o.j ? 1 : 0, v: a });
         falar(`s/${s.cod}/j`, { t: 'pong', para: o.de, a0: o.a0 }); if (novo) { mandaSala(); N.mudou(); }
       }
       if (o.t === 'sai') { const n = s.jog.length; s.jog = s.jog.filter(p => p.id !== o.de); if (n !== s.jog.length) { SO.aviso(`${o.n} saiu da sala`); mandaSala(); N.mudou(); } }
       return;
     }
     if (s.dono && o.de !== s.dono) return;
-    if (o.t === 'sala' && Array.isArray(o.jog)) { s.dono = o.de; s.donoNome = o.n; s.visto = a; s.mapa = mapaOk(o.mapa); s.bots = !!o.bots; s.jog = o.jog.slice(0, MAX).filter(p => p && idOk(p.id)).map(p => ({ id: p.id, n: nomeOk(p.n), k: p.k, a: p.a, c: chaveOk(p.c), j: p.j ? 1 : 0, v: p.aus ? 0 : a })); N.mudou(); }
+    if (o.t === 'sala' && Array.isArray(o.jog)) { s.dono = o.de; s.donoNome = o.n; s.visto = a; s.mapa = mapaOk(o.mapa); s.bots = !!o.bots; s.jog = o.jog.slice(0, MAX).filter(p => p && idOk(p.id)).map(p => ({ id: p.id, n: nomeOk(p.n), k: p.k, a: p.a, c: chaveOk(p.c), po: poOk(p.po), j: p.j ? 1 : 0, v: p.aus ? 0 : a })); N.mudou(); }
     if (o.t === 'pong' && o.para === N.id && Number.isFinite(o.a0) && Number.isFinite(o.h)) { const r = a - o.a0; if (r >= 0 && r < 5000) { s.rtt *= 1.03; if (r <= s.rtt) { s.rtt = r; s.des = o.h + r / 2 - a; } } } // acerta o relógio pelo do dono
     if (o.t === 'fecha') { calar(`${BASE}s/${s.cod}/j`); if (!N.part) { calar(`${BASE}s/${s.cod}/b`); N.sala = null; presenca(); N.mudou(); } else s.fechada = true; SO.aviso(`${o.n} fechou a sala`); }
     if (o.t === 'cheia' && o.para === N.id && !s.dono) { N.sairSala(); SO.aviso('Essa sala já está cheia', 'ruim'); }
@@ -203,7 +204,7 @@
     if (s.rtt > 1e8 && !s.sou) s.des = num(o.h - Date.now(), -1e13, 1e13, 0); // ainda sem medida: usa a hora da mensagem
     const falta = num(o.t0, 0, 1e15, 0) - (Date.now() + s.des); if (falta < -4000 || falta > 15000) return; s.ultima = o.pid;
     const mapa = mapaOk(o.mapa), p = new Partida(o.pid, i, o.t0, s.des, gente.length); N.part = p; N.convite = null; SO.mostrarConvite();
-    SO.iniciar({ modo: 'online', mapa, online: p, gente: gente.map(g => ({ id: g.id, nome: nomeOk(g.n), skinD: N.skinD(g.k), animD: N.animD(g.a) })), semente: o.sem.slice(0, 16), eu: i, n: o.bots ? Math.max(gente.length, mapa.tipo === 'bloco' ? 8 : 10) : gente.length, emotes: SO.EMOTES.map(e => e.id), facil: true }); presenca();
+    SO.iniciar({ modo: 'online', mapa, online: p, gente: gente.map(g => ({ id: g.id, nome: nomeOk(g.n), skinD: N.skinD(g.k), animD: N.animD(g.a), po: poOk(g.po) })), semente: o.sem.slice(0, 16), eu: i, n: o.bots ? Math.max(gente.length, mapa.tipo === 'bloco' ? 8 : 10) : gente.length, emotes: SO.EMOTES.map(e => e.id), facil: true }); presenca();
   }
   class Partida {
     constructor(pid, i, t0, des, ng) { Object.assign(this, { pid, i, t0, des, ng, sq: 0, ult: 0, ultS: 0, tq: Date.now(), passos: 0, rx: Array.from({ length: ng }, () => ({ sq: -1, t: 0, v: Date.now() + 5000, sumiu: false })), ev: 0, vistoEv: new Set(), tent: 0 }); }

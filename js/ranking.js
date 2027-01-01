@@ -65,8 +65,10 @@
   const NOMES = SO.NOMES_BOTS.slice(); for (let i = 0; NOMES.length < C.posicoes + 20; i++) NOMES.push(`${SO.NOMES_BOTS[i * 7 % SO.NOMES_BOTS.length].replace(/\d+$/, '').slice(0, 11)} ${11 + i * 13 % 88}`);
   function bots(t = T.numero(), f = parte()) {
     const cheio = SO.semente('temporada' + t), nomes = NOMES.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.posicoes);
-    return nomes.map(([, n]) => { const r = SO.semente(n + t), total = (4 + Math.pow(r(), 2) * 60) * C.dias / 4, jogou = Math.floor(total * f); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return { n, po, bot: 1, v: 'b:' + n }; });
+    return nomes.map(([, n]) => ({ n, po: R.poBot(n, t, f), bot: 1, v: 'b:' + n }));
   }
+  /* uns jogam pouco e outros muito, e mais no começo da temporada: assim aparecem todas as patentes, de Bronze a Lenda Otto */
+  R.poBot = (n, t = T.numero(), f = parte()) => { const r = SO.semente(n + t), jogou = Math.floor((4 + Math.pow(r(), 2.2) * 220) * Math.pow(f, .4)); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return po; };
   R.lista = () => {
     const s = S(), N = SO.rede, l = bots().filter(b => !s.bloq.includes(b.n)); for (const r of R.l.values()) if (!s.bloqR.some(b => b.id === r.de)) l.push({ id: r.de, v: r.de, n: r.n, po: r.po, amigo: N.amigo(r.de) });
     l.push({ n: SO.meuNome(), po: s.po, eu: 1, v: 'eu' }); return l.sort((a, b) => b.po - a.po || (a.bot || 0) - (b.bot || 0) || a.n.localeCompare(b.n));
