@@ -4,8 +4,7 @@
   const caras = {};
   SO.patente = po => SO.PATENTES.filter(p => (po || 0) >= p[1]).pop();
   SO.nivelPatente = po => SO.PATENTES.indexOf(SO.patente(po));
-  /* pontos de um jogador do computador: quem está na Classificação Global usa os pontos de lá; os outros têm sempre os mesmos */
-  SO.poBot = nome => { const r = SO.ranking && SO.ranking.bots().find(b => b.n === nome); if (r) return r.po; const i = SO.NOMES_BOTS.indexOf(nome); return i < 0 ? 0 : Math.round(9400 * Math.pow(.93, i) + (i * 37) % 60); };
+  SO.poBot = nome => SO.ranking.poBot(nome); // o mesmo que aparece na Classificação Global
   function desenhar(p) {
     const c = document.createElement('canvas'), g = c.getContext('2d'), luz = h => parseInt(h.slice(1, 3), 16) * .3 + parseInt(h.slice(3, 5), 16) * .6 + parseInt(h.slice(5, 7), 16) * .1, escura = luz(p[2]) < 70; c.width = c.height = 96;
     const corpo = () => { g.beginPath(); g.moveTo(16, 96); g.lineTo(16, 42); g.arc(48, 40, 32, Math.PI, 0); g.lineTo(80, 96); g.closePath(); };

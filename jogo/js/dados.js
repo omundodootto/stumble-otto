@@ -30,8 +30,10 @@ SO.ARENA = {
    Ela muda o tempo de reação e quantas vezes ele erra o caminho, se distrai ou pula tarde. */
 SO.BOTS = {
   normal: 0.5, facil: 0.42, evento: 0.45,
-  ranqueado: [0.4, 0.5, 0.6, 0.7, 0.8, 0.88, 0.95], // uma por patente, de Bronze a Lenda Otto
-  variacao: 0.13
+  ranqueado: [0.24, 0.4, 0.5, 0.58, 0.67, 0.77, 0.95], // uma por patente: Bronze é fácil, sobe um pouco a cada uma e Lenda Otto é bem difícil
+  variacao: 0.13,
+  pausaGolpe: [4, 10], // segundos entre uma habilidade (soquinho, rasteira, raio...) e outra de cada bot
+  folga: 5             // depois de levar um golpe de bot, você fica estes segundos sem levar outro
 };
 
 /* Jogar online: servidores públicos e gratuitos de mensagens (MQTT), sem cadastro. Ver js/rede.js.
@@ -40,8 +42,8 @@ SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.
   achar: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }; // ajudam um celular a achar o outro para a ligação direta
 
 /* Temporada do Ranqueado: a cada 4 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
-   bots = quantos jogadores do computador aparecem na Classificação Global. */
-SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 4, bots: 20, maxPO: 40000 };
+   posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
+SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 4, posicoes: 100, maxPO: 40000 };
 
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {
@@ -57,6 +59,20 @@ SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
 /* nome, pontos para chegar, cor de cima e cor de baixo da carinha (js/patente.js) */
 SO.PATENTES = [['Bronze', 0, '#ff8f2e', '#dd620c'], ['Prata', 500, '#d5dbe2', '#8f9aa7'], ['Ouro', 1200, '#ffdc2e', '#eaab00'], ['Platina', 2200, '#86d8ff', '#43aef2'],
   ['Diamante', 3500, '#2f7ff2', '#1549ba'], ['Mestre', 5000, '#a44ff6', '#6b20c2'], ['Lenda Otto', 7500, '#1b1b21', '#e01a22']];
+
+/* PRÊMIOS DO RANQUEADO: [pontos, prêmios]. As patentes começam nos pontos de SO.PATENTES, logo acima.
+   estrelas: voltam a valer em cada temporada. skin e anim: ids das listas abaixo, entregues uma vez só. */
+SO.PREMIOS = [
+  [100, { estrelas: 50 }],                            // Bronze
+  [200, { anim: 'salute' }],
+  [300, { skin: 'ceara' }],
+  ['Prata', { estrelas: 50, skin: 'atleticogo' }],    // ao chegar na patente
+  ['Ouro', { estrelas: 50, skin: 'vasco' }],
+  ['Platina', { estrelas: 50, skin: 'cruzeiro' }],
+  ['Diamante', { estrelas: 50, anim: 'dab' }],
+  ['Mestre', { estrelas: 100, skin: 'barcelona' }],
+  ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }]
+];
 
 /* SKINS: d = desenho (liso, v = listras verticais, h = listras horizontais, faixa = faixa central,
    diagonal, peito = faixas no peito), c = cores da camisa, s = short, m = meia, g = gola e mangas */

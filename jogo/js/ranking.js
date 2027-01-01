@@ -12,9 +12,15 @@
     falta() { const m = Math.max(1, Math.ceil((T.fim() - T.agora()) / 6e4)), d = m / 1440 | 0, h = (m % 1440) / 60 | 0, p = (n, s) => `${n} ${s}${n > 1 ? 's' : ''}`; return d ? p(d, 'dia') + (h ? ' e ' + p(h, 'hora') : '') : h ? p(h, 'hora') + (m % 60 ? ' e ' + p(m % 60, 'minuto') : '') : p(m, 'minuto'); },
     conferir() { // só os Pontos Otto voltam a zero; gemas, skins, troféus, coroas e estrelas ficam
       if (!certo) return; const s = S(), n = T.numero(), de = s.temp || (s.po ? 1 : n); if (s.temp === n) return;
-      if (n > de) { if (s.po) s.tempFim = { t: de, po: s.po }; s.po = 0; s.part = 0; } else if (n < de) return; // nunca volta para trás
+      if (n > de) { const pend = TR.pendentes(); pend.forEach(TR.dar); if (s.po) s.tempFim = { t: de, po: s.po, pr: pend.length }; s.po = 0; s.part = 0; s.premios = []; } else if (n < de) return; // nunca volta para trás
       s.temp = n; if (!s.part && s.po) s.part = Math.ceil(s.po / 100); SO.gravar(); R.trocar(de); if (SO.estado === 'lobby') { SO.lobby(); SO.encher(); }
     }
+  };
+  /* trilha de prêmios: s.premios guarda os pontos já coletados nesta temporada */
+  const TR = SO.trilha = {
+    lista: () => SO.PREMIOS.map(([q, p]) => ({ po: typeof q === 'number' ? q : SO.PATENTES.find(x => x[0] === q)[1], chegada: typeof q === 'string', p })).sort((a, b) => a.po - b.po),
+    tem: po => (S().premios || []).includes(po), pendentes: () => TR.lista().filter(x => S().po >= x.po && !TR.tem(x.po)),
+    dar(x) { const s = S(), p = x.p; (s.premios = s.premios || []).push(x.po); if (p.estrelas) s.estrelas += p.estrelas; if (p.skin && !s.skins.includes(p.skin)) s.skins.push(p.skin); if (p.anim && !s.anims.includes(p.anim)) s.anims.push(p.anim); }
   };
   async function acertar() {
     if (!window.SO_VERSAO || document.hidden) return; const a = Date.now();
@@ -53,11 +59,13 @@
     if (linha && linha.viu) linha.viu.set(r.de, Math.max(r.h, linha.viu.get(r.de) || 0)); if (entra(r)) { guardar(); clearTimeout(R.tv); R.tv = setTimeout(() => { if (SO.estado === 'lobby') SO.encher(); }, 200); }
   };
   /* jogadores do computador: começam do zero em cada temporada e vão jogando; a conta é igual em todos os celulares */
+  const NOMES = SO.NOMES_BOTS.slice(); for (let i = 0; NOMES.length < C.posicoes + 20; i++) NOMES.push(`${SO.NOMES_BOTS[i * 7 % SO.NOMES_BOTS.length].replace(/\d+$/, '').slice(0, 11)} ${11 + i * 13 % 88}`);
   function bots() {
-    const f = SO.lim(1 - (T.fim() - T.agora()) / DUR, 0, 1), cheio = SO.semente('temporada' + T.numero()), nomes = SO.NOMES_BOTS.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.bots);
-    return nomes.map(([, n]) => { const r = SO.semente(n + T.numero()), total = 4 + Math.pow(r(), 2) * 60, jogou = Math.floor(total * f); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return { n, po, bot: 1 }; });
+    const cheio = SO.semente('temporada' + T.numero()), nomes = NOMES.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.posicoes);
+    return nomes.map(([, n]) => ({ n, po: R.poBot(n), bot: 1 }));
   }
-  R.bots = bots;
+  /* uns jogam pouco e outros muito, e mais no começo da temporada: assim aparecem todas as patentes, de Bronze a Lenda Otto */
+  R.poBot = n => { const f = SO.lim(1 - (T.fim() - T.agora()) / DUR, 0, 1), r = SO.semente(n + T.numero()), jogou = Math.floor((4 + Math.pow(r(), 2.2) * 220) * Math.pow(f, .4)); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return po; };
   R.lista = () => {
     const s = S(), N = SO.rede, l = bots().filter(b => !s.bloq.includes(b.n)); for (const r of R.l.values()) if (!s.bloqR.some(b => b.id === r.de)) l.push({ id: r.de, n: r.n, po: r.po, amigo: N.amigo(r.de) });
     l.push({ n: SO.meuNome(), po: s.po, eu: 1 }); return l.sort((a, b) => b.po - a.po || (a.bot || 0) - (b.bot || 0) || a.n.localeCompare(b.n));
