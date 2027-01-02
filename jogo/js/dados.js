@@ -51,6 +51,7 @@ SO.EVENTO_VAGAS = 32; // jogadores em um Evento; os bots completam
 SO.BOTS = {
   normal: 0.5, facil: 0.42, evento: 0.45,
   ranqueado: [0.24, 0.38, 0.48, 0.56, 0.64, 0.74, 0.92], // uma por patente: Bronze é fácil, sobe um pouco a cada uma e Lenda Otto é bem difícil
+  porTemporada: 0.015, tetoTemporada: 0.09, maximo: 0.92, // no Ranqueado: quanto os bots melhoram a cada temporada, o máximo que isso soma (chega na 7ª) e o limite geral, para sempre dar para ganhar
   variacao: 0.13,
   pausaGolpe: [4, 10], // segundos entre uma habilidade (soquinho, rasteira, raio...) e outra de cada bot
   folga: 5             // depois de levar um golpe de bot, você fica estes segundos sem levar outro
@@ -85,19 +86,52 @@ SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
 SO.PATENTES = [['Bronze', 0, '#ff8f2e', '#dd620c'], ['Prata', 500, '#d5dbe2', '#8f9aa7'], ['Ouro', 1200, '#ffdc2e', '#eaab00'], ['Platina', 2200, '#86d8ff', '#43aef2'],
   ['Diamante', 3500, '#2f7ff2', '#1549ba'], ['Mestre', 5000, '#a44ff6', '#6b20c2'], ['Lenda Otto', 7500, '#1b1b21', '#e01a22']];
 
-/* PRÊMIOS DO RANQUEADO: [pontos, prêmios]. As patentes começam nos pontos de SO.PATENTES, logo acima.
-   estrelas e gemas: voltam a valer em cada temporada. skin (uma ou uma lista) e anim: ids das listas abaixo, entregues uma vez só. */
+/* PRÊMIOS DO RANQUEADO: uma trilha para cada temporada, na ordem. Depois da última, volta para a primeira.
+   Cada linha é [pontos, prêmios]; com o nome da patente, vale ao chegar nela (pontos em SO.PATENTES, logo acima).
+   estrelas e gemas: voltam a valer em cada temporada. skin, anim e emote: ids das listas abaixo, entregues uma vez só.
+   Não mude a trilha da temporada que está valendo sem querer: quem já coletou não recebe de novo. */
+SO.GEMAS_SOBE = { primeira: 300, mais: 100 }; // gemas: 'sobe' = 300 na 1ª temporada, 400 na 2ª, 500 na 3ª e assim por diante, sem parar
 SO.PREMIOS = [
-  [100, { estrelas: 20 }],                            // Bronze
-  [200, { anim: 'salute' }],
-  [300, { skin: 'ceara' }],
-  ['Prata', { estrelas: 35, skin: 'atleticogo', anim: 'dab' }],    // ao chegar na patente
-  ['Ouro', { estrelas: 40, skin: 'vasco', anim: 'hype' }],
-  ['Platina', { estrelas: 50, skin: 'ajax', anim: 'default' }],
-  ['Diamante', { estrelas: 50, skin: 'cruzeiro' }],
-  ['Mestre', { estrelas: 100, skin: 'mancity' }],
-  ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }],
-  [10000, { gemas: 300, skin: 'barcelona' }]          // ainda Lenda Otto
+  [ // temporada 1 (até 7 de janeiro de 2027)
+    [100, { estrelas: 20 }], [200, { anim: 'salute' }], [300, { skin: 'ceara' }],
+    ['Prata', { estrelas: 35, skin: 'atleticogo', anim: 'dab' }],
+    ['Ouro', { estrelas: 40, skin: 'vasco', anim: 'hype' }],
+    ['Platina', { estrelas: 50, skin: 'ajax', anim: 'default' }],
+    ['Diamante', { estrelas: 50, skin: 'cruzeiro' }],
+    ['Mestre', { estrelas: 100, skin: 'mancity' }],
+    ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }],
+    [10000, { gemas: 'sobe', skin: 'barcelona' }]
+  ],
+  [ // temporada 2
+    [100, { estrelas: 20 }], [200, { anim: 'electro' }], [300, { skin: 'fortaleza' }],
+    ['Prata', { estrelas: 35, skin: 'mirassol', anim: 'floss' }],
+    ['Ouro', { estrelas: 40, skin: 'bahia', anim: 'takel' }],
+    ['Platina', { estrelas: 50, skin: 'fluminense', anim: 'orange' }],
+    ['Diamante', { estrelas: 50, skin: 'internacional' }],
+    ['Mestre', { estrelas: 100, skin: 'liverpool' }],
+    ['Lenda Otto', { estrelas: 200, skin: 'psg' }],
+    [10000, { gemas: 'sobe', skin: 'brasil' }]
+  ],
+  [ // temporada 3
+    [100, { estrelas: 20 }], [200, { emote: 'raio' }], [300, { skin: 'juventude' }],
+    ['Prata', { estrelas: 35, skin: 'athletico', emote: 'banana' }],
+    ['Ouro', { estrelas: 40, skin: 'vitoria', emote: 'abraco' }],
+    ['Platina', { estrelas: 50, skin: 'botafogo', emote: 'chute' }],
+    ['Diamante', { estrelas: 50, skin: 'atleticomg' }],
+    ['Mestre', { estrelas: 100, skin: 'flamengo' }],
+    ['Lenda Otto', { estrelas: 200, skin: 'bayern' }],
+    [10000, { gemas: 'sobe', skin: 'saopaulo' }]
+  ],
+  [ // temporada 4
+    [100, { estrelas: 20 }], [200, { anim: 'fortwo' }], [300, { skin: 'bragantino' }],
+    ['Prata', { estrelas: 35, skin: 'cuiaba', anim: 'seissete' }],
+    ['Ouro', { estrelas: 40, skin: 'sport', emote: 'rasteira' }],
+    ['Platina', { estrelas: 50, skin: 'chapecoense', emote: 'soco' }],
+    ['Diamante', { estrelas: 50, skin: 'palmeiras' }],
+    ['Mestre', { estrelas: 100, skin: 'argentina' }],
+    ['Lenda Otto', { estrelas: 200, skin: 'santos' }],
+    [10000, { gemas: 'sobe', skin: 'gremio' }]
+  ]
 ];
 
 /* SKINS: d = desenho (liso, v = listras verticais, h = listras horizontais, faixa = faixa central,
