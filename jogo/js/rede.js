@@ -157,11 +157,11 @@
     if (r.tipo === 'arena') r.sub = ['laser', 'mel', 'bomba'].includes(m.sub) ? m.sub : 'laser';
     if (r.tipo === 'corrida') { if (!Array.isArray(m.p)) return SO.MAPAS[0]; r.p = m.p.filter(x => SO.PEDACOS.includes(x)).slice(0, 10); if (!r.p.length) return SO.MAPAS[0]; } return r;
   };
-  const REGRAS = [0, 5, 2]; // menor r1 que serve para cada modo de sala
+  const REGRAS = [0, 6, 2]; // menor r1 que serve para cada modo de sala
   const modoOk = x => x === 2 ? 2 : x ? 1 : 0; // modo da sala: 0 livre, 1 Ranqueado, 2 Eventos
   const poOk = x => Math.round(num(x, 0, 1e6, 0));
   const MAX = SO.REDE.maxJogadores, novaSala = (c, dono) => ({ cod: c, dono, sou: dono === N.id, jog: [], mapa: SO.mapaDe(S().mapaSala || 'block'), bots: S().botsSala !== false, rq: 0, visto: Date.now(), des: 0, rtt: 1e9, h0: Date.now() });
-  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), c: chavePub, po: S().po, j: SO.estado !== 'lobby' ? 1 : 0, r1: 5, v: Date.now() }); // r1: versão das regras do Ranqueado e dos Eventos em sala. Mudou a arena ou o prêmio? Aumente aqui e em REGRAS
+  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), c: chavePub, po: S().po, j: SO.estado !== 'lobby' ? 1 : 0, r1: 6, v: Date.now() }); // r1: versão das regras do Ranqueado e dos Eventos em sala. Mudou a arena ou o prêmio? Aumente aqui e em REGRAS
   function abrirSala(s) { N.sala = s; ouvir(`${BASE}s/${s.cod}/j`); ouvir(`${BASE}s/${s.cod}/b`); batida(); presenca(); N.mudou(); }
   N.criarSala = rq => { N.sairSala(); const s = novaSala(sortear(5, LETRAS), N.id); s.rq = modoOk(rq); s.jog = [eu()]; abrirSala(s); };
   N.entrarSala = c => { c = String(c || '').toUpperCase().trim(); if (!codOk(c)) return false; if (N.sala && N.sala.cod === c) return true; N.sairSala(); abrirSala(novaSala(c, null)); return true; };
@@ -180,7 +180,7 @@
   N.nivelSala = l => Math.ceil(l.reduce((a, p) => a + SO.nivelPatente(p.po || 0), 0) / l.length); // dificuldade do Ranqueado em sala: a média das patentes, arredondada para cima
   N.comecar = () => {
     const s = N.sala; if (!s || !s.sou) return; const pres = N.presentes(); if (pres.length < 2) return SO.aviso('Espere pelo menos um amigo entrar', 'ruim'); if (pres.some(p => p.j && p.id !== N.id)) return SO.aviso('Ainda tem gente terminando a outra partida', 'ruim');
-    const pede = !s.rq && s.mapa.semFim ? 5 : REGRAS[s.rq], velho = pres.find(p => p.id !== N.id && !(p.r1 >= pede) && pede); if (velho) return SO.aviso(`${velho.n} precisa fechar e abrir o jogo para jogar ${s.rq === 2 ? 'o Evento' : s.rq ? 'o Ranqueado' : 'esse mapa'}`, 'ruim');
+    const pede = !s.rq && s.mapa.ondas ? 6 : REGRAS[s.rq], velho = pres.find(p => p.id !== N.id && !(p.r1 >= pede) && pede); if (velho) return SO.aviso(`${velho.n} precisa fechar e abrir o jogo para jogar ${s.rq === 2 ? 'o Evento' : s.rq ? 'o Ranqueado' : 'esse mapa'}`, 'ruim');
     const msg = { t: 'comeca', pid: 1 + (Math.random() * 65000 | 0), sem: sortear(8, LETRAS), t0: Date.now() + 4500, jog: pres.map(({ id, n, k, a, po }) => ({ id, n, k, a, po })), mapa: s.rq === 1 ? SO.sortearRanq().id : s.rq ? SO.MAPAS[0].id : mapaPub(s.mapa), bots: s.bots };
     if (s.rq === 2) { msg.ev = 1; msg.rq = SO.botsSorteio().slice(0, Math.max(0, SO.EVENTO_VAGAS - pres.length)); } else if (s.rq) msg.rq = SO.botsPerto(N.nivelSala(pres)).slice(0, Math.max(0, SO.RANQ_VAGAS - pres.length)); // o dono escolhe os bots, para serem os mesmos em todos os celulares
     for (const t of [0, 400, 1000, 2000]) setTimeout(() => { if (N.sala === s) falar(`s/${s.cod}/j`, msg); }, t); iniciar(msg, N.id);

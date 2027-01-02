@@ -245,7 +245,7 @@ SO.TEMAS = {
 SO.MAPAS = [
   { id: 'block', nome: 'Block Dash Classic', venda: 'Otto Dash', tipo: 'bloco', tema: 'otto', txt: 'Sobreviva aos blocos.' },
   { id: 'blockl', nome: 'Block Dash Lendário', venda: 'Otto Dash Turbo', tipo: 'bloco', tema: 'lava', turbo: 1.35, txt: 'Blocos 35% mais rápidos.' },
-  { id: 'blocke', nome: 'Block Dash Endless', venda: 'Otto Dash Sem Fim', tipo: 'bloco', tema: 'espaco', semFim: 0.03, txt: 'Sem tempo para acabar: acelera sem parar até sobrar um.' }, // semFim = quanto a velocidade sobe por segundo
+  { id: 'blocke', nome: 'Block Dash Endless', venda: 'Otto Dash Sem Fim', tipo: 'bloco', tema: 'espaco', ondas: { dura: 15, sobe: 0.45 }, txt: 'Onda 1, onda 2, onda 3… cada uma mais rápida, até sobrar um.' }, // começa igual ao Classic; cada onda dura 15 s e a velocidade sobe 0.45 na seguinte, sem onda final
   { id: 'humble', nome: 'Humble Stumble', venda: 'Primeiro Tropeço', tipo: 'corrida', tema: 'praia', p: ['empurra', 'buracos', 'plano', 'empurra', 'martelo', 'plataforma'], txt: 'Blocos que empurram e buracos.' },
   { id: 'spin', nome: 'Spin Go Round', venda: 'Gira-Gira', tipo: 'corrida', tema: 'doce', p: ['giro', 'giro', 'buracos', 'giro', 'plataforma', 'giro'], txt: 'Barras giratórias.' },
   { id: 'over', nome: 'Over and Under', venda: 'Sobe e Desce', tipo: 'corrida', tema: 'otto', p: ['cimabaixo', 'buracos', 'cimabaixo', 'escada', 'cimabaixo'], txt: 'Passe por cima ou por baixo.' },
