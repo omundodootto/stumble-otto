@@ -131,6 +131,9 @@
       SO.sortearBots(this.jog.filter(p => p.bot), this.cfg);
     }
     nascer(p, i) { const a = i / this.jog.length * 6.283; p.ia.faixa = (a / 6.28 + sorte(-0.04, 0.04) + 1) % 1; p.x = 8 + Math.cos(a) * 4.6; p.z = 8 + Math.sin(a) * 4.6; p.y = 0; p.chao = true; p.dir = Math.PI; }
+    canto(p, i, n) { // na arena redonda, cada time fica num arco, um de frente para o outro
+      const a = (p.time ? Math.PI : 0) + (i - (n - 1) / 2) * Math.min(0.36, 2 / n); p.ia.faixa = (a / 6.283 + 1) % 1; p.x = 8 + Math.cos(a) * 4.6; p.z = 8 + Math.sin(a) * 4.6;
+    }
     atualizar(dt) {
       const s = this.cfg.sub, t = this.t, vel = this.cfg.vel || 1;
       for (const q of this.tiles) if (q.q > 0) { q.q -= dt; q.aviso = true; if (q.q <= 0) { q.off = true; this.ev.push({ t: 'tile' }); } }

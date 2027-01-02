@@ -24,9 +24,11 @@
       this.yMorte = -6; this.tempo = cfg.ondas ? Infinity : cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
       this.rnd = cfg.semente ? SO.semente(cfg.semente) : Math.random; // com semente, os blocos saem iguais em todos os celulares
       this.montar();
-      // nos times as vagas se alternam: no Block Dash cada time fica de um lado
-      const vez = cfg.times ? this.jog.map((p, i) => [2 * this.jog.slice(0, i).filter(q => q.time === p.time).length + p.time, p]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : this.jog;
-      vez.forEach((p, i) => this.nascer(p, i));
+      this.jog.forEach((p, i) => this.nascer(p, i));
+      if (cfg.times) for (const t of [0, 1]) this.jog.filter(p => p.time === t).forEach((p, i, l) => this.canto(p, i, l.length)); // Time contra Time: cada time começa reunido no seu canto
+    }
+    canto(p, i) { // time 0 à direita, time 1 à esquerda, em filas de três, com um vão no meio
+      p.x = this.W / 2 + (p.time ? -1 : 1) * (this.W / 2 - 1.5 + [0, -1, 1][i % 3]); p.z = this.corrida ? 0.2 + Math.floor(i / 3) * 1.5 : 9.2 - Math.floor(i / 3) * 1.3;
     }
     get vivos() { let n = 0; for (const p of this.jog) if (p.vivo) n++; return n; }
     perto(p) {
