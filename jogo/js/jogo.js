@@ -89,10 +89,17 @@
     });
   }
   const fmt = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
+  /* Ranqueado: os jogadores do computador também levam os pontos do lugar em que ficaram. Quem ainda estava de pé quando a partida acabou para você tem o lugar sorteado pela força */
+  function pontosBots(venceu) {
+    const m = P.mundo, J = m.jog, eu = P.hum[0];
+    if (P.cfg.times) return m.ganhou == null ? [] : J.filter(p => p.bot).map(p => [p.nome, SO.PO_TIMES[p.time === m.ganhou ? 0 : 1]]);
+    const pe = J.filter(p => p.vivo).map(p => [p === eu && venceu ? 99 : (p.forca || .6) + Math.random() * .6, p]).sort((a, b) => b[0] - a[0]).map(x => x[1]), lugar = p => p.vivo ? pe.indexOf(p) + 1 : 1 + J.filter(q => q.vivo || q.tm > p.tm).length;
+    const l = J.filter(p => p.bot).map(p => [p.nome, SO.PO[Math.min(3, lugar(p) - 1)], lugar(p)]), c = l.find(x => x[2] === 1); if (c && !P.cfg.online) P.botVenceu = c; return l;
+  }
   function premiar(pos, venceu) { // recompensas
     const s = S(), m = P.cfg.modo, on = P.cfg.online; let t = ''; if (P.pago) return P.premio; P.pago = true; SO.passe.conferir(); // uma vez por partida; se o passe virou durante ela, as Estrelas já são do novo
     if (on && fixo(P.cfg) && !on.vale()) return P.premio = 'Sua conexão caiu, então esta partida não valeu prêmio.';
-    if (m === 'ranqueado') { SO.temporada.conferir(); const tt = P.cfg.times, v = tt ? SO.PO_TIMES[venceu ? 0 : 1] : SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; const e = tt ? SO.RANQ_ESTRELAS_TIMES[venceu ? 0 : 1] : SO.RANQ_ESTRELAS[Math.min(SO.RANQ_ESTRELAS.length, pos) - 1]; s.estrelas += e; t += ` e +${e} Estrelas`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
+    if (m === 'ranqueado') { SO.temporada.conferir(); const tt = P.cfg.times, v = tt ? SO.PO_TIMES[venceu ? 0 : 1] : SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; if (!on || on.dono() === on.i) SO.ranking.botsGanham(pontosBots(venceu)); /* com amigos, só um celular conta, para não somar em dobro */ t = `+${v} PO`; const e = tt ? SO.RANQ_ESTRELAS_TIMES[venceu ? 0 : 1] : SO.RANQ_ESTRELAS[Math.min(SO.RANQ_ESTRELAS.length, pos) - 1]; s.estrelas += e; t += ` e +${e} Estrelas`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
     else if (m === 'evento') { const v = SO.ESTRELAS[pos - 1] || 0; s.estrelas += v; if (pos === 1) s.coroas++; t = v ? `+${v} Estrelas${pos === 1 ? ' e +1 Coroa Campeão' : ''}` : 'O Top 10 ganha Estrelas'; }
     else if (venceu) { s.trofeus++;  t = '+1 Troféu Normal'; }
     SO.gravar(); if (m === 'ranqueado') SO.ranking.mandar(); P.premio = t; return t;
@@ -100,7 +107,7 @@
   function terminar(p) { // p = humano que decidiu o resultado
     P.acabou = true; const nula = P.cfg.online && fixo(P.cfg) && !P.cfg.online.vale(), venceu = p.pos === 1 && !nula; premiar(p.pos, venceu);
     if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = p; return; }
-    painelFim(`${nula ? 'Partida sem prêmio' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}`, `${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.mundo.cfg.ondas ? `Você chegou até a onda ${1 + Math.floor((p.tm || P.mundo.t) / P.mundo.cfg.ondas.dura)}. ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}`);
+    painelFim(`${nula ? 'Partida sem prêmio' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}`, `${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.botVenceu ? `${SO.esc(P.botVenceu[0])} venceu e ganhou +${P.botVenceu[1]} PO. ` : ''}${P.mundo.cfg.ondas ? `Você chegou até a onda ${1 + Math.floor((p.tm || P.mundo.t) / P.mundo.cfg.ondas.dura)}. ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}`);
   }
   function painelFim(tit, txt) {
     const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${tit}</h2><p>${txt}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';

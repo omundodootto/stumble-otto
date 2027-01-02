@@ -71,8 +71,9 @@ SO.DOAR = { dias: 7, maximo: 99999, calma: 30000 };
 SO.CODIGOS = []; // vazio: nenhum código vale e o botão some. Modelo: { h: 'resumo', q: 500 }
 
 /* Temporada do Ranqueado: a cada 7 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
-   posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
-SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 7, posicoes: 100, maxPO: 40000 };
+   posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador.
+   bonusBot = o máximo que cada um deles soma na temporada por pontos ganhos em partidas contra pessoas (além do que ganha jogando sozinho com o tempo). */
+SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 7, posicoes: 100, maxPO: 40000, bonusBot: 1500 };
 
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {
