@@ -119,7 +119,7 @@
   const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
   const btEvoluir = id => { const n = SO.nivelDe(id); return n >= SO.NIVEIS.maximo ? '<button class="bt cinza" disabled>Máximo</button>' : `<button class="bt verde" data-a="evoluir" data-v="${id}">Evoluir ${I.gema}${SO.NIVEIS.precos[n - 1]}</button>`; };
   const txNivel = id => { const n = SO.nivelDe(id); return `<span class="nvl">Nível ${n}<i>${Array.from({ length: SO.NIVEIS.maximo }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i></span>`; };
-  const regraNivel = 'Cada nível recarrega 10% mais rápido e bate 10% mais forte. A Mochila Pesada alcança mais longe. O nível vale em todos os modos.';
+  const regraNivel = 'Cada nível recarrega 25% mais rápido e deixa o golpe 25% mais forte. Na Mochila Pesada, a distância sobe 25%. O nível vale em todos os modos.';
   const ORD = ['especial', 'mitica', 'lendaria', 'epica', 'incomum', 'rara', 'comum'];
   let abaLoja = 'skins', abaPers = 'skins';
   const abas = (l, at, ac) => `<div class="abas">${l.map(([i, n]) => `<button class="bt ${i === at ? 'sel' : ''}" data-a="${ac}" data-v="${i}">${n}</button>`).join('')}</div>`;

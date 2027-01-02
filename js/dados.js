@@ -261,12 +261,13 @@ SO.COLECAO = [
 SO.NOVAS = SO.COLECAO.flatMap(g => g[1]);
 SO.CAMISAS = SO.SKINS.concat(SO.NOVAS); // todas; SO.SKINS sozinha é a que os bots usam e a que precisa ser completada
 
-/* Evoluir habilidades: precos = gemas para ir ao nível 2, 3, 4 e 5. Cada nível recarrega mais rápido (recarga) e deixa o efeito mais forte (forca).
+/* Evoluir habilidades: precos = gemas para ir ao nível 2, 3, 4 e 5. Cada nível recarrega 25% mais rápido (recarga) e deixa o efeito 25% mais forte (forca), contando do nível 1: o nível 5 faz tudo em dobro.
+   respiro = segundos livres depois de uma Rasteira, Raio ou Abraço até poder ser preso por outro. Sem isso, o nível 5 prenderia alguém para sempre.
    espera = segundos entre um uso e outro no nível 1. */
-SO.NIVEIS = { maximo: 5, precos: [20, 40, 60, 80], recarga: 0.1, forca: 0.1, espera: 3 };
+SO.NIVEIS = { maximo: 5, precos: [20, 40, 60, 80], recarga: 0.25, forca: 0.25, espera: 3, respiro: 1 };
 /* Mochila: achatado = segundos que a pessoa fica achatada; queda = tempo da mochila no ar; espera = recarga no nível 1; alcance em blocos (mais "porNivel" a cada nível);
    lento = velocidade de quem está achatado (1 = normal); folga = segundos depois de levar uma até poder levar outra. */
-SO.MOCHILA = { achatado: 5, queda: 0.5, espera: 10, alcance: 6, porNivel: 0.5, lento: 0.5, folga: 8 };
+SO.MOCHILA = { achatado: 5, queda: 0.5, espera: 10, alcance: 6, porNivel: 1.5, lento: 0.5, folga: 8 };
 // preco: quando o item custa diferente da raridade dele
 SO.EMOTES = [
   { id: 'soco', nome: 'Soquinho Imortal', r: 'especial', txt: 'Uma luva de boxe com o seu nome empurra quem está perto, e ninguém te derruba por 1 segundo.' },
