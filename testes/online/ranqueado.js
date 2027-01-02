@@ -10,9 +10,9 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  const po=p=>p.evaluate(()=>SO.S().po),fim=p=>p.waitForFunction(()=>SO.estado=='vitoria'||document.querySelector('.fim'),null,{timeout:90000});
  const cair=p=>p.evaluate(()=>{const q=SO.P.hum[0];q.x=-1});
  // todos parados no ar: nada cai sozinho até o teste mandar
- const segura=p=>p.evaluate(()=>{const m=SO.P.mundo,ps=m.passo.bind(m);m.passo=d=>{for(const q of m.jog)if(!q.remoto&&q.vivo&&!q.solta){q.y=6;q.vy=0;if(q.x>0){q.x0=q.x0||q.x;q.z0=q.z0||q.z;q.x=q.x0;q.z=q.z0}q.stun=0}ps(d)};m.cfg.emoteBots=false});
+ const segura=p=>p.evaluate(()=>{const m=SO.P.mundo,ps=m.passo.bind(m);m.passo=d=>{for(const q of m.jog)if(!q.remoto&&q.vivo&&q.x>0){q.y=6;q.vy=0;if(q.x>0){q.x0=q.x0||q.x;q.z0=q.z0||q.z;q.x=q.x0;q.z=q.z0}q.stun=0}ps(d)};m.cfg.emoteBots=false});
  const sai=p=>p.evaluate(()=>SO.ACOES[SO.estado=='vitoria'?'sairVitoria':'sairPartida']());
- await comeca(T);const f=await Promise.all(T.map(p=>p.evaluate(()=>({m:SO.P.cfg.modo,j:SO.P.mundo.jog.map(q=>[q.nome,q.po,q.forca]),e:[...document.querySelectorAll('.emo')].map(e=>e.getAttribute('aria-label')),o:SO.P.mundo.cfg.emotes}))));
+ await comeca(T);const f=await Promise.all(T.map(p=>p.evaluate(()=>({m:SO.P.cfg.modo,j:SO.P.mundo.jog.map(q=>[q.nome,q.po,q.forca]),e:[...document.querySelectorAll('.emo')].map(e=>e.getAttribute('aria-label')),o:SO.P.mundo.cfg.emotes,a:[SO.P.cfg.mapa.id,SO.P.mundo.W,SO.P.mundo.L,SO.P.mundo.turbo].join()}))));ok(f.every(x=>x.a==f[0].a)&&/^block/.test(f[0].a),'mesmo mapa e arena para todos: '+f[0].a);
  ok(f.every(x=>x.m=='ranqueado'&&JSON.stringify(x.j)==JSON.stringify(f[0].j))&&f[0].j.length==4,'mesmos quatro jogadores em todos '+JSON.stringify(f[0].j));ok(f.every(x=>x.e.length==2&&x.o.join()=='soco,rasteira'),'dois botões: '+f[0].e);
  await J.screenshot({path:'q3.png'});await J.tap('[data-u=rasteira]');ok(await J.evaluate(()=>SO.P.hum[0].acao)=='rasteira','botão da Rasteira funciona');
  await Promise.all(T.map(segura));await J.waitForTimeout(800);

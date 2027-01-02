@@ -28,6 +28,7 @@
   /* ---------- partida ---------- */
   let P = null;
   const fixo = c => c.modo === 'ranqueado' || c.modo === 'evento'; // modos com habilidades liberadas iguais para todos, um botão para cada, e prêmio que só vale com conexão
+  SO.sortearRanq = () => { const l = SO.ranqMapas(); return l[Math.random() * l.length | 0]; };
   SO.botsSorteio = () => { const b = S().bloq; return [...new Set(SO.NOMES_BOTS)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => [x[1], SO.poBot(x[1])]); };
   /* bots do Ranqueado: nomes com patente perto do nível pedido, [nome, pontos] */
   SO.botsPerto = (nv, l = SO.NOMES_BOTS) => { const b = S().bloq; return [...new Set(l)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => { const po = SO.poBot(x); return [Math.abs(SO.nivelPatente(po) - nv) + Math.random() * 1.6, x, po]; }).sort((a, b) => a[0] - b[0]).map(x => [x[1], x[2]]); };
@@ -43,7 +44,7 @@
     for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: vagas[i % vagas.length][0], po: vagas[i % vagas.length][1], skin: SO.SKINS[sm() * SO.SKINS.length | 0].id, anim: SO.ANIMS[sm() * SO.ANIMS.length | 0].id }));
     J.forEach(p => { if (p.bot) { const b = SO.nivelPatente(p.po); p.forca = rank ? SO.BOTS.ranqueado[Math.max(b, nv)] : (cfg.modo === 'evento' ? SO.BOTS.evento : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal) + (b - 1.5) * .04; } }); // joga no nível da patente que aparece
     J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
-    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, parelho: cfg.modo === 'ranqueado', semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
+    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, parelho: cfg.modo === 'ranqueado', ...(cfg.modo === 'ranqueado' ? SO.RANQ_ARENA : {}), semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, ...(cfg.modo === 'evento' ? { largura: SO.ARENA.larguraEvento } : {}), emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
     if (on) on.ligar(mundo);
@@ -112,7 +113,8 @@
   }
   Object.assign(SO.ACOES, {
     sairPartida() { sairAntes(); largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); SO.mostrarConvite(); if (SO.rede.sala) SO.ACOES.sala(); },
-    denovo() { const c = P.cfg; largar(); SO.iniciar(c); },
+    denovo() { const c = P.cfg; largar(); if (c.modo === 'ranqueado') return SO.ACOES.jogarRanq(); // sorteia outro mapa
+       SO.iniciar(c); },
     sairVitoria() { SO.pararHino(); const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
   });
   function festejar() { SO.estado = 'vitoria'; if (P.cfg.online) P.cfg.online.fechar(); const p = P.venc; if (bv) vit.remove(bv); bv = new SO.Boneco(p.skinD); bv.an = p.animD; vit.add(bv); $('#partida').hidden = true; $('#vitoria').hidden = false; bv.t0 = SO.agora; SO.hino(p.skin); }
