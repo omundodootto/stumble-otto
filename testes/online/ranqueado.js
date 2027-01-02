@@ -20,7 +20,7 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  const a0=await Promise.all(T.map(po));await cair(B);await B.waitForSelector('.fim');await B.waitForTimeout(300);await cair(V);await V.waitForSelector('.fim');
  // quem caiu e toca em Sair logo também recebe; o bot cai por último
  await J.evaluate(()=>{const q=SO.P.mundo.jog[3];if(!q.remoto)q.y=-3,q.x=-4});await fim(J);await J.waitForTimeout(500);await J.screenshot({path:'q4.png'});
- const a1=await Promise.all(T.map(po)),g=a1.map((v,i)=>v-a0[i]);ok(g.join()=='100,20,1','pontos pelo lugar de cada um: '+g);const es=await Promise.all(T.map(p=>p.evaluate(()=>SO.S().estrelas)));ok(es.join()=='5,0,0','5 Estrelas só para quem venceu: '+es);
+ const a1=await Promise.all(T.map(po)),g=a1.map((v,i)=>v-a0[i]);ok(g.join()=='100,20,1','pontos pelo lugar de cada um: '+g);const es=await Promise.all(T.map(p=>p.evaluate(()=>SO.S().estrelas)));ok(es.join()=='40,15,5','Estrelas de 1º, 3º e 4º lugar: '+es);
  for(const p of T){await sai(p);await p.evaluate(()=>{try{SO.ACOES.sairPartida()}catch(e){}})}ok((await Promise.all(T.map(po))).join()==a1.join(),'pontos só uma vez');
  // segunda partida: Bia sai viva, Vi cai e sai na hora, e a partida segue para o Cadotto
  await comeca(T);await Promise.all(T.map(segura));const b0=await Promise.all(T.map(po));await sai(B);await J.waitForFunction(()=>!SO.P.mundo.jog[2].vivo);ok(await po(B)==b0[2],'quem sai vivo não ganha PO');

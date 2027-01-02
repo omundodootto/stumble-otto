@@ -90,9 +90,9 @@
   }
   const fmt = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   function premiar(pos, venceu) { // recompensas
-    const s = S(), m = P.cfg.modo, on = P.cfg.online; let t = ''; if (P.pago) return P.premio; P.pago = true; // uma vez por partida
+    const s = S(), m = P.cfg.modo, on = P.cfg.online; let t = ''; if (P.pago) return P.premio; P.pago = true; SO.passe.conferir(); // uma vez por partida; se o passe virou durante ela, as Estrelas já são do novo
     if (on && fixo(P.cfg) && !on.vale()) return P.premio = 'Sua conexão caiu, então esta partida não valeu prêmio.';
-    if (m === 'ranqueado') { SO.temporada.conferir(); const tt = P.cfg.times, v = tt ? SO.PO_TIMES[venceu ? 0 : 1] : SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; if (tt ? venceu : pos === 1) { s.estrelas += SO.RANQ_ESTRELAS; t += ` e +${SO.RANQ_ESTRELAS} Estrelas`; } const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
+    if (m === 'ranqueado') { SO.temporada.conferir(); const tt = P.cfg.times, v = tt ? SO.PO_TIMES[venceu ? 0 : 1] : SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; const e = tt ? SO.RANQ_ESTRELAS_TIMES[venceu ? 0 : 1] : SO.RANQ_ESTRELAS[Math.min(SO.RANQ_ESTRELAS.length, pos) - 1]; s.estrelas += e; t += ` e +${e} Estrelas`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
     else if (m === 'evento') { const v = SO.ESTRELAS[pos - 1] || 0; s.estrelas += v; if (pos === 1) s.coroas++; t = v ? `+${v} Estrelas${pos === 1 ? ' e +1 Coroa Campeão' : ''}` : 'O Top 10 ganha Estrelas'; }
     else if (venceu) { s.trofeus++;  t = '+1 Troféu Normal'; }
     SO.gravar(); if (m === 'ranqueado') SO.ranking.mandar(); P.premio = t; return t;

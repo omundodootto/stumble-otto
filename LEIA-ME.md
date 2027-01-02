@@ -16,7 +16,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
 | Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
-| Stumble Pass: Estrelas por nível, gemas, skins e comemorações | `SO.PASSE`, no `dados.js` |
+| Stumble Pass: níveis, duração, Estrelas por nível, gemas, skins e comemorações | `SO.PASSE`, no `dados.js` |
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
 | Doar gemas para outro jogador | `jogo/js/doar.js` (prazo em `SO.DOAR`, no `dados.js`) |
 | Roleta do Otto: camisas, chances e gemas da repetida | `SO.ROLETA`, no `dados.js` (funcionamento em `jogo/js/roleta.js`) |

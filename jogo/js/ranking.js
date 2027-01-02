@@ -10,7 +10,7 @@
   const T = SO.temporada = {
     agora: () => Date.now() + des, certo: () => certo,
     numero: () => Math.max(1, Math.floor((T.agora() - INI) / DUR) + 1), fim: () => INI + T.numero() * DUR,
-    falta() { const m = Math.max(1, Math.ceil((T.fim() - T.agora()) / 6e4)), d = m / 1440 | 0, h = (m % 1440) / 60 | 0, p = (n, s) => `${n} ${s}${n > 1 ? 's' : ''}`; return d ? p(d, 'dia') + (h ? ' e ' + p(h, 'hora') : '') : h ? p(h, 'hora') + (m % 60 ? ' e ' + p(m % 60, 'minuto') : '') : p(m, 'minuto'); },
+    falta(fim = T.fim()) { const m = Math.max(1, Math.ceil((fim - T.agora()) / 6e4)), d = m / 1440 | 0, h = (m % 1440) / 60 | 0, p = (n, s) => `${n} ${s}${n > 1 ? 's' : ''}`; return d ? p(d, 'dia') + (h ? ' e ' + p(h, 'hora') : '') : h ? p(h, 'hora') + (m % 60 ? ' e ' + p(m % 60, 'minuto') : '') : p(m, 'minuto'); },
     conferir() { // só os Pontos Otto voltam a zero; gemas, skins, troféus, coroas e estrelas ficam
       if (!certo) return; const s = S(), n = T.numero(), de = s.temp || (s.po ? 1 : n); if (s.temp === n) return;
       if (n > de) { const pend = TR.pendentes(de); /* os da temporada que acabou */ pend.forEach(TR.dar); const h = hist(); if (s.po) { h.t.unshift([de, s.po, s.posT || 0]); h.t = h.t.slice(0, 5); } s.posT = 0; if (s.po) s.tempFim = { t: de, po: s.po, pr: pend.length }; s.po = 0; s.part = 0; s.premios = []; } else if (n < de) return; // nunca volta para trás
@@ -90,7 +90,7 @@
     const mp = r.po && parte() >= MEIO ? Math.min(c.mp || 9999, i + 1) : c.mp; // nunca pior do que o lugar de agora
     return { n: r.n, r, pos: i + 1, po: r.po, mp, mo: Math.max(c.mo, r.po), t: c.t };
   };
-  const tique = () => { if (SO.estado !== 'vitoria' && SO.estado !== 'jogo') { T.conferir(); if (certo && !R.t) R.trocar(); R.marcar(); if (S().tempFim) SO.fimTemporada(); } };
+  const tique = () => { if (SO.estado !== 'vitoria' && SO.estado !== 'jogo') { T.conferir(); SO.passe.conferir(); if (certo && !R.t) R.trocar(); R.marcar(); if (S().tempFim || S().passeFim) SO.fimTemporada(); } };
   setInterval(() => { if (Date.now() - (acertar.ult || 0) > (certo ? 6e5 : 15e3)) acertar(); tique(); }, 3000); setTimeout(() => { acertar(); tique(); }, 0);
   document.addEventListener('visibilitychange', acertar);
 })();
