@@ -21,7 +21,7 @@
     constructor(cfg, jogadores) {
       this.cfg = cfg; this.t = 0; this.solidos = []; this.moveis = []; this.zonas = []; this.perigos = []; this.bananas = []; this.ev = [];
       this.grav = F.gravidade * (cfg.grav || 1); this.vpulo = Math.sqrt(2 * F.gravidade * F.alturaPulo) * (cfg.grav ? Math.sqrt(cfg.grav) * 1.25 : 1);
-      this.yMorte = -6; this.tempo = cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
+      this.yMorte = -6; this.tempo = cfg.semFim ? Infinity : cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
       this.rnd = cfg.semente ? SO.semente(cfg.semente) : Math.random; // com semente, os blocos saem iguais em todos os celulares
       this.montar();
       this.jog.forEach((p, i) => this.nascer(p, i));
@@ -234,7 +234,7 @@
       const n = this.jog.length, porLinha = Math.min(n, this.W), l = Math.floor(i / porLinha), k = i % porLinha, c = (Math.floor(porLinha / 2) + (k % 2 ? -(k + 1) / 2 : k / 2) + porLinha) % porLinha; // você começa no meio
       p.x = (c + 0.5) * this.W / porLinha; p.z = 9.2 - l * 1.3; p.y = 0; p.chao = true; p.dir = Math.PI;
     }
-    vel() { return (A.velInicial + A.velExtra * Math.pow(Math.min(1, this.t / A.tempo), 0.7)) * this.turbo; }
+    vel() { if (this.cfg.semFim) return (A.velInicial + this.cfg.semFim * this.t) * this.turbo; return (A.velInicial + A.velExtra * Math.pow(Math.min(1, this.t / A.tempo), 0.7)) * this.turbo; }
     criarOnda() {
       const W = this.W, t = this.t, dif = Math.min(1, t / 90), linhas = [[], [], []], n = this.nOnda++;
       for (let c = 0; c < W; c++) for (const l of linhas) l.push({ h: 0 });

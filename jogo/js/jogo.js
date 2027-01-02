@@ -137,7 +137,8 @@
       if (P.espera > 0 && (P.espera -= dt) <= 0) { P.cena.atualizar(0); return festejar(); }
     }
     P.cena.atualizar(dt);
-    const rl = $('#rel'), v = $('#viv'), tt = fmt(m.tempo - m.t); if (rl.textContent !== tt) rl.textContent = tt; const vv = m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
+    const rl = $('#rel'), v = $('#viv'), tt = m.tempo === Infinity ? fmt(Math.floor(m.t)) : fmt(m.tempo - m.t); // no Endless o relógio conta para cima
+     if (rl.textContent !== tt) rl.textContent = tt; const vv = m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
     P.hum.forEach((p, i) => { const m = document.querySelectorAll('.meia')[i]; if (m) m.querySelectorAll('.emo').forEach(e => e.classList.toggle('espera', p.cd > 0)); });
     P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) p = m.jog.find(q => q.vivo && !q.chegou && !(q.volta > 0)) || p; /* assiste quem sobrou, gente primeiro */ o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
   }
