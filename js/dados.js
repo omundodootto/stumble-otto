@@ -44,6 +44,9 @@ SO.RANQ_ARENA = { largura: 12, comprimento: 20, semLaser: false };
 SO.ranqMapas = () => SO.MAPAS.filter(m => m.tipo === 'bloco'); // o Ranqueado sorteia entre todos os Block Dash
 SO.RANQ_ESTRELAS = 5; // Estrelas do Stumble Pass para quem vence uma partida do Ranqueado
 SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liberadas para todos nos Eventos (até 4, uma por botão). Para trocar, use os ids de SO.EMOTES
+/* Time contra Time (Clássico e salas com amigos): camisas que já vêm escolhidas, jogadores por time e o máximo por time.
+   A camisa é emprestada só durante a partida, mesmo para quem não comprou. Com mais amigos de um lado, os times crescem. */
+SO.TIMES = { padrao: ['gremio', 'flamengo'], porTime: 3, maximo: 5 };
 SO.EVENTO_VAGAS = 32; // jogadores em um Evento; os bots completam
 SO.BOTS = {
   normal: 0.5, facil: 0.42, evento: 0.45,

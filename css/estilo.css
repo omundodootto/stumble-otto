@@ -115,3 +115,8 @@ button.linha{width:100%;border:0;text-align:left;font:inherit;color:inherit;curs
 @media(max-width:600px){.roleta{grid-template-columns:1fr;justify-items:center}.roleta>div:last-child{width:100%;text-align:center}.roda{--d:min(84vw,48vh,360px)}}
 .chances{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.chances span{background:#fff;border-radius:10px;padding:3px 9px;font-size:14px}@media(max-width:600px){.chances{justify-content:center}}
 .trancada{background:#fff;border-radius:14px;padding:12px 14px;margin-bottom:12px}.trancada>b{font-size:19px}.trancada .barra{background:#dbe6fb;height:14px;margin:8px 0}.trancada .barra i{background:var(--ama)}.presa .foto img{filter:brightness(.55)}
+
+/* time contra time */
+.lados{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.lados>div{background:#dbe6fb;border-radius:16px;padding:8px;text-align:center}.lados>div>img{width:84px;height:84px;object-fit:contain;display:block;margin:auto}.lados b.n{display:block;font-size:19px;margin-bottom:6px}.lados .gente{flex-direction:column;text-align:left;margin-bottom:6px}
+.assiste .joy,.assiste .pular,.assiste .emo,.assiste .maisemo,.assiste .lista{display:none}
+#vitoria h1.time{font-size:clamp(36px,9vw,84px);text-align:center;-webkit-text-stroke-width:6px}

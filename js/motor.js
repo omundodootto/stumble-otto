@@ -11,7 +11,7 @@
     constructor(o) {
       Object.assign(this, { nome: '?', skin: 'mrotto', anim: 'acenar', bot: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: Math.PI, chao: false, ref: null,
         coiote: 0, buf: 0, dashT: 0, dashou: false, dax: 0, daz: 0, stun: 0, preso: 0, lanca: 0, imune: 0, cd: 0, vivo: true, chegou: 0, pos: 0,
-        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, tm: 0, remoto: false, ox: 0, oy: 0, oz: 0 }, o);
+        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, tm: 0, remoto: false, time: null, ox: 0, oy: 0, oz: 0 }, o);
     }
   }
 
@@ -24,7 +24,9 @@
       this.yMorte = -6; this.tempo = cfg.ondas ? Infinity : cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
       this.rnd = cfg.semente ? SO.semente(cfg.semente) : Math.random; // com semente, os blocos saem iguais em todos os celulares
       this.montar();
-      this.jog.forEach((p, i) => this.nascer(p, i));
+      // nos times as vagas se alternam: no Block Dash cada time fica de um lado
+      const vez = cfg.times ? this.jog.map((p, i) => [2 * this.jog.slice(0, i).filter(q => q.time === p.time).length + p.time, p]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : this.jog;
+      vez.forEach((p, i) => this.nascer(p, i));
     }
     get vivos() { let n = 0; for (const p of this.jog) if (p.vivo) n++; return n; }
     perto(p) {
@@ -60,16 +62,25 @@
       for (const p of V) if (p.vivo && !p.chegou && !p.remoto && !(p.volta > 0)) { this.regras(p, dt); if (p.vivo && p.y < this.yMorte) this.cair(p, 'queda'); }
       for (const b of this.bananas) {
         b.t += dt;
-        for (const p of V) if (!b.fim && p.vivo && !(p.volta > 0) && (p !== b.dono || b.t > 1.2) && Math.hypot(p.x - b.x, p.z - b.z) < 0.6 && Math.abs(p.y - b.y) < 0.4) { b.fim = true; if (this.atordoar(p, 1)) { p.vx *= 1.8; p.vz *= 1.8; p.caido = 1; } }
+        for (const p of V) if (!b.fim && p.vivo && !(p.volta > 0) && (p !== b.dono || b.t > 1.2) && (p === b.dono || !this.parceiros(p, b.dono)) && Math.hypot(p.x - b.x, p.z - b.z) < 0.6 && Math.abs(p.y - b.y) < 0.4) { b.fim = true; if (this.atordoar(p, 1)) { p.vx *= 1.8; p.vz *= 1.8; p.caido = 1; } }
       }
       this.bananas = this.bananas.filter(b => !b.fim && b.t < 15);
       if (this.t >= this.tempo) this.acabar();
-      else this.checarFim();
+      else if (this.cfg.times) this.checarTimes(); else this.checarFim();
     }
     deslocar(p, dx, dz) {
       if (p.remoto) return;
       const x = p.x, z = p.z; p.x += dx; p.z += dz;
       for (const s of this.solidos) if (!s.off && p.y < s.y1 - 0.25 && toca(p, s)) { p.x = x; p.z = z; return; }
+    }
+    /* Time contra Time: acaba quando um time fica sem ninguém de pé ou, nas corridas, quando o primeiro chega */
+    parceiros(a, b) { return a.time != null && a.time === b.time; }
+    dePe(t) { let n = 0; for (const p of this.jog) if (p.vivo && p.time === t) n++; return n; }
+    checarTimes() { if (!this.dePe(0) || !this.dePe(1) || (this.corrida && this.jog.some(p => p.chegou))) this.acabar(); }
+    vencedor() { // 0 ou 1; -1 é empate. fround: pela rede o horário vai com menos casas
+      const h = t => this.jog.filter(p => p.time === t), tm = p => Math.fround(p.tm), cmp = (a, b) => a === b ? -1 : a > b ? 0 : 1;
+      if (this.corrida && this.jog.some(p => p.chegou)) { const m = t => Math.min(...h(t).filter(p => p.chegou).map(tm)); return cmp(-m(0), -m(1)); }
+      const a = this.dePe(0), b = this.dePe(1); return a || b ? cmp(a, b) : cmp(Math.max(...h(0).map(tm)), Math.max(...h(1).map(tm)));
     }
     checarFim() { if (this.vivos <= 1 && this.jog.length > 1) this.acabar(); }
     acabar() { this.fim = true; if (this.cfg.semente) return; /* online a ordem sai dos horários, ver rede.js */ let n = 0; const v = this.jog.filter(p => p.vivo && !p.pos).sort((a, b) => (a.bot ? 1 : 0) - (b.bot ? 1 : 0)); const base = this.jog.filter(p => p.pos && p.chegou).length; for (const p of v) p.pos = base + ++n; }
@@ -159,7 +170,7 @@
     alvo(p, alc, frente) {
       let m = null, md = alc;
       for (const q of this.jog) {
-        if (q === p || !q.vivo || q.chegou || q.volta > 0 || Math.abs(q.y - p.y) > 1.6) continue;
+        if (q === p || this.parceiros(p, q) || !q.vivo || q.chegou || q.volta > 0 || Math.abs(q.y - p.y) > 1.6) continue;
         const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
         if (d < md && (!frente || (dx * Math.sin(p.dir) + dz * Math.cos(p.dir)) / (d || 1) > 0.1)) { m = q; md = d; }
       }
