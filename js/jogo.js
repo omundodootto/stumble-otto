@@ -3,9 +3,7 @@
   const T = THREE, $ = q => document.querySelector(q), S = SO.S, tela = $('#tela');
   const R = new T.WebGLRenderer({ canvas: tela, antialias: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setScissorTest(true); R.toneMapping = T.NoToneMapping;
   const fila = []; let L = innerWidth, A = innerHeight; SO.estado = 'lobby'; SO.agora = 0;
-  /* celular que não está dando conta: baixa a nitidez e, por último, tira as sombras, para o jogo continuar fluido */
-  let peso = 0, qs = 0, qn = 0; const aliviar = dt => { if (dt > .09 || document.hidden) return; qs += dt; if (++qn < 90) return; const m = qs / qn; qs = qn = 0; if (m > 1 / 42 && peso < 3) { peso++; tam(); } if (peso === 3) P.cena.sol.castShadow = false; };
-  const tam = () => { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, P && P.cena.cheio ? 1.5 : 2, [2, 1.5, 1.2, 1.2][peso])); R.setSize(L, A, false); if (P) arrumarMeias(); };
+  const tam = () => { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, P && P.cena.cheio ? 1.5 : 2)); R.setSize(L, A, false); if (P) arrumarMeias(); };
 
   /* ---------- som ---------- */
   let ac; const nota = (f, d, tp = 'square', v = .06, f2, at = 0) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = tp; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); };
@@ -32,7 +30,6 @@
   const fixo = c => c.modo === 'ranqueado' || c.modo === 'evento'; // modos com habilidades liberadas iguais para todos, um botão para cada, e prêmio que só vale com conexão
   // cada Block Dash tem a mesma chance, e o Time contra Time é mais uma opção do sorteio (em um dos Block Dash)
   SO.sortearRanq = () => { const l = SO.ranqMapas(), um = () => l[Math.random() * l.length | 0]; return Math.random() * (l.length + 1) < 1 ? Object.assign({}, um(), { emTimes: true }) : um(); };
-  SO.sortearEvento = () => { const l = SO.eventoMapas(); let m; do m = l[Math.random() * l.length | 0]; while (l.length > 1 && m === SO.ultEvento); return SO.ultEvento = m; }; // nunca o mesmo duas vezes seguidas
   SO.botsSorteio = () => { const b = S().bloq; return [...new Set(SO.NOMES_BOTS)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => [x[1], SO.poBot(x[1])]); };
   /* bots do Ranqueado: nomes com patente perto do nível pedido, [nome, pontos] */
   SO.botsPerto = (nv, l = SO.NOMES_BOTS) => { const b = S().bloq; return [...new Set(l)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => { const po = SO.poBot(x); return [Math.abs(SO.nivelPatente(po) - nv) + Math.random() * 1.6, x, po]; }).sort((a, b) => a[0] - b[0]).map(x => [x[1], x[2]]); };
@@ -159,7 +156,7 @@
   }
   Object.assign(SO.ACOES, {
     sairPartida() { sairAntes(); largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); SO.mostrarConvite(); if (SO.rede.sala) SO.ACOES.sala(); },
-    denovo() { const c = P.cfg; largar(); if (c.modo === 'ranqueado') return SO.ACOES.jogarRanq(); if (c.modo === 'evento') return SO.ACOES.jogarEvento(); // sorteia outro mapa
+    denovo() { const c = P.cfg; largar(); if (c.modo === 'ranqueado') return SO.ACOES.jogarRanq(); // sorteia outro mapa
        SO.iniciar(c); },
     sairVitoria() { SO.pararHino(); const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
   });
@@ -205,7 +202,7 @@
   let ant = 0;
   function quadro(ms) {
     requestAnimationFrame(quadro); const dt = Math.min(.1, (ms - ant) / 1000 || 0); ant = ms; const t = SO.agora = ms / 1000;
-    if (SO.estado === 'jogo' && P) { jogo(dt); if (P) aliviar(dt); }
+    if (SO.estado === 'jogo' && P) jogo(dt);
     else if (SO.estado === 'vitoria') { const k = t - bv0, rt = L / A < .8; for (const b of bv) { const a = b.an; a.passos ? b.poseCriada(a.passos, k) : b.pose(a.id, k); } const alto = (bvLin - 1) * .75; cam.position.set(0, 1.35 + alto, Math.max((rt ? 8.2 : 6.4) + alto * 3, bv.length > 1 ? ((bvCol - 1) * 1.45 + 2.1) / .65 / (L / A) : 0)); cam.lookAt(0, 1.1 + alto, 0); desenhar(vit, cam); }
     else {
       const q = SO.testando, rt = L / A < .8, a = SO.animDe(q && !q.emote ? q.id : S().eq.anim); if (q) { heroi.nome = SO.meuNome(); if (q.emote) heroi.pose(q.id, Math.min(t % SO.cicloDe(q.id), SO.cicloDe(q.id) - .2)); else a.passos ? heroi.poseCriada(a.passos, t) : heroi.pose(a.id, t); } else heroi.pose('parado', t);
