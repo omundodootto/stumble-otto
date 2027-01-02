@@ -72,7 +72,7 @@
     $('#lobby').innerHTML = `<div class="topo"><button class="bt branco perfil" data-a="perfil">Stumble Otto<small>${esc(meuNome())}</small></button><button class="bt" data-a="personalizar">Personalizar</button><span class="esp"></span>
       <span class="conta" title="Gemas">${I.gema}<span class="gm">${S.gemas}</span></span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
       <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
-      <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado${SO.trilha && SO.trilha.pendentes().length ? ' (prêmio!)' : ''}</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button><button class="bt" data-a="doar">Doar Gemas</button></div></div>
+      <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado${SO.trilha && SO.trilha.pendentes().length ? ' (prêmio!)' : ''}</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button><button class="bt" data-a="doar">Doar Gemas</button><button class="bt amarelo btroleta" data-a="roleta"><span>Roleta do Otto</span>${SO.roleta && SO.roleta.pode() ? '<small>Grátis!</small>' : ''}</button></div></div>
       <div class="meio"><button class="btselo" data-a="ranking">${SO.selo(S.po, S.po + ' PO. Ver ranking')}</button></div>
       <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend > 0 ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
     $('#lobby').className = SO.testando ? 'testando' : '';
@@ -235,6 +235,7 @@
     }
   };
   function encher() { const v = $('#vivo'); if (!v || !VIVO[atual]) return; const h = VIVO[atual](); if (v._h !== h) { v._h = h; v.innerHTML = h; } }
+  Object.assign(SO, { TELAS, VIVO, painel, abrir, previa }); // para telas em outros arquivos (roleta.js)
   SO.encher = encher; SO.fimTemporada = () => { if (SO.estado === 'lobby' && S.nome && !atual && $('#painel').hidden) abrir('fimTemporada'); };
   /* presente de boas-vindas: uma vez por jogador, também para quem já jogava. No Claude espera o progresso da conta chegar, para não gravar por cima dele */
   SO.boasVindas = () => {

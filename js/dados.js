@@ -11,6 +11,14 @@ SO.VERSAO_PARA_VENDA = false;
 SO.JOGADOR = { nome: 'Cadotto', gemas: 10, skin: 'mrotto', emote: null, anim: 'acenar' };
 SO.PRESENTE_INICIAL = 'criciuma'; // camisa que todo jogador ganha ao começar, uma vez só (id da lista SO.SKINS); '' desliga
 
+/* Roleta do Otto: um giro grátis por dia (vira à meia-noite de Brasília).
+   camisas = [id da lista SO.SKINS, chance], na ordem da roleta. Chance 2 sai o dobro de chance 1, e a fatia fica do tamanho da chance; 0 tira da roleta.
+   repetida = gemas para quem já tem a camisa sorteada. */
+SO.ROLETA = {
+  camisas: [['atleticomg', 1], ['cuiaba', 1], ['atleticogo', 1], ['santos', 1], ['saopaulo', 1], ['gremio', 1], ['palmeiras', 1], ['flamengo', 1]],
+  repetida: 10, voltas: 6, segundos: 5
+};
+
 SO.FISICA = {
   gravidade: 22,
   alturaPulo: 1,        // em blocos
