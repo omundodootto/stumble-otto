@@ -40,4 +40,6 @@ A pasta já tem a configuração do Capacitor, que ainda não foi montada nem te
 3. `npx cap sync` e depois `npx cap open ios` (precisa de Mac com Xcode) ou `npx cap open android` (Android Studio)
 
 ## Como o online funciona
+Ranqueado com amigos: a sala tem o modo "Ranqueado" (`sala.rq`). O dono escolhe os bots e todos usam os mesmos; eles completam até `SO.RANQ_VAGAS` e jogam no nível da média das patentes, arredondada para cima. Cada celular soma os próprios PO uma vez por partida. Quem sai vivo não ganha e quem perde a conexão não pontua (ver `vale()` em `rede.js`). Habilidades liberadas: `SO.RANQ_EMOTES`. Teste: `testes/online/ranqueado.js`.
+
 O site não tem servidor próprio. Os celulares trocam mensagens por dois servidores públicos gratuitos (EMQX e HiveMQ), sem senha e sem garantia de funcionamento: se um cair, segue pelo outro. Tudo ali é público, então só vão nome do jogo, skin e posição. Os blocos e pistas saem iguais em todos pela mesma semente e relógio; cada celular manda no próprio jogador e o primeiro da lista manda nos bots. Ao mudar o formato das mensagens, troque o número em `SO.REDE.base`.
