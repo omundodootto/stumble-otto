@@ -39,8 +39,8 @@ SO.ARENA = {
    Ela muda o tempo de reação e quantas vezes ele erra o caminho, se distrai ou pula tarde. */
 SO.RANQ_EMOTES = ['soco', 'rasteira']; // habilidades liberadas para todos no Ranqueado; cada uma tem o seu botão na tela
 SO.RANQ_VAGAS = 4; // jogadores em uma partida do Ranqueado (com amigos, cabe a sala inteira e os bots só completam até 4)
-/* Arena do Ranqueado: maior que a do Clássico (8 x 16) e sem lasers dos lados: quem passa da borda cai. A largura deve ser múltiplo de 4. */
-SO.RANQ_ARENA = { largura: 12, comprimento: 20, semLaser: true };
+/* Arena do Ranqueado: maior que a do Clássico (8 x 16), com lasers nas bordas. Com semLaser: true os lasers somem e quem passa da borda cai. A largura deve ser múltiplo de 4. */
+SO.RANQ_ARENA = { largura: 12, comprimento: 20, semLaser: false };
 SO.ranqMapas = () => SO.MAPAS.filter(m => m.tipo === 'bloco'); // o Ranqueado sorteia entre todos os Block Dash
 SO.RANQ_ESTRELAS = 5; // Estrelas do Stumble Pass para quem vence uma partida do Ranqueado
 SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liberadas para todos nos Eventos (até 4, uma por botão). Para trocar, use os ids de SO.EMOTES
