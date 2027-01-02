@@ -10,6 +10,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Personagem, danças e poses | `jogo/js/boneco.js` |
 | Habilidades: luva, bola, raio, mochila e banana em 3D, com o nome de quem usa | `jogo/js/habilidades.js` |
 | Criar Habilidade: efeitos, limites, palavras que o texto entende e preço | `SO.CRIAR_HAB` e `SO.PRECO_HAB`, no `dados.js` |
+| O que a habilidade criada ganha em cada nível | `SO.habNum`, no `dados.js` |
 | Habilidades do Ranqueado e o rodízio por temporada | `SO.RANQ_FIXA` e `SO.RANQ_RODIZIO`, no `dados.js` |
 | Evoluir habilidades e a Mochila Pesada: preços, recarga, força, segundos achatado | `SO.NIVEIS` e `SO.MOCHILA`, no `dados.js` |
 | Música de vitória de cada time | `jogo/js/hinos.js` |

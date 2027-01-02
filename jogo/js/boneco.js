@@ -98,6 +98,7 @@
     ar(b, t) { b.bE(.3, 2.1 + sin(t * 20) * .15); b.bD(.3, 2.1 - sin(t * 20) * .15); b.pernas(.6, -.4); },
     dash(b) { b.r.rotation.x = 1.25; b.r.position.y = .55; b.r.position.z = -.5; b.bE(2.9, .3); b.bD(2.9, .3); b.pernas(-.25, -.1); },
     caido(b, t) { b.r.rotation.x = -1.4; b.r.position.y = .42; b.r.position.z = .5; b.bE(0, 1.6 + sin(t * 14) * .2); b.bD(0, 1.6 - sin(t * 14) * .2); b.pernas(.5 + sin(t * 14) * .3, .5 - sin(t * 14) * .3); },
+    escorregar(b, t) { const a = sin(t * 13), c = cos(t * 9); b.r.rotation.set(-.3 + c * .22, 0, a * .24); b.r.position.y = .04; b.bE(1.2 * a, 1.5 + c * .4); b.bD(-1.2 * a, 1.5 - c * .4); b.pernas(.95 * a, -.95 * a, .2, .2); },
     tonto(b, t) { b.r.rotation.z = sin(t * 14) * .2; b.bE(.4, 1.1, .5); b.bD(.4, 1.1, .5); },
     preso(b, t) { b.r.scale.set(.93, 1.03, .93); b.r.rotation.z = sin(t * 9) * .08; b.bE(0, .05); b.bD(0, .05); },
     soco(b, t) { const q = t < .12 ? t / .12 : t < .7 ? 1 : Math.max(0, 1 - (t - .7) / .15); b.r.rotation.y = -.12 * q; b.bD(2 * q, .25, 0); b.bE(.7, .5, 1.6); b.r.position.z = .2 * q; },
