@@ -68,7 +68,7 @@ SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.
 SO.DOAR = { dias: 7, maximo: 99999, calma: 30000 };
 /* Códigos de presente, digitados em perfil > "Tenho um código". Aqui fica só o resumo SHA-256 de 'stumble-otto:' + CÓDIGO (letras maiúsculas),
    porque este arquivo é público. Cada aparelho usa cada código uma vez. Para criar outro, acrescente uma linha; nunca reaproveite. */
-SO.CODIGOS = [{ h: '37a785a2a72cfd3099fe604d5a0a65b80a1c88ad513c325ca011adc135fcdf01', q: 500 }];
+SO.CODIGOS = []; // vazio: nenhum código vale e o botão some. Modelo: { h: 'resumo', q: 500 }
 
 /* Temporada do Ranqueado: a cada 7 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
    posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
