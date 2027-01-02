@@ -12,7 +12,7 @@
     x: ic('<path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/>')
   };
   /* ---------- progresso ---------- */
-  const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [], bloq: [], id: '', amigosR: [], bloqR: [], invisivel: false, som: true, ts: 0 });
+  const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], niveis: {}, anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [], bloq: [], id: '', amigosR: [], bloqR: [], invisivel: false, som: true, ts: 0 });
   const arrumar = s => {
     s.convites = s.convites.filter(c => c.id); // convites antigos eram de jogadores do computador
     const e = SO.PASSE.estrelasPorNivel, v = s.porNivel || 100; if (v !== e) s.estrelas = Math.ceil(s.estrelas * e / v); s.porNivel = e; // o nível mudou de tamanho: as Estrelas acompanham, para ninguém perder nível
@@ -47,17 +47,22 @@
 
   /* ---------- miniaturas e prévia ao vivo ---------- */
   const ret = { c: {}, fila: [] }; let R2, C2, K2, B2, alvoPrevia = null;
-  function ini2() { R2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R2.setPixelRatio(1); R2.setSize(360, 360, false); C2 = new THREE.Scene(); SO.luzes(C2); K2 = new THREE.PerspectiveCamera(30, 1, .1, 30); B2 = new SO.Boneco(SO.SKINS[0]); C2.add(B2); }
-  function des2(skin, pose, t, longe) { if (SO.EMOTES.some(e => e.id === pose)) t %= .6; B2.vestir(skin); B2.rotation.y = .35; K2.position.set(0, 1.35, longe ? 6.6 : 4.9); K2.lookAt(0, longe ? 1.1 : .9, 0); typeof pose === 'string' ? B2.pose(pose, t) : B2.poseCriada(pose, t); R2.render(C2, K2); }
-  const TP = { soco: .15, chute: .2, rasteira: .1, abraco: .3, banana: .2, raio: .05, seissete: .25, fortwo: .3, takel: .15, floss: .2, dab: .5, salute: .6, hype: .2, default: .2, orange: .5, electro: .15 };
+  function ini2() { R2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R2.setPixelRatio(1); R2.setSize(360, 360, false); C2 = new THREE.Scene(); SO.luzes(C2); K2 = new THREE.PerspectiveCamera(30, 1, .1, 30); B2 = new SO.Boneco(SO.SKINS[0]); B2.demo = true; C2.add(B2); }
+  SO.cicloDe = id => ({ soco: 1.15, rasteira: 1.15, mochila: 1.8 })[id] || 1.1;
+  const minhaSkin = () => SO.P ? SO.P.hum[0].skinD : SO.skinDe(S.eq.skin);
+  function des2(skin, pose, t, longe) { if (SO.EMOTES.some(e => e.id === pose)) { t = Math.min(t % SO.cicloDe(pose), SO.cicloDe(pose) - .2); B2.nome = meuNome(); } B2.vestir(skin); B2.rotation.y = .35; K2.position.set(0, 1.35, longe ? 6.6 : 4.9); K2.lookAt(0, longe ? 1.1 : .9, 0); typeof pose === 'string' ? B2.pose(pose, t) : B2.poseCriada(pose, t); R2.render(C2, K2); }
+  const TP = { chute: .3, rasteira: .4, abraco: .3, banana: .2, raio: .2, mochila: .7, seissete: .25, fortwo: .3, takel: .15, floss: .2, dab: .5, salute: .6, hype: .2, default: .2, orange: .5, electro: .15 };
   const costas = { c: null };
+  const chaveMini = k => k[0] === 'e' ? `${k}|${minhaSkin().id}|${meuNome()}` : k; // as habilidades mostram a sua skin e o seu nome
+  function fotoLuva() { const g = new THREE.Group(), l = SO.objLuva(meuNome()); l.rotation.set(Math.PI / 2, Math.PI, 0); g.add(l); g.rotation.set(-.12, .12, -.12); g.position.y = .98; B2.visible = false; C2.add(g); K2.position.set(0, .95, 2.7); K2.lookAt(0, .87, 0); R2.render(C2, K2); C2.remove(g); B2.visible = true; }
+  function fotoBanana() { const g = new THREE.Group(), a = SO.objBanana(), b = SO.objCasca(); a.position.set(.02, .98, -.1); a.rotation.set(.1, -.25, -.35); a.scale.setScalar(1.1); b.position.set(-.02, .3, .2); b.rotation.y = .5; b.scale.setScalar(.95); g.add(a, b); B2.visible = false; C2.add(g); K2.position.set(0, 1.9, 3.1); K2.lookAt(0, .92, 0); R2.render(C2, K2); C2.remove(g); B2.visible = true; }
   function fazMini(k) {
-    if (ret.c[k]) return ret.c[k]; const [t, id] = k.split(':'); const sk = SO.skinDe(S.eq.skin);
+    const g = chaveMini(k); if (ret.c[g]) return ret.c[g]; const [t, id] = k.split(':');
     if (!R2) ini2();
-    if (t === 's') des2(SO.skinDe(id), 'parado', 0); else if (t === 'e') des2(SO.SKINS[0], id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
-    const c = costas.c || (costas.c = document.createElement('canvas')); c.width = c.height = 180; c.getContext('2d').drawImage(R2.domElement, 0, 0, 180, 180); return ret.c[k] = c.toDataURL();
+    if (t === 's') des2(SO.skinDe(id), 'parado', 0); else if (k === 'e:soco') fotoLuva(); else if (k === 'e:banana') fotoBanana(); else if (t === 'e') des2(minhaSkin(), id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
+    const c = costas.c || (costas.c = document.createElement('canvas')); c.width = c.height = 180; c.getContext('2d').drawImage(R2.domElement, 0, 0, 180, 180); return ret.c[g] = c.toDataURL();
   }
-  const mini = k => ret.c[k] ? `<img src="${ret.c[k]}" alt="">` : `<img data-m="${k}" alt="">`; SO.mini = mini;
+  const mini = k => ret.c[chaveMini(k)] ? `<img src="${ret.c[chaveMini(k)]}" alt="">` : `<img data-m="${k}" alt="">`; SO.mini = mini;
   SO.quadroUI = t => { // chamado a cada quadro
     const l = document.querySelectorAll('img[data-m]'); for (let i = 0; i < Math.min(3, l.length); i++) { const k = l[i].dataset.m; l[i].src = fazMini(k); l[i].removeAttribute('data-m'); }
     if (alvoPrevia && alvoPrevia.el.isConnected) { const q = alvoPrevia.f(); des2(q.skin, q.pose, t, q.longe); }
@@ -99,6 +104,9 @@
   function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); encher(); if (mesmo) $('#painel .rolar').scrollTop = y; }
   const fechar = SO.fecharPainel = () => { SO.pararHino(); atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
   const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
+  const btEvoluir = id => { const n = SO.nivelDe(id); return n >= SO.NIVEIS.maximo ? '<button class="bt cinza" disabled>Máximo</button>' : `<button class="bt verde" data-a="evoluir" data-v="${id}">Evoluir ${I.gema}${SO.NIVEIS.precos[n - 1]}</button>`; };
+  const txNivel = id => { const n = SO.nivelDe(id); return `<span class="nvl">Nível ${n}<i>${Array.from({ length: SO.NIVEIS.maximo }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i></span>`; };
+  const regraNivel = 'Cada nível recarrega 10% mais rápido e bate 10% mais forte. A Mochila Pesada alcança mais longe. O nível vale em todos os modos.';
   const ORD = ['especial', 'mitica', 'lendaria', 'epica', 'incomum', 'rara', 'comum'];
   let abaLoja = 'skins', abaPers = 'skins';
   const abas = (l, at, ac) => `<div class="abas">${l.map(([i, n]) => `<button class="bt ${i === at ? 'sel' : ''}" data-a="${ac}" data-v="${i}">${n}</button>`).join('')}</div>`;
@@ -149,11 +157,11 @@
           SO.COLECAO.map(([t, l]) => `<h3>${t}</h3><div class="grade ${ab ? '' : 'presa'}">${l.map(x => cartao('s:' + x.id, nm(x), x.r, S.skins.includes(x.id) ? '<button class="bt cinza" disabled>Comprado</button>' : ab ? `<button class="bt laranja" data-a="comprar" data-t="skins" data-v="${x.id}">${I.gema}${SO.PRECOS[x.r]}</button>` : `<button class="bt cinza" disabled>${I.gema}${SO.PRECOS[x.r]}</button>`)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
       }
       const L = LISTA[abaLoja]; const meu = { skins: S.skins, emotes: S.emotes, anims: S.anims }[abaLoja];
-      painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : SO.temHino(x.id) ? `<button class="bt branco" data-a="ouvir" data-v="${x.id}">Ouvir</button>` : ''}${meu.includes(x.id) ? `<button class="bt cinza" disabled>Comprado</button>` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.PRECOS[r]}</button>`}`, x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
+      painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : SO.temHino(x.id) ? `<button class="bt branco" data-a="ouvir" data-v="${x.id}">Ouvir</button>` : ''}${meu.includes(x.id) ? `${abaLoja === 'emotes' ? btEvoluir(x.id) : '<button class="bt cinza" disabled>Comprado</button>'}` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.precoDe(x)}</button>`}`, abaLoja === 'emotes' ? x.txt + (meu.includes(x.id) ? txNivel(x.id) : '') : x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
     },
     personalizar() {
       const L = { skins: minhasSkins(), emotes: meusEmotes(), anims: minhasAnims() }[abaPers], eq = S.eq[EQ[abaPers]];
-      painel('Personalizar', `<div class="dupla"><div><div class="previa"></div></div><div>${abaPers === 'emotes' ? '' : `<button class="bt laranja largo" style="margin-bottom:12px" data-a="${abaPers === 'skins' ? 'criarSkin' : 'criarAnim'}">${abaPers === 'skins' ? 'Criar Skin' : 'Criar Animação'} ${I.gema}${SO.PRECO_CRIAR}</button>`}${L.length ? `<div class="grade">${L.map(x => cartao(PRE[abaPers] + x.id, nm(x), x.r, x.id === eq ? `<button class="bt cinza" disabled>Equipado</button>` : `<button class="bt" data-a="equipar" data-v="${x.id}">Equipar</button>`, '', x.id === eq)).join('')}</div>` : '<p class="dica">Você ainda não comprou nenhum emote. Eles ficam na Loja.</p>'}</div></div>`, { gemas: 1, abas: abas([['skins', 'Skins'], ['emotes', 'Emotes'], ['anims', 'Animações']], abaPers, 'abaPers') });
+      painel('Personalizar', `<div class="dupla"><div><div class="previa"></div></div><div>${abaPers === 'emotes' ? '' : `<button class="bt laranja largo" style="margin-bottom:12px" data-a="${abaPers === 'skins' ? 'criarSkin' : 'criarAnim'}">${abaPers === 'skins' ? 'Criar Skin' : 'Criar Animação'} ${I.gema}${SO.PRECO_CRIAR}</button>`}${abaPers === 'emotes' && L.length ? `<p class="dica" style="margin-bottom:10px">${regraNivel}</p>` : ''}${L.length ? `<div class="grade">${L.map(x => cartao(PRE[abaPers] + x.id, nm(x), x.r, (x.id === eq ? `<button class="bt cinza" disabled>Equipado</button>` : `<button class="bt" data-a="equipar" data-v="${x.id}">Equipar</button>`) + (abaPers === 'emotes' ? btEvoluir(x.id) : ''), abaPers === 'emotes' ? txNivel(x.id) : '', x.id === eq)).join('')}</div>` : '<p class="dica">Você ainda não comprou nenhum emote. Eles ficam na Loja. Depois de comprar, dá para evoluir até o nível ${SO.NIVEIS.maximo}.</p>'}</div></div>`, { gemas: 1, abas: abas([['skins', 'Skins'], ['emotes', 'Emotes'], ['anims', 'Animações']], abaPers, 'abaPers') });
       previa(() => { const a = SO.animDe(S.eq.anim); return { skin: SO.skinDe(S.eq.skin), pose: abaPers === 'skins' ? 'parado' : abaPers === 'anims' ? a.passos || a.id : S.eq.emote || 'parado', longe: abaPers !== 'skins' }; });
     },
     passe() {
@@ -318,7 +326,8 @@
     som() { S.som = !S.som; gravar(); abrir('perfil'); },
     cheia() { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; const nao = () => aviso('Este aparelho não deixa abrir em tela cheia por aqui'); if (f) { const p = f.call(e); if (p && p.catch) p.catch(nao); } else nao(); } },
     abaLoja(d) { abaLoja = d.v; abrir('loja'); $('#painel .rolar').scrollTop = 0; }, abaPers(d) { abaPers = d.v; abrir('personalizar'); $('#painel .rolar').scrollTop = 0; },
-    comprar(d) { const x = (d.t === 'skins' ? SO.CAMISAS : LISTA[d.t]).find(x => x.id === d.v), p = SO.PRECOS[x.r]; if (SO.NOVAS.includes(x) && !abriu()) return; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); if (abriu() && S.colecao === 1) { S.colecao = 2; gravar(); return abrir('colecaoAbriu'); } abrir('loja'); },
+    comprar(d) { const x = (d.t === 'skins' ? SO.CAMISAS : LISTA[d.t]).find(x => x.id === d.v), p = SO.precoDe(x); if (SO.NOVAS.includes(x) && !abriu()) return; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); if (abriu() && S.colecao === 1) { S.colecao = 2; gravar(); return abrir('colecaoAbriu'); } abrir('loja'); },
+    evoluir(d) { const e = SO.evoluir(d.v); if (e === 'gemas') return semGemas(); if (e) return; SO.som('vitoria'); aviso(`${nm(SO.EMOTES.find(x => x.id === d.v))} subiu para o nível ${SO.nivelDe(d.v)}!`, 'bom'); abrir(atual); },
     equipar(d) { S.eq[EQ[abaPers]] = d.v; gravar(); SO.vestirLobby(); abrir('personalizar'); },
     ouvir(d) { if (!S.som) return aviso('O som está desligado. Ligue tocando no seu nome.'); SO.hino(d.v); },
     testar(d) { SO.testando = { id: d.v, emote: d.t === 'emotes' }; fechar(); }, pararTeste() { SO.testando = null; lobby(); abrir('loja'); },

@@ -27,10 +27,10 @@
   const matRosto = MAT({ vertexColors: true, roughness: .3 }), matPele = MAT({ color: PELE });
   const cacheMat = {}; const cor = c => cacheMat[c] || (cacheMat[c] = MAT({ color: c }));
 
-  function pintar(s) {
+  function pintar(s, nome) {
     const c = document.createElement('canvas'), W = c.width = 512, A = c.height = 256, g = c.getContext('2d'), C = s.c;
     const ret = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); };
-    if (s.d === 'degrade') { const q = g.createLinearGradient(0, 20, 0, A - 20); q.addColorStop(0, C[0]); q.addColorStop(.42, C[0]); q.addColorStop(.6, C[1]); q.addColorStop(1, C[1]); ret(0, 0, W, A, q); return c; }
+    if (s.d === 'degrade') { const q = g.createLinearGradient(0, 20, 0, A - 20); q.addColorStop(0, C[0]); q.addColorStop(.42, C[0]); q.addColorStop(.6, C[1]); q.addColorStop(1, C[1]); ret(0, 0, W, A, q); if (nome) nomear(g, s, nome, W, 150); return c; }
     const y0 = 122, y1 = 206, h = y1 - y0; // camisa
     ret(0, 0, W, A, PELE); ret(0, y0, W, h, C[0]);
     if (s.d === 'v') { const n = C.length === 2 ? 16 : C.length === 3 ? 18 : 20, l = W / n; for (let i = 0; i < n; i++) ret(i * l - l / 2, y0, l + 1, h, C[i % C.length]); ret(W - l / 2, y0, l, h, C[0]); }
@@ -43,12 +43,18 @@
     if (s.d === 'golav') { g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip(); g.lineWidth = 12; C.slice(1).forEach((k, i) => { g.strokeStyle = k; for (const m of [W / 2, 0, W]) { const y = y0 + 32 + i * 11; g.beginPath(); g.moveTo(m - 128, y - 44); g.lineTo(m, y); g.lineTo(m + 128, y - 44); g.stroke(); } }); g.restore(); }
     if (s.d === 'peito') { ret(0, y0 + 24, W, 11, C[1]); ret(0, y0 + 35, W, 7, C[0]); ret(0, y0 + 42, W, 11, C[2] || C[1]); }
     ret(0, y0 - 5, W, 9, s.g); ret(0, y1, W, A - y1, s.s); ret(0, y1, W, 2, 'rgba(0,0,0,.18)');
-    if (s.d !== 'degrade' && !s.semNumero) { // número nas costas (emenda da textura)
+    if (nome) { nomear(g, s, nome, W, y0 + h * .5); } else if (s.d !== 'degrade' && !s.semNumero) { // número nas costas (emenda da textura)
       const claro = new T.Color(C[0]), lum = claro.r * .4 + claro.g * .5 + claro.b * .1; g.font = '900 46px Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 7; g.strokeStyle = lum > .5 ? '#fff' : '#15161a'; g.fillStyle = lum > .5 ? '#15161a' : '#fff';
       for (const x of [0, W]) { g.strokeText('10', x, y0 + h * .58); g.fillText('10', x, y0 + h * .58); }
     }
     return c;
   }
+  function nomear(g, s, nome, W, y) { // nome grande no peito e nas costas, no lugar do número
+    const k = new T.Color(s.c[0]), claro = k.r * .4 + k.g * .5 + k.b * .1 > .4; let f = 60; const fonte = () => g.font = `400 ${f}px "Lilita One", Arial`; fonte(); while (f > 24 && g.measureText(nome).width > 200) { f -= 2; fonte(); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 11; g.strokeStyle = claro ? '#fff' : '#15161a'; g.fillStyle = claro ? '#15161a' : '#fff'; const l = Math.min(210, g.measureText(nome).width) + 26; for (const x of [0, W / 2, W]) { g.fillStyle = g.strokeStyle; g.beginPath(); g.roundRect(x - l / 2, y - 31, l, 62, 16); g.fill(); g.fillStyle = claro ? '#15161a' : '#fff'; g.strokeText(nome, x, y, 210); g.fillText(nome, x, y, 210); }
+  }
+  const comNome = new Map(); // camisas com nome: guarda só as últimas
+  function texturaNome(s, nome) { const k = chave(s) + nome; let m = comNome.get(k); if (!m) { const t = new T.CanvasTexture(pintar(s, nome)); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; m = MAT({ map: t }); } comNome.delete(k); comNome.set(k, m); if (comNome.size > 16) { const [a, b] = comNome.entries().next().value; comNome.delete(a); b.map.dispose(); b.dispose(); } return m; }
   const chave = s => JSON.stringify([s.d, s.c, s.s, s.g, s.m]);
   function textura(s) { const k = chave(s); if (!cacheTex[k]) { const t = new T.CanvasTexture(pintar(s)); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; cacheTex[k] = MAT({ map: t }); } return cacheTex[k]; }
 
@@ -68,13 +74,15 @@
       for (const b of [this.E, this.D]) { b.b.material = cor(o ? s.c[0] : s.g); b.q.material = o ? cor(s.c[1]) : matPele; b.k.material = o ? cor(s.c[1]) : matPele; b.d.material = b.k.material; }
       for (const b of [this.PE, this.PD]) { b.p.material = cor(o ? s.c[1] : s.m); b.f.material = cor(o ? s.c[0] : '#23252d'); }
     }
+    vestirNome(n) { n = n || null; if (this.comNome === n && this.skinN === this.skin) return; this.comNome = n; this.skinN = this.skin; this.corpo.material = n ? texturaNome(this.skin, n) : textura(this.skin); }
+    achatar(k) { const r = this.r; r.scale.set(1 + .45 * k, 1 - .64 * k, 1 + .45 * k); }
     zerar() { const r = this.r; r.position.set(0, 0, 0); r.rotation.set(0, 0, 0); r.scale.set(1, 1, 1); for (const b of [this.E, this.D]) { b.o.rotation.set(0, 0, 0); b.a.rotation.set(0, 0, 0); b.d.visible = false; } this.PE.o.rotation.set(0, 0, 0); this.PD.o.rotation.set(0, 0, 0); this.E.o.rotation.z = .35; this.D.o.rotation.z = -.35; }
     /* braços: f = para a frente, l = para o lado, c = cotovelo (frente), cl = cotovelo (para dentro) */
     bE(f, l, c = 0, cl = 0) { this.E.o.rotation.set(-f, 0, l); this.E.a.rotation.set(-c, 0, -cl); }
     bD(f, l, c = 0, cl = 0) { this.D.o.rotation.set(-f, 0, -l); this.D.a.rotation.set(-c, 0, cl); }
     pernas(a, b, la = 0, lb = 0) { this.PE.o.rotation.set(-a, 0, la); this.PD.o.rotation.set(-b, 0, -lb); }
-    pose(n, t, v = 1) { this.zerar(); (POSES[n] || (this.extra && this.extra[n]) || POSES.parado)(this, t, v); }
-    poseCriada(a, t) { this.zerar(); criada(this, a, t); }
+    pose(n, t, v = 1) { this.zerar(); (POSES[n] || (this.extra && this.extra[n]) || POSES.parado)(this, t, v); if (SO.aderecos) SO.aderecos(this, n, t); }
+    poseCriada(a, t) { this.zerar(); if (SO.aderecos) SO.aderecos(this, '', t); criada(this, a, t); }
   }
   const pulso = (t, v) => abs(sin(t * v)), suave = x => x * x * (3 - 2 * x), onda = (t, v) => { const q = sin(t * v); return Math.sign(q) * Math.pow(abs(q), .45); };
   const POSES = {
@@ -85,9 +93,10 @@
     caido(b, t) { b.r.rotation.x = -1.4; b.r.position.y = .42; b.r.position.z = .5; b.bE(0, 1.6 + sin(t * 14) * .2); b.bD(0, 1.6 - sin(t * 14) * .2); b.pernas(.5 + sin(t * 14) * .3, .5 - sin(t * 14) * .3); },
     tonto(b, t) { b.r.rotation.z = sin(t * 14) * .2; b.bE(.4, 1.1, .5); b.bD(.4, 1.1, .5); },
     preso(b, t) { b.r.scale.set(.93, 1.03, .93); b.r.rotation.z = sin(t * 9) * .08; b.bE(0, .05); b.bD(0, .05); },
-    soco(b, t) { const q = t < .15 ? t / .15 : 1 - (t - .15) / .45; b.r.rotation.y = .5 * q; b.bD(1.57 * q, .1, 0); b.bE(.7, .5, 1.6); b.r.position.z = .2 * q; },
+    soco(b, t) { const q = t < .12 ? t / .12 : t < .7 ? 1 : Math.max(0, 1 - (t - .7) / .15); b.r.rotation.y = -.12 * q; b.bD(2 * q, .25, 0); b.bE(.7, .5, 1.6); b.r.position.z = .2 * q; },
     chute(b, t) { const q = t < .2 ? -.8 * t / .2 : 1.6 * (1 - (t - .2) / .4); b.pernas(-.15, q); b.r.rotation.x = -.18 * q; b.bE(.4, 1.3); b.bD(-.3, 1.3); },
-    rasteira(b, t) { b.r.position.y = -.12; b.r.rotation.x = -.5; b.r.rotation.y = t * 10.5; b.pernas(.5, 1.5); b.bE(-.6, .8); b.bD(.6, 1); },
+    rasteira(b, t) { const q = Math.min(1, t / .12) * Math.min(1, Math.max(0, .85 - t) / .12); b.r.rotation.set(-.25 * q, (.55 - t * 1.3) * q, .8 * q); b.r.position.set(.5 * q, .12 * q, .35 * q); b.pernas(-.5 * q, 1.45 * q, 0, .5 * q); b.bE(-.3, 1.2); b.bD(.3, 1.5); },
+    mochila(b, t) { const q = Math.min(1, t / .15); b.bD(2.7 * q - 1.3 * suave(Math.min(1, Math.max(0, t - .25) * 5)), .15); b.bE(.2, .9); if (b.demo) { b.bE(0, 1.3); b.bD(0, 1.3); } },
     abraco(b) { b.bE(1.5, .35, .2, .9); b.bD(1.5, .35, .2, .9); b.r.rotation.x = .12; },
     banana(b, t) { const q = sin(Math.min(1, t / .5) * PI); b.bD(-.9 * q, .3, .3); b.r.rotation.y = -.4 * q; },
     raio(b, t) { b.bD(2.8 - 1.2 * Math.min(1, t * 5), .1); b.bE(.2, .9); },

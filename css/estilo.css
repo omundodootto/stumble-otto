@@ -120,3 +120,5 @@ button.linha{width:100%;border:0;text-align:left;font:inherit;color:inherit;curs
 .lados{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.lados>div{background:#dbe6fb;border-radius:16px;padding:8px;text-align:center}.lados>div>img{width:84px;height:84px;object-fit:contain;display:block;margin:auto}.lados b.n{display:block;font-size:19px;margin-bottom:6px}.lados .gente{flex-direction:column;text-align:left;margin-bottom:6px}
 .assiste .joy,.assiste .pular,.assiste .emo,.assiste .maisemo,.assiste .lista{display:none}
 #vitoria h1.time{font-size:clamp(36px,9vw,84px);text-align:center;-webkit-text-stroke-width:6px}
+.nvl{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:4px;font-weight:800}.nvl i{display:flex;gap:3px}.nvl u{width:16px;height:8px;border-radius:4px;background:#cddcf7;text-decoration:none}.nvl u.on{background:#2aa84a}
+.item .pp{flex-wrap:wrap}.item .pp .bt{white-space:nowrap;flex:1 1 auto}
