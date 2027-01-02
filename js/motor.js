@@ -4,7 +4,7 @@
   const lim = (v, a, b) => v < a ? a : v > b ? b : v;
   const sorte = (a, b) => a + Math.random() * (b - a);
   const gauss = (m, d) => m + d * (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73;
-  const duracao = SO.duracao = id => ({ soco: 0.85, rasteira: 0.85, abraco: 0.9 })[id] || 0.6; // segundos que a pose da habilidade fica na tela
+  const duracao = SO.duracao = id => ({ soco: 0.85, rasteira: 0.85, abraco: 1, criada: 0.7 })[id] || 0.6; // segundos que a pose da habilidade fica na tela
   const mistura = (a, b, k) => a + (b - a) * k;
   SO.lim = lim; SO.sorte = sorte;
 
@@ -12,7 +12,7 @@
     constructor(o) {
       Object.assign(this, { nome: '?', skin: 'mrotto', anim: 'acenar', bot: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: Math.PI, chao: false, ref: null,
         coiote: 0, buf: 0, dashT: 0, dashou: false, dax: 0, daz: 0, stun: 0, preso: 0, lanca: 0, imune: 0, cd: 0, vivo: true, chegou: 0, pos: 0,
-        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, achatado: 0, cdm: 0, tm: 0, nv: null, remoto: false, time: null, ox: 0, oy: 0, oz: 0 }, o);
+        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, achatado: 0, lento: 0, turbo: 0, gelo: 0, escudo: 0, cdm: 0, tm: 0, nv: null, remoto: false, time: null, ox: 0, oy: 0, oz: 0 }, o);
     }
   }
 
@@ -108,7 +108,7 @@
     quebrar(s, longe) { s.off = true; this.ev.push({ t: 'quebra', s, longe, x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: (s.z0 + s.z1) / 2 }); }
 
     mover(p, dt) {
-      for (const c of ['stun', 'preso', 'imune', 'cd', 'coiote', 'buf', 'caido', 'acaoT', 'achatado', 'cdm']) if (p[c] > 0) p[c] -= dt;
+      for (const c of ['stun', 'preso', 'imune', 'cd', 'coiote', 'buf', 'caido', 'acaoT', 'achatado', 'lento', 'turbo', 'gelo', 'escudo', 'cdm']) if (p[c] > 0) p[c] -= dt;
       if (p.acaoT <= 0) p.acao = null;
       const livre = !(p.stun > 0) && !(p.preso > 0) && !(p.lanca > 0);
       let ix = p.ent.x, iz = p.ent.z; const m = Math.hypot(ix, iz);
@@ -128,7 +128,7 @@
       if (p.lanca > 0) { p.lanca -= dt; if (p.lanca <= 0) { p.vx *= 0.3; p.vz *= 0.3; } }
       else if (p.dashT > 0) { p.dashT -= dt; p.vx = p.dax * F.dashVel; p.vz = p.daz * F.dashVel; p.vy = 0; }
       else {
-        const sp = F.velocidade * (z && z.t === 'tinta' ? 0.42 : 1) * (p.achatado > 0 ? SO.MOCHILA.lento : 1);
+        const sp = F.velocidade * (z && z.t === 'tinta' ? 0.42 : 1) * (p.achatado > 0 ? SO.MOCHILA.lento : 1) * (p.lento > 0 ? 0.5 : 1) * (p.turbo > 0 ? 1.3 : 1);
         const a = p.stun > 0 ? 5 : p.chao ? (z && z.t === 'gelo' ? 7 : 45) : 24;
         const tx = ix * sp, tz = iz * sp, ex = tx - p.vx, ez = tz - p.vz, e = Math.hypot(ex, ez), q = a * dt;
         if (e <= q) { p.vx = tx; p.vz = tz; } else { p.vx += ex / e * q; p.vz += ez / e * q; }
@@ -164,12 +164,13 @@
     }
     atordoar(p, t) { if (p.remoto || p.imune > 0) return false; p.stun = Math.max(p.stun, t); p.dashT = 0; return true; }
     /* mochila na cabeça: anda devagar e pula, mas sem dash e sem habilidades. Só o celular do próprio jogador decide; os outros recebem pela rede */
-    achatar(q) { if (q.remoto || !q.vivo || q.chegou || q.volta > 0 || q.imune > 0 || this.t - (q.tMoc == null ? -99 : q.tMoc) < SO.MOCHILA.folga) return; q.tMoc = this.t; q.achatado = SO.MOCHILA.achatado; q.dashT = 0; this.ev.push({ t: 'achatou', p: q }); }
+    get moc() { return this.cfg.parelho ? SO.MOCHILA.ranqueado : SO.MOCHILA; }
+    achatar(q) { if (q.remoto || !q.vivo || q.chegou || q.volta > 0 || q.imune > 0 || this.t - (q.tMoc == null ? -99 : q.tMoc) < SO.MOCHILA.folga) return; q.tMoc = this.t; q.achatado = this.moc.achatado; q.dashT = 0; this.ev.push({ t: 'achatou', p: q }); }
     prender(p, t) { if (p.remoto || p.imune > 0 || this.t < (p.livreAte || 0)) return false; p.livreAte = this.t + t + SO.NIVEIS.respiro; return true; }
     bater(p, vx, vz, vy = 4, t = 0.5) { if (p.stun > 0.25 || !this.atordoar(p, t)) return; p.vx = vx; p.vz = vz; p.vy = vy; p.chao = false; this.ev.push({ t: 'batida', p }); }
     cair(p, como) { // elimina (nas corridas, volta ao último ponto)
       if (p.remoto) return;
-      p.stun = p.preso = p.lanca = p.dashT = p.achatado = 0;
+      p.stun = p.preso = p.lanca = p.dashT = p.achatado = p.lento = p.turbo = p.gelo = p.escudo = 0;
       this.ev.push({ t: 'elim', p, como, x: p.x, y: p.y, z: p.z });
       if (this.corrida) { p.volta = 0.9; return; }
       p.pos = this.vivos; p.vivo = false; p.tm = this.t; this.ordem.push(p);
@@ -201,7 +202,7 @@
         if (!q) return 0;
         if (e === 'soco' || e === 'chute') return laser ? (Math.random() < Math.pow(ia.h, 3) * 0.35 ? 3 : 0) : contra ? 1 + 2 * ia.h : 1; // empurrar para o laser é só para os muito bons
         if (e === 'rasteira') return hora && this.ondas ? 1 + 2 * ia.h : 1;
-        if (e === 'abraco') return this.ondas && hora ? 1 - ia.h * 0.8 : 1; // abraçar também prende quem abraça
+        if (e === 'abraco') return hora && this.ondas ? 1 + ia.h : 1;
         return 1;
       };
       const op = l.map(e => [e, peso(e)]), soma = op.reduce((a, b) => a + b[1], 0); if (!soma) { ia.em = t + 0.8; return; }
@@ -210,15 +211,19 @@
     }
     emote(p, id) {
       if (!p.vivo || p.chegou || p.volta > 0 || p.cd > 0 || p.stun > 0 || p.achatado > 0 || (id === 'mochila' && p.cdm > 0)) return false;
+      const h = p.habs && p.habs[id]; if (h) { // habilidade criada: a receita vai junto no recado para os amigos
+        const q = this.mirado(p, id); p.cd = SO.CRIAR_HAB.jeitos[h.j].cd; p.hab = h; p.acao = 'criada'; p.acaoT = duracao('criada'); this.ev.push({ t: 'emote', p, id: 'criada', q, h }); this.criada(p, h, q); return true;
+      }
       const n = this.nivel(p, id), q = this.mirado(p, id); if (id === 'mochila' && !q) return false; // sem ninguém na mira, não gasta
-      const rec = 1 / (1 + SO.NIVEIS.recarga * (n - 1)); p.cd = SO.NIVEIS.espera * (id === 'mochila' ? 1 : rec); if (id === 'mochila') p.cdm = SO.MOCHILA.espera * rec; p.acao = id; p.acaoT = duracao(id);
+      const rec = 1 / (1 + SO.NIVEIS.recarga * (n - 1)); p.cd = SO.NIVEIS.espera * (id === 'mochila' ? 1 : rec); if (id === 'mochila') p.cdm = this.moc.espera * rec; p.acao = id; p.acaoT = duracao(id);
       this.ev.push({ t: 'emote', p, id, q, n });
       this.efeito(p, id, q, n); return true;
     }
     nivel(p, id) { return p.nv && p.nv[id] || 1; }
-    mirado(p, id) { const em = { soco: [2, 0], rasteira: [2.4, 0], chute: [2, 0], abraco: [1.8, 0], raio: [5, 1], mochila: [SO.MOCHILA.alcance + SO.MOCHILA.porNivel * (this.nivel(p, 'mochila') - 1), 1] }[id]; return em && this.alvo(p, em[0], em[1]); }
-    emoteLonge(p, id, q, n) { // emote de quem joga em outro celular: só mexe em quem é daqui
-      if (!p.vivo) return; p.acao = id; p.acaoT = duracao(id); n = Number.isInteger(n) ? lim(n, 1, SO.NIVEIS.maximo) : 1; this.ev.push({ t: 'emote', p, id, q, n, longe: true }); this.efeito(p, id, q, n);
+    mirado(p, id) { const h = p.habs && p.habs[id]; if (h) { const a = SO.CRIAR_HAB.efeitos[h.e].alc; return a ? this.alvo(p, a + SO.CRIAR_HAB.jeitos[h.j].alc, 1) : null; }
+      const em = { soco: [2, 0], rasteira: [2.4, 0], chute: [2, 0], abraco: [2.6, 0], raio: [5, 1], mochila: [SO.MOCHILA.alcance + SO.MOCHILA.porNivel * (this.nivel(p, 'mochila') - 1), 1] }[id]; return em && this.alvo(p, em[0], em[1]); }
+    emoteLonge(p, id, q, n, h) { // emote de quem joga em outro celular: só mexe em quem é daqui
+      if (!p.vivo) return; p.acao = id; p.acaoT = duracao(id); if (id === 'criada') { p.hab = h; this.ev.push({ t: 'emote', p, id, q, h, longe: true }); return this.criada(p, h, q); } n = Number.isInteger(n) ? lim(n, 1, SO.NIVEIS.maximo) : 1; this.ev.push({ t: 'emote', p, id, q, n, longe: true }); this.efeito(p, id, q, n);
     }
     /* posição que chegou pela rede: adianta só um pouco (quem muda de direção não passa do ponto) e guarda a diferença em ox, oy, oz, que o desenho desfaz aos poucos */
     receber(p, e, idade) {
@@ -234,6 +239,15 @@
       p.ent.x = e.ex; p.ent.z = e.ez; p.ent.pulo = false; p.volta = e.volta ? 1 : 0; p.imune = e.imune ? 0.3 : 0; p.lanca = e.lanca ? 0.3 : 0; p.stun = e.stun; p.preso = e.preso; p.caido = e.caido; p.achatado = e.achatado || 0;
       if (e.dash > 0) { const l = Math.hypot(e.vx, e.vz) || 1; p.dashT = e.dash; p.dax = e.vx / l; p.daz = e.vz / l; } else p.dashT = 0;
     }
+    criada(p, h, q) { // habilidade criada por um jogador (SO.CRIAR_HAB)
+      const k = SO.CRIAR_HAB.efeitos[h.e], v = k.v * SO.CRIAR_HAB.jeitos[h.j].f; if (h.e === 5) { p.imune = p.escudo = v; return; } if (h.e === 6) { p.turbo = v; return; } if (!q) return;
+      const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1; p.dir = Math.atan2(dx, dz);
+      if (h.e === 0) this.bater(q, dx / d * v, dz / d * v, 3, 0.55);
+      if (h.e === 1 && this.prender(q, v) && this.atordoar(q, v)) q.caido = v;
+      if (h.e === 2) { q.gelo = v; if (this.prender(q, v)) { q.preso = v; q.dashT = 0; } }
+      if (h.e === 3 && (q.remoto || this.prender(q, v))) q.lento = v;
+      if (h.e === 4) { const f = Math.min(v, Math.max(0, d - 0.9) * 2); this.bater(q, -dx / d * f, -dz / d * f, 3, 0.45); }
+    }
     efeito(p, id, q, nv) {
       const f = 1 + SO.NIVEIS.forca * ((nv || 1) - 1); // nível de quem usou
       if (id === 'soco') p.imune = 1;
@@ -246,7 +260,10 @@
       if (id === 'rasteira' && this.prender(q, 1.1 * f) && this.atordoar(q, 1.1 * f)) q.caido = 1.1 * f;
       if (id === 'raio' && this.prender(q, 1.2 * f) && this.atordoar(q, 1.2 * f)) q.caido = 0;
       if (id === 'mochila') this.mochilas.push({ q, de: p, t: SO.MOCHILA.queda });
-      if (id === 'abraco' && !(q.imune > 0)) { if (this.prender(q, 1.3 * f)) q.preso = 1.3 * f; if (!p.remoto) p.preso = 0.9; p.acaoT = 0.9; }
+      if (id === 'abraco' && !(q.imune > 0)) { // puxa para perto, prende, e quem abraça sai logo e protegido
+        if (this.prender(q, 1.3 * f)) { q.preso = 1.3 * f; q.dashT = 0; q.dir = Math.atan2(-dx, -dz); const k = Math.max(0, d - 0.8); this.deslocar(q, -dx / d * k, -dz / d * k); }
+        if (!p.remoto) { p.preso = 0.4; p.imune = 1.4; }
+      }
     }
   }
 

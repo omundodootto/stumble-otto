@@ -37,7 +37,10 @@ SO.ARENA = {
 
 /* Força dos bots, de 0 (bem ruim) a 1 (muito bom). Cada bot sorteia a sua perto desse valor.
    Ela muda o tempo de reação e quantas vezes ele erra o caminho, se distrai ou pula tarde. */
-SO.RANQ_EMOTES = ['soco', 'rasteira']; // habilidades liberadas para todos no Ranqueado; cada uma tem o seu botão na tela
+/* Habilidades do Ranqueado, iguais para todos: RANQ_FIXA fica sempre e a segunda troca sozinha a cada temporada, na ordem do rodízio (a 1ª é a da temporada 1; depois da última volta ao começo). */
+SO.RANQ_FIXA = 'soco'; SO.RANQ_RODIZIO = ['rasteira', 'mochila', 'abraco', 'chute', 'raio', 'banana'];
+SO.ranqEmotes = n => [SO.RANQ_FIXA, SO.RANQ_RODIZIO[(Math.max(1, n) - 1) % SO.RANQ_RODIZIO.length]];
+Object.defineProperty(SO, 'RANQ_EMOTES', { get: () => SO.ranqEmotes(SO.temporada ? SO.temporada.numero() : 1) }); // as da temporada de agora
 SO.RANQ_VAGAS = 4; // jogadores em uma partida do Ranqueado (com amigos, cabe a sala inteira e os bots só completam até 4)
 /* Arena do Ranqueado: maior que a do Clássico (8 x 16), com lasers nas bordas. Com semLaser: true os lasers somem e quem passa da borda cai. A largura deve ser múltiplo de 4. */
 SO.RANQ_ARENA = { largura: 12, comprimento: 20, semLaser: false };
@@ -271,14 +274,42 @@ SO.CAMISAS = SO.SKINS.concat(SO.NOVAS); // todas; SO.SKINS sozinha é a que os b
 SO.NIVEIS = { maximo: 5, precos: [20, 40, 60, 80], recarga: 0.25, forca: 0.25, espera: 3, respiro: 1 };
 /* Mochila: achatado = segundos que a pessoa fica achatada; queda = tempo da mochila no ar; espera = recarga no nível 1; alcance em blocos (mais "porNivel" a cada nível);
    lento = velocidade de quem está achatado (1 = normal); folga = segundos depois de levar uma até poder levar outra. */
-SO.MOCHILA = { achatado: 5, queda: 0.5, espera: 10, alcance: 6, porNivel: 1.5, lento: 0.5, folga: 8 };
+SO.MOCHILA = { achatado: 5, queda: 0.5, espera: 10, alcance: 6, porNivel: 1.5, lento: 0.5, folga: 8,
+  ranqueado: { achatado: 3, espera: 14 } }; // no Ranqueado vale PO, então ela é mais leve
+/* Criar Habilidade: o que cada uma pode fazer. Tudo tem limite de força, tempo e recarga, e nenhuma elimina direto.
+   alc = alcance em blocos (0 = vale para quem usa); v = força do empurrão ou segundos; pal = palavras que a pessoa pode escrever.
+   A ordem das listas vai gravada nas habilidades já criadas e no online: só acrescente no fim. */
+SO.PRECO_HAB = 100;
+SO.CRIAR_HAB = { maximo: 18,
+  efeitos: [
+    { nome: 'Empurrar', alc: 2, v: 8, txt: 'Empurra quem está na frente.', pal: 'empurr|jog|arremess|lanc|bat|soc|explo|longe de mim' },
+    { nome: 'Derrubar', alc: 2.4, v: 1, txt: 'Derruba quem está na frente por um instante.', pal: 'derrub|cair|caia|tropec|escorreg|rasteir|chao' },
+    { nome: 'Congelar', alc: 3, v: 1.1, txt: 'Prende a pessoa no gelo por um instante.', pal: 'congel|gelo|gelad|frio|neve|paralis|trav|prend|par[ae]' },
+    { nome: 'Deixar lento', alc: 4, v: 2.5, txt: 'A pessoa anda na metade da velocidade.', pal: 'lent|devagar|cansa|tartaruga|pesad|grud|sono|dorm' },
+    { nome: 'Puxar', alc: 5, v: 7, txt: 'Puxa a pessoa para perto de você.', pal: 'pux|ima\\b|atra|trazer|traz|corda|gancho' },
+    { nome: 'Escudo', alc: 0, v: 1.5, txt: 'Ninguém acerta você por um instante.', pal: 'escudo|proteg|protec|defes|defend|imortal|invenc' },
+    { nome: 'Turbo', alc: 0, v: 2, txt: 'Você corre mais rápido por um instante.', pal: 'turbo|corr|veloc|acelera|flash' }
+  ],
+  jeitos: [
+    { nome: 'Mais forte', f: 1.25, alc: 0, cd: 6, pal: 'fort|poder|potent|gigant|grand' },
+    { nome: 'Recarrega rápido', f: 0.8, alc: 0, cd: 3.5, pal: 'recarreg|toda hora|varias vezes|muitas vezes|sempre|seguid' },
+    { nome: 'Mais longe', f: 1, alc: 1.5, cd: 5, pal: 'longe|distan|alcanc' }
+  ],
+  poses: [
+    { nome: 'Soco', pal: 'soc|murro' }, { nome: 'Chute', pal: 'chut|pe\\b|pontape' }, { nome: 'Braços para cima', pal: 'bracos|levanta|magia|magic' }, { nome: 'Girar', pal: 'gir|roda|piao' }, { nome: 'Pulinho', pal: 'pul' }, { nome: 'Jogar com a mão', pal: 'mao\\b|jog|lanc' }
+  ],
+  objetos: [
+    { nome: 'Bola de energia', pal: 'bola|energia|fogo|magia' }, { nome: 'Estrela', pal: 'estrel' }, { nome: 'Coração', pal: 'corac|amor' }, { nome: 'Cristal', pal: 'crista|gelo|diamante|gema|congel' }, { nome: 'Caixa', pal: 'caixa|bloco|cubo|present' }, { nome: 'Foguete', pal: 'foguet|missil|nave' }
+  ],
+  cores: [['#ff3b30', 'vermelh|fogo|sangue'], ['#ff8a1f', 'laranja'], ['#ffd21f', 'amarel|dourad|ouro|sol\\b'], ['#2fc452', 'verd'], ['#35c8ff', 'azul claro|gelo|congel|neve'], ['#1c6bff', 'azul'], ['#9a4cf0', 'rox|lilas'], ['#ff5fb0', 'rosa|amor'], ['#ffffff', 'branc'], ['#30343f', 'pret']]
+};
 // preco: quando o item custa diferente da raridade dele
 SO.EMOTES = [
   { id: 'soco', nome: 'Soquinho Imortal', r: 'especial', txt: 'Uma luva de boxe com o seu nome empurra quem está perto, e ninguém te derruba por 1 segundo.' },
   { id: 'rasteira', nome: 'Rasteira', r: 'especial', txt: 'Derruba o jogador mais próximo, com o seu nome na camiseta.' },
   { id: 'mochila', nome: 'Mochila Pesada', r: 'especial', preco: 100, txt: 'Cai na cabeça de quem você mirar e deixa a pessoa achatada por 5 segundos.' },
   { id: 'chute', nome: 'Chute', r: 'mitica', txt: 'Chuta uma bola com o seu nome, que manda o adversário longe.' },
-  { id: 'abraco', nome: 'Abraço', r: 'lendaria', txt: 'Segura o adversário por um instante.' },
+  { id: 'abraco', nome: 'Abraço', r: 'lendaria', txt: 'Puxa o adversário para um abraço apertado. Ele fica preso e você sai protegido por 1 segundo.' },
   { id: 'banana', nome: 'Banana', r: 'epica', txt: 'Deixa uma casca de banana no chão. Quem pisa escorrega.' },
   { id: 'raio', nome: 'Raio', r: 'rara', txt: 'Cai com o seu nome e paralisa alguém até 5 blocos à frente.' }
 ];
