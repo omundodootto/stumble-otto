@@ -32,7 +32,7 @@
   const enxuto = t => t.split('\r\n').filter(l => !/^a=candidate:.* tcp /i.test(l) && !(/^a=extmap/.test(l) && !/ssrc-audio-level/.test(l))).join('\r\n'); // o recado precisa caber no limite da rede
   class Par {
     constructor(id, chama, r) {
-      Object.assign(this, { id, chama, r, nasc: Date.now(), ok: false, inst: (V.gente.get(id) || {}).inst }); V.pares.set(id, this);
+      Object.assign(this, { id, chama, r, nasc: Date.now(), ok: false, fala: 0, inst: (V.gente.get(id) || {}).inst }); V.pares.set(id, this);
       const pc = this.pc = new RTCPeerConnection({ iceServers: [{ urls: SO.REDE.achar }] }), el = this.el = document.createElement('audio');
       el.autoplay = true; el.setAttribute('playsinline', ''); el.muted = !somOn(); document.body.append(el);
       pc.ontrack = e => { this.ouve = e.receiver; el.srcObject = new MediaStream([e.track]); tocar(); };
@@ -123,7 +123,7 @@
   };
   const mudou = () => { const h = document.querySelector('.vozhud'); if (h) h.innerHTML = botoes(true); N.mudou(); };
   setInterval(() => { // brilho em volta do nome de quem está falando
-    if (!V.pares.size || document.hidden) return; for (const e of $$('[data-fala]')) { const p = V.pares.get(e.dataset.fala), f = p && p.ok && p.ouve && p.ouve.getSynchronizationSources ? p.ouve.getSynchronizationSources()[0] : null; e.classList.toggle('falando', !!f && f.audioLevel > .01); }
-  }, 250);
+    if (!V.pares.size || document.hidden) return; for (const e of $$('[data-fala]')) { const p = V.pares.get(e.dataset.fala), f = p && p.ok && p.ouve && p.ouve.getSynchronizationSources ? p.ouve.getSynchronizationSources()[0] : null; if (f && f.audioLevel > .01) p.fala = Date.now(); e.classList.toggle('falando', !!p && Date.now() - p.fala < 600); } // fica aceso entre uma palavra e outra
+  }, 130);
   SO.ACOES.vozMic = V.trocarMic; SO.ACOES.vozSom = V.trocarSom;
 })();
