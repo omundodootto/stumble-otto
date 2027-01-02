@@ -11,15 +11,16 @@
   const ultimo = () => Math.max((S().roleta || {}).dia || 0, (salvo() || {}).dia || 0);
   const falta = () => { const m = Math.max(1, Math.ceil((DIA - (T.agora() - FUSO) % DIA) / 6e4)), h = m / 60 | 0; return h ? `${h}h ${m % 60}min` : `${m} min`; };
   const R = SO.roleta = { pode: () => T.certo() && F.length > 0 && hoje() > ultimo() };
+  R.sortear = () => { let n = Math.random() * soma; return F.find(x => (n -= x[1]) < 0) || F[F.length - 1]; };
   let girando = false, angulo = 0;
 
   const ponto = (g, r) => `${50 + r * Math.sin(g * Math.PI / 180)} ${50 - r * Math.cos(g * Math.PI / 180)}`;
   const cor = i => F.length % 2 && i === F.length - 1 ? '#ffc81a' : i % 2 ? '#ff7a1a' : '#1478ff';
   const roda = () => `<svg viewBox="0 0 100 100" aria-hidden="true">${F.length === 1 ? `<circle cx="50" cy="50" r="48" fill="${cor(1)}"/>` : F.map((x, i) => `<path d="M50 50L${ponto(x.ini, 48)}A48 48 0 ${x.fim - x.ini > 180 ? 1 : 0} 1 ${ponto(x.fim, 48)}z" fill="${cor(i)}" stroke="#fff" stroke-width=".8"/>`).join('')}<circle cx="50" cy="50" r="48.400" fill="none" stroke="#10265c" stroke-width="3"/></svg>` +
-    F.map(x => `<div class="fatia" style="transform:rotate(${(x.ini + x.fim) / 2}deg)"><b>${nm(x[0])}</b>${SO.mini('s:' + x[0])}</div>`).join('');
+    F.map(x => `<div class="fatia" style="--f:${Math.min(24, (x.fim - x.ini) * .68)}%;transform:rotate(${(x.ini + x.fim) / 2}deg)"><b>${nm(x[0])}</b>${SO.mini('s:' + x[0])}</div>`).join('');
 
   SO.TELAS.roleta = () => {
-    SO.painel('Roleta do Otto', `<div class="roleta"><div class="roda"><div class="gira" style="transform:rotate(${angulo}deg)">${roda()}</div><i class="seta"></i><span class="miolo">Otto</span></div><div><p style="margin-bottom:12px">Gire de graça uma vez por dia e ganhe a camisa em que a roleta parar.</p><div id="vivo"></div><p class="dica" style="margin-top:12px">${iguais ? `As ${F.length} camisas têm a mesma chance.` : 'Quanto maior a fatia, maior a chance.'} Se você já tiver a camisa, ganha ${SO.gemasTxt(C.repetida)}.</p></div></div>`);
+    SO.painel('Roleta do Otto', `<div class="roleta"><div class="roda"><div class="gira" style="transform:rotate(${angulo}deg)">${roda()}</div><i class="seta"></i><span class="miolo">Otto</span></div><div><p style="margin-bottom:12px">Gire de graça uma vez por dia e ganhe a camisa em que a roleta parar.</p><div id="vivo"></div><p class="dica" style="margin-top:12px">${iguais ? `As ${F.length} camisas têm a mesma chance.` : 'Quanto maior a fatia, maior a chance.'} Se você já tiver a camisa, ganha ${SO.gemasTxt(C.repetida)}.</p>${iguais ? '' : `<div class="chances">${F.slice().sort((a, b) => b[1] - a[1]).map(x => `<span>${nm(x[0])} <b>${Math.round(x[1] / soma * 100)}%</b></span>`).join('')}</div>`}</div></div>`);
   };
   SO.VIVO.roleta = () => girando ? '<button class="bt cinza grande largo" disabled>Girando…</button>' : !T.certo() ? '<p class="dica">Conectando… Se demorar, confira a sua internet.</p>' :
     R.pode() ? '<button class="bt laranja grande largo" data-a="girar">Girar</button>' : `<button class="bt cinza grande largo" disabled>Você já girou hoje</button><p style="margin-top:8px">Próximo giro em <b>${falta()}</b></p>`;
@@ -38,7 +39,7 @@
   SO.ACOES.roleta = () => SO.abrir('roleta');
   SO.ACOES.girar = () => {
     if (girando) return; if (!R.pode()) return SO.encher(); const s = S();
-    let n = Math.random() * soma; const x = F.find(x => (n -= x[1]) < 0) || F[F.length - 1], id = x[0], novo = !s.skins.includes(id);
+    const x = R.sortear(), id = x[0], novo = !s.skins.includes(id);
     if (novo) s.skins.push(id); else s.gemas += C.repetida;
     s.roleta = { dia: hoje(), id, novo, q: novo ? 0 : C.repetida, visto: false }; SO.gravar(); // guarda antes de rodar
     girando = true; SO.encher();
