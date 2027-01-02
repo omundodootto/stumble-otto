@@ -98,7 +98,7 @@
     if (o[quer] && o[quer].de !== de) { if (o[quer].mats) o[quer].mats.forEach(m => m.dispose()); o[quer].removeFromParent(); delete o[quer]; }
     if (!o[quer]) { const x = o[quer] = { soco: luva, banana, chute: bola, raio, mochila, abraco: abracoNome, criada: () => criada(b.hab, true) }[quer](b.nome); x.de = de; (quer === 'soco' || quer === 'banana' ? b.D.a : b).add(x); if (quer === 'banana') { x.position.set(0, -.38, .1); x.rotation.set(0, PI / 2, .3); } if (quer === 'soco') x.rotation.x = PI / 2; }
     const x = o[quer]; x.visible = true;
-    if (quer === 'soco') { const q = lim(t / .12, 0, 1) * lim((.85 - t) / .15, 0, 1); x.scale.setScalar(.25 + 1.45 * q); x.position.y = -.3 - .7 * q; }
+    if (quer === 'soco') { const q = lim(t / .12, 0, 1) * lim((.85 - t) / .15, 0, 1); x.scale.setScalar(.45 + .2 * q); x.position.y = -.42; } // do tamanho da mão: só cobre o punho, não o boneco
     if (quer === 'chute') { const k = Math.max(0, t - .2); x.position.set(-.1 + k * 1.2, .4 + Math.sin(Math.min(1, k / .6) * PI) * .9, .75 + k * 4); x.rotation.set(-.15, -b.rotation.y + Math.sin(t * 9) * .2, 0); }
     if (quer === 'raio') { x.position.set(1, lim(1 - t / .12, 0, 1) * 4, .5); x.scale.setScalar(.62); }
     if (quer === 'abraco') { const k = lim((t - .1) / .15, 0, 1); x.position.set(0, .98, .78); x.scale.setScalar(.01 + k * (1.5 + Math.sin(t * 13) * .08)); }
