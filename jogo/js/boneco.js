@@ -97,7 +97,17 @@
     chute(b, t) { const q = t < .2 ? -.8 * t / .2 : 1.6 * (1 - (t - .2) / .4); b.pernas(-.15, q); b.r.rotation.x = -.18 * q; b.bE(.4, 1.3); b.bD(-.3, 1.3); },
     rasteira(b, t) { const q = Math.min(1, t / .12) * Math.min(1, Math.max(0, .85 - t) / .12); b.r.rotation.set(-.25 * q, (.55 - t * 1.3) * q, .8 * q); b.r.position.set(.5 * q, .12 * q, .35 * q); b.pernas(-.5 * q, 1.45 * q, 0, .5 * q); b.bE(-.3, 1.2); b.bD(.3, 1.5); },
     mochila(b, t) { const q = Math.min(1, t / .15); b.bD(2.7 * q - 1.3 * suave(Math.min(1, Math.max(0, t - .25) * 5)), .15); b.bE(.2, .9); if (b.demo) { b.bE(0, 1.3); b.bD(0, 1.3); } },
-    abraco(b) { b.bE(1.5, .35, .2, .9); b.bD(1.5, .35, .2, .9); b.r.rotation.x = .12; },
+    abraco(b, t) { // abre os braços, aperta balançando e solta
+      const a = suave(Math.min(1, t / .14)), q = a * suave(Math.min(1, Math.max(0, (1 - t) / .14))), f = Math.min(1, Math.max(0, (t - .1) / .12)) * q, x = sin(t * 13) * f;
+      b.bE(1.45 * q, 1.3 * q * (1 - f) + .3, .25 * f, 1.05 * f); b.bD(1.45 * q, 1.3 * q * (1 - f) + .3, .25 * f, 1.05 * f); b.r.rotation.set(.16 * q, 0, x * .13); b.r.position.y = abs(x) * .07; b.r.scale.set(1 + .05 * abs(x), 1 - .04 * abs(x), 1 + .05 * abs(x)); b.pernas(.25 * f, -.15 * f); },
+    criada(b, t) { // habilidade criada: a animação escolhida (SO.CRIAR_HAB.poses)
+      const k = b.hab ? b.hab.a : 0, q = Math.min(1, t / .12) * Math.min(1, Math.max(0, .7 - t) / .15);
+      if (k === 0) { b.r.rotation.y = .4 * q; b.bD(1.6 * q, .15); b.bE(.7, .5, 1.6); b.r.position.z = .2 * q; }
+      if (k === 1) { b.pernas(-.15, 1.5 * q); b.r.rotation.x = -.18 * q; b.bE(.4, 1.3); b.bD(-.3, 1.3); }
+      if (k === 2) { b.bE(2.9 * q, .3); b.bD(2.9 * q, .3); b.r.scale.y = 1 + .05 * q; }
+      if (k === 3) { b.r.rotation.y = suave(Math.min(1, t / .6)) * PI * 2; b.bE(.2, 1.5 * q + .2); b.bD(.2, 1.5 * q + .2); }
+      if (k === 4) { b.r.position.y = sin(Math.min(1, t / .55) * PI) * .55; b.bE(.4, 2 * q + .3); b.bD(.4, 2 * q + .3); b.pernas(.5 * q, -.4 * q); }
+      if (k === 5) { const w = Math.min(1, t / .25); b.bD(w < .6 ? -1 * w / .6 : -1 + 3 * (w - .6) / .4, .25, .3); b.bE(.3, .7); b.r.rotation.y = .3 * q; } },
     banana(b, t) { const q = sin(Math.min(1, t / .5) * PI); b.bD(-.9 * q, .3, .3); b.r.rotation.y = -.4 * q; },
     raio(b, t) { b.bD(2.8 - 1.2 * Math.min(1, t * 5), .1); b.bE(.2, .9); },
     acenar(b, t) { b.r.position.y = pulso(t, 3.2) * .1; b.bE(0, .4); b.bD(0, 2.6, 0, sin(t * 9) * .45); },
