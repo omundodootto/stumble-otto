@@ -14,6 +14,8 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Evoluir habilidades e a Mochila Pesada: preços, recarga, força, segundos achatado | `SO.NIVEIS` e `SO.MOCHILA`, no `dados.js` |
 | Música de vitória de cada time | `jogo/js/hinos.js` |
 | Visual da partida e câmera | `jogo/js/cena.js` |
+| Cenário de cada tema (céu, água, árvores, estádio, quarto, Mr. Otto gigante) e texturas | `jogo/js/cenario.js` (cores, luz e céu em `SO.TEMAS`, no `dados.js`) |
+| Mapas do Otto, do Clássico e dos Eventos | `SO.MAPAS`, no `dados.js` (`otto`, `evento`, `piso`, `mare`, `rachas`) |
 | Lobby, loja, passe, amigos, editores | `jogo/js/interface.js` |
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
 | Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
@@ -40,6 +42,8 @@ Em `jogo/js/dados.js`, troque `SO.VERSAO_PARA_VENDA = false` por `true`. Times, 
 `node testes/sim.js` simula dezenas de partidas e mostra a duração média, as pistas e a física.
 
 Online: numa pasta fora do projeto, `npm i aedes@0.51 ws`, monte o site com `publicar/montar.js <pasta> http://localhost:9000/`, rode `servidor.js <pasta>` e depois `partida.js` (três jogadores) ou `quedas.js` (servidor fora do ar, dono que cai), de `testes/online/`. Precisa do Playwright.
+
+Mapas: `node testes/mapas.js`, sem tela, joga todos só com bots. Mudou um mapa? Refaça a foto dele com `testes/fotos.js`. Se mudar pistas, blocos ou obstáculos, aumente `r1` e `REGRAS` em `rede.js`, porque cada celular monta o mapa sozinho. `mapas.js` em `testes/online/`, com o mesmo servidor, confere o mapa igual em dois celulares.
 
 Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 
