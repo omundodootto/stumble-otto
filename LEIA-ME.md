@@ -14,6 +14,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
 | Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
+| Stumble Pass: Estrelas por nível, gemas, skins e comemorações | `SO.PASSE`, no `dados.js` |
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
 | Doar gemas para outro jogador | `jogo/js/doar.js` (prazo em `SO.DOAR`, no `dados.js`) |
 | Roleta do Otto: camisas, chances e gemas da repetida | `SO.ROLETA`, no `dados.js` (funcionamento em `jogo/js/roleta.js`) |
@@ -41,6 +42,8 @@ Roleta do Otto: `roleta.js`, com o mesmo servidor.
 
 Coleção Novos times: `colecao.js`, com o mesmo servidor.
 
+Stumble Pass: `passe.js`, com o mesmo servidor.
+
 Ranking: com o mesmo servidor de pé, `ranking.js` confere pontos entre dois jogadores, quem está fora, pontos falsos e a virada da temporada.
 
 Doar gemas: com o mesmo servidor de pé, `doar.js` (ou `doar.js 1`, `2`, `3`, `4` e `5`, ao mesmo tempo) confere doação na hora, com a pessoa fora do jogo, recado repetido e devolução no prazo.
@@ -54,6 +57,6 @@ A pasta já tem a configuração do Capacitor, que ainda não foi montada nem te
 ## Como o online funciona
 Time contra Time: a sala guarda `sala.tm` (duas camisas e jogadores por time) e cada pessoa tem um `lado`. Na partida, `cfg.times` e `jogador.time` ligam o modo; quem decide o vencedor é `vencedor()` em `motor.js`. A camisa é só da partida: nada é gravado em `S.skins`. Exige `r1` 8. No Ranqueado ele é mais uma opção do sorteio (`SO.sortearRanq`, `emTimes`), com `SO.TIMES.noRanqueado` por time e pontos em `SO.PO_TIMES`; teste em `testes/online/ranqtimes.js`.
 
-Ranqueado com amigos: a sala tem o modo "Ranqueado" (`sala.rq`). O dono escolhe os bots e todos usam os mesmos; eles completam até `SO.RANQ_VAGAS` e jogam no nível da média das patentes, arredondada para cima. Cada celular soma os próprios PO uma vez por partida. Quem sai vivo não ganha e quem perde a conexão não pontua (ver `vale()` em `rede.js`). Habilidades liberadas: `SO.RANQ_EMOTES`. Arena: `SO.RANQ_ARENA` (com laser nas bordas; `semLaser` troca por queda) e mapa sorteado entre os de tipo `bloco`. Ao mudar a arena ou o prêmio, aumente `r1` e `REGRAS` em `rede.js`, para versões diferentes não caírem na mesma partida. Os Eventos funcionam do mesmo jeito (`sala.rq` = 2), com `SO.EVENTO_EMOTES` e bots até `SO.EVENTO_VAGAS`. Testes: `testes/online/ranqueado.js` e `evento.js`.
+Ranqueado com amigos: a sala tem o modo "Ranqueado" (`sala.rq`). O dono escolhe os bots e todos usam os mesmos; eles completam até `SO.RANQ_VAGAS` e jogam no nível da média das patentes, arredondada para cima. Cada celular soma os próprios PO uma vez por partida. Quem sai vivo não ganha e quem perde a conexão não pontua (ver `vale()` em `rede.js`). Habilidades liberadas: `SO.RANQ_EMOTES`. Arena: `SO.RANQ_ARENA` (com laser nas bordas; `semLaser` troca por queda) e mapa sorteado entre os de tipo `bloco`. Ao mudar a arena ou o prêmio, aumente `r1` e `REGRAS` em `rede.js`, para versões diferentes não caírem na mesma partida. Os Eventos funcionam do mesmo jeito (`sala.rq` = 2), com `SO.EVENTO_EMOTES` e sempre `SO.EVENTO_BOTS` bots, além dos amigos. Testes: `testes/online/ranqueado.js` e `evento.js`.
 
 O site não tem servidor próprio. Os celulares trocam mensagens por dois servidores públicos gratuitos (EMQX e HiveMQ), sem senha e sem garantia de funcionamento: se um cair, segue pelo outro. Tudo ali é público, então só vão nome do jogo, skin e posição. Os blocos e pistas saem iguais em todos pela mesma semente e relógio; cada celular manda no próprio jogador e o primeiro da lista manda nos bots. Ao mudar o formato das mensagens, troque o número em `SO.REDE.base`.

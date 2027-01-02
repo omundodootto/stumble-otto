@@ -1,0 +1,25 @@
+// Stumble Pass: 200 Estrelas por nível sem ninguém perder nível, skin do Avaí no nível 1 (também para quem já tinha coletado) e Evento com 10 bots
+const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+(async()=>{const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
+ const abre=async(salvo,w=740,h=360)=>{const c=await br.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true});await c.addInitScript(s=>{window.SO_SERVIDORES=['ws://localhost:9001/'];if(s&&!localStorage.getItem('stumbleOtto.v1'))localStorage.setItem('stumbleOtto.v1',s)},salvo&&JSON.stringify(salvo));const p=await c.newPage();p.erros=[];p.on('pageerror',e=>p.erros.push(e.message));await p.goto('http://localhost:9000/');await p.waitForTimeout(500);return p};
+ const S=p=>p.evaluate(()=>{const s=SO.S();return{e:s.estrelas,c:s.coletado,g:s.gemas,k:s.skins,a:s.anims,v:s.porNivel}}),passe=p=>p.evaluate(()=>{SO.fecharPainel();SO.ACOES.passe()}),linha=(p,i)=>p.locator('.nivel').nth(i-1);
+ // quem já jogava: nível 4 e meio, 2 níveis coletados
+ const V=await abre({nome:'Vi',boasVindas:1,estrelas:450,coletado:2,gemas:70,skins:['criciuma'],convites:[]});let s=await S(V);ok(s.e===900&&s.c===2&&s.g===70,'450 Estrelas viram 900: continua no nível 4 e meio');
+ await V.evaluate(()=>SO.gravar());await V.reload();await V.waitForTimeout(400);ok((await S(V)).e===900,'converte uma vez só');
+ ok(/Coletar!/.test(await V.textContent('.passe')),'menu avisa que há prêmio');
+ await passe(V);await V.waitForTimeout(900);await V.screenshot({path:'p1.png'});ok(/Avaí/.test(await linha(V,1).textContent()),'nível 1 mostra a skin do Avaí');
+ ok(!/já tem/.test(await linha(V,1).textContent()),'não diz que já tem quem não tem');await V.evaluate(()=>{SO.S().skins.push('bahia')});await passe(V);ok(/já tem: Skin Bahia/.test(await linha(V,8).textContent()),'diz quando já tem'); await linha(V,1).locator('[data-a=coletar]').tap();s=await S(V);ok(s.k.includes('avai')&&s.g===70&&s.c===2,'nível já coletado: ganha o Avaí, sem gemas em dobro');
+ ok(await linha(V,4).locator('button').isDisabled()&&!await linha(V,3).locator('button').isDisabled(),'coleta em ordem');
+ await linha(V,3).locator('[data-a=coletar]').tap();await linha(V,4).locator('[data-a=coletar]').tap();s=await S(V);ok(s.c===4&&s.g===140&&s.k.includes('mirassol'),'níveis 3 e 4: +70 gemas e Mirassol');
+ await V.evaluate(()=>{for(const v of[1,3,4,5,99])SO.ACOES.coletar({v})});const s2=await S(V);ok(s2.g===140&&s2.c===4,'não coleta duas vezes nem adiantado');await V.evaluate(()=>SO.ACOES.fechar());ok(!/Coletar!/.test(await V.textContent('.passe')),'aviso some');
+ await V.evaluate(()=>{SO.fecharPainel();SO.ACOES.personalizar()});await V.waitForTimeout(600);ok(/Avaí/.test(await V.textContent('#painel')),'Avaí aparece em Personalizar');await V.screenshot({path:'p2.png'});
+ await V.evaluate(()=>{const b=[...document.querySelectorAll('#painel [data-a=equipar]')].find(b=>b.dataset.v==='avai');b.click()});ok(await V.evaluate(()=>SO.S().eq.skin)==='avai','dá para vestir');
+ // jogador novo, celular em pé
+ const N=await abre({nome:'Bia',boasVindas:1,convites:[],porNivel:200,estrelas:199},390,760);await passe(N);ok(await linha(N,1).locator('button').count()===0&&/199\/200/.test(await linha(N,1).textContent()),'199 Estrelas ainda não completam');
+ await N.evaluate(()=>{SO.S().estrelas=200});await passe(N);await N.waitForTimeout(900);await N.screenshot({path:'p3.png'});await linha(N,1).locator('[data-a=coletar]').tap();s=await S(N);ok(s.k.includes('avai')&&s.g===20,'200 Estrelas: Avaí e 10 gemas');
+ await N.evaluate(()=>{const s=SO.S();s.estrelas=99999;SO.lobby();for(let v=2;v<=51;v++)SO.ACOES.coletar({v});});s=await S(N);ok(s.c===50&&s.a.includes('seissete')&&s.k.includes('brasil'),'chega ao nível 50 e para');await N.evaluate(()=>SO.ACOES.fechar());ok(/Nível 50/.test(await N.textContent('.passe')),'menu: Nível 50');
+ ok(await N.evaluate(()=>Object.values(SO.PASSE.premios).every(p=>(!p.skin||SO.CAMISAS.some(s=>s.id===p.skin))&&(!p.anim||SO.ANIMS.some(a=>a.id===p.anim)))),'todos os prêmios existem');
+ // Evento sozinho
+ await V.evaluate(()=>{SO.fecharPainel();SO.ACOES.eventos()});await V.screenshot({path:'p4.png'});await V.evaluate(()=>SO.ACOES.jogarEvento());await V.waitForFunction(()=>SO.P&&SO.P.mundo.t>1);ok(await V.evaluate(()=>SO.P.mundo.jog.filter(p=>p.bot).length+'/'+SO.P.mundo.jog.length)==='10/11','Evento: você e 10 bots');await V.screenshot({path:'p5.png'});
+ await V.evaluate(()=>{const e=SO.S().estrelas;window.e0=e;const m=SO.P.mundo,eu=SO.P.hum[0],ps=m.passo.bind(m);m.passo=d=>{eu.y=6;eu.vy=0;eu.x=4;ps(d)};m.jog.forEach(p=>{if(p!==eu)p.x=-1})});await V.waitForFunction(()=>SO.estado==='vitoria',null,{timeout:20000});ok(await V.evaluate(()=>SO.S().estrelas-e0)===50,'1º lugar: 50 Estrelas');
+ ok(!V.erros.length&&!N.erros.length,'sem erros '+V.erros+N.erros);await br.close()})().catch(e=>{console.log('FALHOU',e.stack);process.exit(1)});

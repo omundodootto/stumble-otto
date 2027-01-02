@@ -13,8 +13,12 @@
   };
   /* ---------- progresso ---------- */
   const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [], bloq: [], id: '', amigosR: [], bloqR: [], invisivel: false, som: true, ts: 0 });
-  const arrumar = s => { s.convites = s.convites.filter(c => c.id); return s; }; // convites antigos eram de jogadores do computador
-  let S = novo(), nuvem = null, pronto = false, tSalva;
+  const arrumar = s => {
+    s.convites = s.convites.filter(c => c.id); // convites antigos eram de jogadores do computador
+    const e = SO.PASSE.estrelasPorNivel, v = s.porNivel || 100; if (v !== e) s.estrelas = Math.ceil(s.estrelas * e / v); s.porNivel = e; // o nível mudou de tamanho: as Estrelas acompanham, para ninguém perder nível
+    return s;
+  };
+  let S = arrumar(novo()), nuvem = null, pronto = false, tSalva;
   try { const g = JSON.parse(localStorage.getItem(CH)); if (g) S = arrumar(Object.assign(novo(), g)); } catch (e) { }
   SO.esc = esc;
   SO.S = () => S;
@@ -36,6 +40,7 @@
   /* coleção secreta (SO.COLECAO): abre quando a pessoa tem todas as camisas da Loja, compradas ou ganhas. S.colecao: 1 = aberta, falta avisar; 2 = já avisou */
   const daLoja = SO.SKINS.filter(s => s.r !== 'inicial'), faltam = () => daLoja.filter(s => !S.skins.includes(s.id)).length;
   const abriu = () => { if (!S.colecao && !faltam()) { S.colecao = 1; gravar(); } return !!S.colecao; };
+  const visivel = s => abriu() || !SO.NOVAS.includes(s) || S.skins.includes(s.id); // camisa da coleção trancada só aparece para quem já ganhou
   const patente = SO.patente;
   SO.aviso = (t, c = '') => { const d = document.createElement('div'); d.textContent = t; d.className = c; $('#avisos').replaceChildren(d); setTimeout(() => d.remove(), 3200); };
   const aviso = SO.aviso;
@@ -69,15 +74,21 @@
   }
 
   /* ---------- lobby ---------- */
-  function nivelPasse() { return Math.floor(S.estrelas / SO.PASSE.estrelasPorNivel); }
+  function nivelPasse() { return Math.min(SO.PASSE.niveis, Math.floor(S.estrelas / SO.PASSE.estrelasPorNivel)); }
+  /* prêmios do passe além das gemas: [lista em S, id, nome, miniatura] */
+  const itensPasse = i => { const p = SO.PASSE.premios[i] || {}; return [p.skin && ['skins', p.skin, 'Skin ' + nm(SO.skinDe(p.skin)), 's:' + p.skin], p.anim && ['anims', p.anim, 'Comemoração ' + nm(SO.animDe(p.anim)), 'a:' + p.anim]].filter(Boolean); };
+  const faltaPasse = i => itensPasse(i).filter(([l, id]) => !S[l].includes(id));
+  // pode coletar: o próximo nível da fila, ou um já coletado que ganhou prêmio novo depois
+  const podePasse = i => i <= S.coletado ? faltaPasse(i).length > 0 : i === S.coletado + 1 && nivelPasse() >= i;
+  const temPasse = () => { for (let i = 1; i <= SO.PASSE.niveis; i++) if (podePasse(i)) return true; return false; };
   function lobby() {
-    const p = patente(S.po), nv = nivelPasse(), pend = nv - S.coletado, rec = S.convites.filter(c => c.de === 'recebido').length, pr = S.estrelas % SO.PASSE.estrelasPorNivel;
+    const p = patente(S.po), nv = nivelPasse(), pend = temPasse(), rec = S.convites.filter(c => c.de === 'recebido').length, pr = nv >= SO.PASSE.niveis ? 100 : S.estrelas % SO.PASSE.estrelasPorNivel / SO.PASSE.estrelasPorNivel * 100;
     $('#lobby').innerHTML = `<div class="topo"><button class="bt branco perfil" data-a="perfil">Stumble Otto<small>${esc(meuNome())}</small></button><button class="bt" data-a="personalizar">Personalizar</button><span class="esp"></span>
       <span class="conta" title="Gemas">${I.gema}<span class="gm">${S.gemas}</span></span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
       <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
       <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado${SO.trilha && SO.trilha.pendentes().length ? ' (prêmio!)' : ''}</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button><button class="bt" data-a="doar">Doar Gemas</button><button class="bt amarelo btroleta" data-a="roleta"><span>Roleta do Otto</span>${SO.roleta && SO.roleta.pode() ? '<small>Grátis!</small>' : ''}</button></div></div>
       <div class="meio"><button class="btselo" data-a="ranking">${SO.selo(S.po, S.po + ' PO. Ver ranking')}</button></div>
-      <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend > 0 ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
+      <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
     $('#lobby').className = SO.testando ? 'testando' : '';
   }
   SO.lobby = lobby;
@@ -94,10 +105,10 @@
   const TIPOS = [['skins', 'Camisas'], ['novas', 'Novos times'], ['emotes', 'Emotes'], ['anims', 'Animações de Vitória']];
   const LISTA = { skins: SO.SKINS, emotes: SO.EMOTES, anims: SO.ANIMS }, PRE = { skins: 's:', emotes: 'e:', anims: 'a:' }, EQ = { skins: 'skin', emotes: 'emote', anims: 'anim' };
   const opMapas = sel => SO.MAPAS.concat(S.mapas).map(m => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(nm(m))}</option>`).join('');
-  const filaEsc = (tipo, sel, campo) => `<div class="fila">${(tipo === 's' ? todasSkins().filter(s => abriu() || !SO.NOVAS.includes(s)) : todasAnims()).map(x => `<button class="item ${x.id === sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[x.r].cor}" data-a="escolhe" data-c="${campo}" data-v="${x.id}"><span class="foto">${mini(tipo + ':' + x.id)}</span><b>${esc(nm(x))}</b></button>`).join('')}</div>`;
+  const filaEsc = (tipo, sel, campo) => `<div class="fila">${(tipo === 's' ? todasSkins().filter(visivel) : todasAnims()).map(x => `<button class="item ${x.id === sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[x.r].cor}" data-a="escolhe" data-c="${campo}" data-v="${x.id}"><span class="foto">${mini(tipo + ':' + x.id)}</span><b>${esc(nm(x))}</b></button>`).join('')}</div>`;
   /* Time contra Time: S.cfgT = { t: [meu time, adversário], n: jogadores por time } */
   const cfgT = () => S.cfgT = SO.rede.tmOk(S.cfgT) || { t: SO.TIMES.padrao.slice(), n: SO.TIMES.porTime };
-  const camisasT = () => SO.CAMISAS.filter(s => s.r !== 'inicial' && (abriu() || !SO.NOVAS.includes(s)));
+  const camisasT = () => SO.CAMISAS.filter(s => s.r !== 'inicial' && visivel(s));
   const mudaT = (lado, id) => { const c = cfgT(); if (c.t[1 - lado] === id) c.t[1 - lado] = c.t[lado]; c.t[lado] = id; gravar(); return c; }; // mesma camisa dos dois lados: troca
   const opN = n => Array.from({ length: SO.TIMES.maximo }, (_, i) => `<option value="${i + 1}" ${i + 1 === n ? 'selected' : ''}>${i + 1} contra ${i + 1}</option>`).join('');
   const opT = id => camisasT().concat(camisasT().some(s => s.id === id) ? [] : [SO.skinDe(id)]).map(s => `<option value="${s.id}" ${s.id === id ? 'selected' : ''}>${esc(nm(s))}</option>`).join('');
@@ -145,8 +156,11 @@
       previa(() => { const a = SO.animDe(S.eq.anim); return { skin: SO.skinDe(S.eq.skin), pose: abaPers === 'skins' ? 'parado' : abaPers === 'anims' ? a.passos || a.id : S.eq.emote || 'parado', longe: abaPers !== 'skins' }; });
     },
     passe() {
-      const nv = nivelPasse(); let h = `<p class="dica" style="margin-bottom:10px">Cada nível pede ${SO.PASSE.estrelasPorNivel} Estrelas. Você ganha Estrelas ficando no Top 10 dos Eventos, vencendo e subindo no Ranqueado. Total: <b>${S.estrelas}</b></p>`;
-      for (let i = 1; i <= SO.PASSE.niveis; i++) { const ok = nv >= i, tem = S.coletado >= i, f = Math.max(0, Math.min(100, S.estrelas - (i - 1) * 100)); h += `<div class="nivel"><b class="n">${i}</b><div>${i * SO.PASSE.gemasPorNivel} gemas<div class="barra"><i style="width:${f}%"></i></div></div>${tem ? '<button class="bt cinza" disabled>Coletado</button>' : ok ? `<button class="bt amarelo" data-a="coletar" ${S.coletado + 1 === i ? '' : 'disabled'}>Coletar</button>` : `<span>${f}/100</span>`}</div>`; }
+      const nv = nivelPasse(), E = SO.PASSE.estrelasPorNivel; let h = `<p class="dica" style="margin-bottom:10px">Cada nível pede ${E} Estrelas. Você ganha Estrelas ficando no Top 10 dos Eventos, vencendo e subindo no Ranqueado. Total: <b>${S.estrelas}</b></p>`;
+      for (let i = 1; i <= SO.PASSE.niveis; i++) {
+        const it = itensPasse(i), falta = faltaPasse(i), pode = podePasse(i), tem = S.coletado >= i && !falta.length, f = Math.max(0, Math.min(E, S.estrelas - (i - 1) * E)), ja = S.coletado < i ? it.filter(([l, id]) => S[l].includes(id)) : [];
+        h += `<div class="nivel ${it.length ? 'especial' : ''}"><b class="n">${i}</b><div>${it.length ? `<span class="foto">${it.map(x => mini(x[3])).join('')}</span>` : ''}<div class="txt">${[...it.map(x => `<b>${esc(x[2])}</b>`), `${i * SO.PASSE.gemasPorNivel} gemas`].join(' + ')}${ja.length ? `<small>Você já tem: ${ja.map(x => esc(x[2])).join(' e ')}</small>` : ''}<div class="barra"><i style="width:${f / E * 100}%"></i></div></div></div>${tem ? '<button class="bt cinza" disabled>Coletado</button>' : nv >= i || pode ? `<button class="bt amarelo" data-a="coletar" data-v="${i}" ${pode ? '' : 'disabled'}>Coletar</button>` : `<span>${f}/${E}</span>`}</div>`;
+      }
       painel('Stumble Pass', h, { gemas: 1 });
     },
     amigos() {
@@ -192,7 +206,7 @@
         <button class="bt vermelho grande largo" data-a="jogarRanq">Jogar</button><button class="bt verde largo" data-a="salaRanq" style="margin-top:8px">${SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com amigos'}</button><p class="dica" style="margin:8px 0 14px">${SO.PO.map((v, i) => `${i + 1}º: +${v}`).join(' · ')} PO. Quem vence ganha também +${SO.RANQ_ESTRELAS} Estrelas do Stumble Pass. ${liberados(SO.RANQ_EMOTES)} já vêm liberados. Cada partida sorteia um mapa: ${SO.ranqMapas().map(m => esc(nm(m))).join(', ')} ou ${regraRT} A arena é maior e tem lasers nas bordas.${cert ? ` A temporada termina em <b>${T.falta()}</b>.` : ''}</p>
         <h3>Prêmios da temporada</h3>${trilha}<p class="dica">As Estrelas e as Gemas podem ser ganhas de novo em cada temporada. Skins e comemorações são suas para sempre.</p>`);
     },
-    eventos() { painel('Eventos', `<p style="margin-bottom:10px">${SO.EVENTO_VAGAS} jogadores em um Block Dash ampliado. O Top 10 ganha Estrelas para o Stumble Pass, e o campeão leva a Coroa.</p>${[1, 5, 10].map(i => `<div class="linha"><span class="n">${i}º lugar</span>${I.estrela}<b>${SO.ESTRELAS[i - 1]}</b>${i === 1 ? I.coroa + '<b>1</b>' : ''}</div>`).join('')}<button class="bt laranja grande largo" data-a="jogarEvento">Jogar</button><button class="bt verde largo" data-a="salaEvento" style="margin-top:8px">${SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com amigos'}</button><p class="dica" style="margin-top:8px">Habilidades liberadas para todos: ${liberados(SO.EVENTO_EMOTES)}.</p>`, { peq: 1 }); },
+    eventos() { painel('Eventos', `<p style="margin-bottom:10px">Você contra ${SO.EVENTO_BOTS} jogadores do computador em um Block Dash ampliado. O Top 10 ganha Estrelas para o Stumble Pass, e o campeão leva a Coroa.</p>${[1, 5, 10].map(i => `<div class="linha"><span class="n">${i}º lugar</span>${I.estrela}<b>${SO.ESTRELAS[i - 1]}</b>${i === 1 ? I.coroa + '<b>1</b>' : ''}</div>`).join('')}<button class="bt laranja grande largo" data-a="jogarEvento">Jogar</button><button class="bt verde largo" data-a="salaEvento" style="margin-top:8px">${SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com amigos'}</button><p class="dica" style="margin-top:8px">Habilidades liberadas para todos: ${liberados(SO.EVENTO_EMOTES)}.</p>`, { peq: 1 }); },
     personalizado() { const c = S.cfgP || (S.cfgP = { mapa: 'block', bots: 7, vel: 1, tempo: 300, dois: false }); painel('Jogo Personalizado', `<label class="campo">Mapa<select id="pMapa">${opMapas(c.mapa)}</select></label><label class="campo">Bots: <span id="vBots">${c.bots}</span><input id="pBots" type="range" min="1" max="31" value="${c.bots}"></label><label class="campo">Velocidade<select id="pVel">${[[.75, 'Lenta'], [1, 'Normal'], [1.3, 'Rápida'], [1.7, 'Insana']].map(([v, n]) => `<option value="${v}" ${v === c.vel ? 'selected' : ''}>${n}</option>`).join('')}</select></label><label class="campo">Tempo<select id="pTempo">${[60, 120, 180, 300].map(v => `<option value="${v}" ${v === c.tempo ? 'selected' : ''}>${v / 60}:00</option>`).join('')}</select></label><label class="campo">Jogadores neste aparelho<select id="pDois"><option value="">1 jogador</option><option value="1" ${c.dois ? 'selected' : ''}>2 jogadores (tela dividida)</option></select></label><button class="bt verde grande largo" data-a="continuarPers">Escolher skins</button>`, { peq: 1 }); },
     criarSkin() {
       const d = rasc; const op = [['liso', 'Lisa'], ['degrade', 'Degradê'], ['v', 'Listras em pé'], ['h', 'Listras deitadas'], ['faixa', 'Faixa no centro'], ['diagonal', 'Faixa diagonal'], ['peito', 'Faixas no peito']];
@@ -253,7 +267,7 @@
       const pessoa = p => `<span>${SO.seloCara(p.po)}<i>${esc(p.n)}${p.id === N.id ? ' (você)' : ''}<small>${p.id !== N.id && a - p.v > 9000 ? 'Saiu por um instante' : p.id === s.dono ? 'Dono da sala' : p.j ? 'Jogando' : 'Pronto'}. ${patente(p.po)[0]}</small></i></span>`, tam = s.tm && N.tamTime(s.jog, s.tm.n);
       const lista = !s.tm ? `<div class="gente">${s.jog.map(pessoa).join('')}</div>` : `<div class="lados">${s.tm.t.map((t, k) => { const l = s.jog.filter(p => (p.lado || 0) === k), falta = s.bots ? tam - l.length : 0; return `<div>${mini('s:' + t)}<b class="n">${esc(nm(SO.skinDe(t)))}</b><div class="gente">${l.map(pessoa).join('')}</div>${falta ? `<p class="dica">+ ${falta} do computador</p>` : ''}</div>`; }).join('')}</div><button class="bt largo" data-a="trocarLado" style="margin-bottom:10px">Trocar de time</button>`;
       const pode = s.sou && N.presentes().length > 1;
-      const rq = s.rq === 2 ? `<p class="dica" style="margin-bottom:10px"><b>Evento:</b> ${SO.EVENTO_VAGAS} jogadores, com o computador completando. O Top 10 ganha Estrelas e o campeão leva a Coroa. ${liberados(SO.EVENTO_EMOTES)} liberados para todos. Quem sai antes de cair não ganha prêmio.</p>` : s.rq ? `<p class="dica" style="margin-bottom:10px"><b>Ranqueado:</b> cada um ganha PO pelo seu lugar: ${SO.PO.map((v, i) => `${i + 1}º +${v}`).join(', ')}.${s.jog.length > SO.RANQ_VAGAS ? ` Do ${SO.RANQ_VAGAS}º para baixo, +${SO.PO[3]}.` : ''} ${s.jog.length < SO.RANQ_VAGAS ? `Computador no nível ${SO.PATENTES[N.nivelSala(s.jog)][0]}. ` : ''}${SO.RANQ_ESTRELAS} Estrelas para quem vencer. Também pode sortear ${regraRT} Nos times, amigos ficam juntos. ${liberados(SO.RANQ_EMOTES)} liberados para todos. Quem sai antes de cair não ganha PO.</p>` : '';
+      const rq = s.rq === 2 ? `<p class="dica" style="margin-bottom:10px"><b>Evento:</b> todos da sala contra ${SO.EVENTO_BOTS} jogadores do computador. O Top 10 ganha Estrelas e o campeão leva a Coroa. ${liberados(SO.EVENTO_EMOTES)} liberados para todos. Quem sai antes de cair não ganha prêmio.</p>` : s.rq ? `<p class="dica" style="margin-bottom:10px"><b>Ranqueado:</b> cada um ganha PO pelo seu lugar: ${SO.PO.map((v, i) => `${i + 1}º +${v}`).join(', ')}.${s.jog.length > SO.RANQ_VAGAS ? ` Do ${SO.RANQ_VAGAS}º para baixo, +${SO.PO[3]}.` : ''} ${s.jog.length < SO.RANQ_VAGAS ? `Computador no nível ${SO.PATENTES[N.nivelSala(s.jog)][0]}. ` : ''}${SO.RANQ_ESTRELAS} Estrelas para quem vencer. Também pode sortear ${regraRT} Nos times, amigos ficam juntos. ${liberados(SO.RANQ_EMOTES)} liberados para todos. Quem sai antes de cair não ganha PO.</p>` : '';
       let h = rq + (s.tm ? `<p class="dica" style="margin-bottom:10px"><b>Time contra Time:</b> todos ganham a camisa do time emprestada. ${regraT}</p>` : '') + `<h3>Na sala (${s.jog.length} de ${SO.REDE.maxJogadores})</h3>${lista}`;
       if (s.sou) {
         const on = N.online().filter(p => !s.jog.some(j => j.id === p.id)); h += `<button class="bt verde grande largo" data-a="comecarSala" ${pode ? '' : 'disabled'}>${pode ? 'Começar' : 'Esperando alguém entrar'}</button>`;
@@ -308,7 +322,12 @@
     ouvir(d) { if (!S.som) return aviso('O som está desligado. Ligue tocando no seu nome.'); SO.hino(d.v); },
     testar(d) { SO.testando = { id: d.v, emote: d.t === 'emotes' }; fechar(); }, pararTeste() { SO.testando = null; lobby(); abrir('loja'); },
     pegarPremio(d) { const x = SO.trilha.pendentes().find(x => x.po === +d.v); if (!x) return; SO.trilha.dar(x); gravar(); SO.som('moeda'); aviso('Prêmio coletado! ' + [x.p.estrelas && `+${x.p.estrelas} Estrelas`, x.p.gemas && `+${x.p.gemas} Gemas`, (x.p.skin || x.p.anim) && 'O item está em Personalizar'].filter(Boolean).join('. '), 'bom'); abrir('ranqueado'); },
-    coletar() { const i = S.coletado + 1; if (nivelPasse() < i) return; S.coletado = i; S.gemas += i * SO.PASSE.gemasPorNivel; gravar(); SO.som('moeda'); aviso(`+${i * SO.PASSE.gemasPorNivel} gemas`, 'bom'); abrir('passe'); },
+    coletar(d) {
+      const i = +d.v, g = i === S.coletado + 1 ? i * SO.PASSE.gemasPorNivel : 0, it = faltaPasse(i); if (!podePasse(i)) return; // nível antigo com prêmio novo: as gemas já foram dadas
+      if (g) { S.coletado = i; S.gemas += g; } for (const [l, id] of it) S[l].push(id);
+      if (abriu() && S.colecao === 1) { S.colecao = 2; gravar(); SO.som('moeda'); return abrir('colecaoAbriu'); }
+      const y = $('#painel .rolar').scrollTop; gravar(); SO.som('moeda'); aviso([...it.map(x => x[2]), g && `+${g} gemas`].filter(Boolean).join(' e ') + (it.length ? '. Está em Personalizar' : ''), 'bom'); abrir('passe'); $('#painel .rolar').scrollTop = y;
+    },
     doar: () => abrir('doar'), doarPara(d) { const p = praDoar().find(p => p.id === d.v); if (!p) return; doarId = p.id; doarNome = $('#dNome').value = p.n; encher(); $('#painel .rolar').scrollTop = 0; if (!$('#qGemas').value) $('#qGemas').focus(); },
     confirmarDoar() {
       const q = lerQtd($('#qGemas').value), k = simples(doarNome), ruim = t => aviso(t, 'ruim'); if (!k) return ruim('Escreva o nome da pessoa'); if (!SO.rede.conectada()) return ruim('Sem conexão agora. Tente de novo.');
@@ -340,7 +359,7 @@
     jogarPrep() { const c = prep; SO.iniciar({ modo: c.modo, mapa: mapaDe(c.mapa), dois: c.dois, n: c.bots ? c.bots + (c.dois ? 2 : 1) : undefined, vel: c.vel, tempo: c.tempo, skin: c.skin, skin2: c.skin2, anim: c.anim, emotes: SO.EMOTES.map(e => e.id), facil: true }); },
     continuarPers() { const c = S.cfgP = { mapa: $('#pMapa').value, bots: +$('#pBots').value, vel: +$('#pVel').value, tempo: +$('#pTempo').value, dois: !!$('#pDois').value }; gravar(); prepara(Object.assign({ modo: 'personalizado' }, c)); },
     jogarRanq() { const m = SO.sortearRanq(); SO.iniciar({ modo: 'ranqueado', mapa: m, times: m.emTimes ? cfgT().t.slice() : undefined, n: m.emTimes ? SO.TIMES.noRanqueado * 2 : SO.RANQ_VAGAS, skin: S.eq.skin, anim: S.eq.anim, emotes: SO.RANQ_EMOTES }); },
-    jogarEvento: () => SO.iniciar({ modo: 'evento', mapa: SO.MAPAS[0], n: SO.EVENTO_VAGAS, skin: S.eq.skin, anim: S.eq.anim, emotes: SO.EVENTO_EMOTES }),
+    jogarEvento: () => SO.iniciar({ modo: 'evento', mapa: SO.MAPAS[0], n: 1 + SO.EVENTO_BOTS, skin: S.eq.skin, anim: S.eq.anim, emotes: SO.EVENTO_EMOTES }),
     criarSkin() { if (S.gemas < SO.PRECO_CRIAR) return semGemas(); rasc = { nome: 'Minha skin', d: 'faixa', c: ['#7a3cff', '#ffe14d', '#ffffff'], g: '#ffe14d', s: '#2b1470', m: '#ffffff', r: 'criada' }; abrir('criarSkin'); },
     criarAnim() { if (S.gemas < SO.PRECO_CRIAR) return semGemas(); rasc = { nome: 'Minha dança', bracos: 0, pernas: 1, corpo: 1, vel: 3, pulo: 1 }; abrir('criarAnim'); },
     salvarSkin() {
