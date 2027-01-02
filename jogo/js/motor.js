@@ -4,6 +4,7 @@
   const lim = (v, a, b) => v < a ? a : v > b ? b : v;
   const sorte = (a, b) => a + Math.random() * (b - a);
   const gauss = (m, d) => m + d * (Math.random() + Math.random() + Math.random() + Math.random() - 2) * 1.73;
+  const duracao = SO.duracao = id => ({ soco: 0.85, rasteira: 0.85, abraco: 0.9 })[id] || 0.6; // segundos que a pose da habilidade fica na tela
   const mistura = (a, b, k) => a + (b - a) * k;
   SO.lim = lim; SO.sorte = sorte;
 
@@ -11,7 +12,7 @@
     constructor(o) {
       Object.assign(this, { nome: '?', skin: 'mrotto', anim: 'acenar', bot: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: Math.PI, chao: false, ref: null,
         coiote: 0, buf: 0, dashT: 0, dashou: false, dax: 0, daz: 0, stun: 0, preso: 0, lanca: 0, imune: 0, cd: 0, vivo: true, chegou: 0, pos: 0,
-        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, tm: 0, remoto: false, time: null, ox: 0, oy: 0, oz: 0 }, o);
+        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, achatado: 0, cdm: 0, tm: 0, nv: null, remoto: false, time: null, ox: 0, oy: 0, oz: 0 }, o);
     }
   }
 
@@ -19,7 +20,7 @@
 
   class Mundo {
     constructor(cfg, jogadores) {
-      this.cfg = cfg; this.t = 0; this.solidos = []; this.moveis = []; this.zonas = []; this.perigos = []; this.bananas = []; this.ev = [];
+      this.cfg = cfg; this.t = 0; this.solidos = []; this.moveis = []; this.zonas = []; this.perigos = []; this.bananas = []; this.mochilas = []; this.ev = [];
       this.grav = F.gravidade * (cfg.grav || 1); this.vpulo = Math.sqrt(2 * F.gravidade * F.alturaPulo) * (cfg.grav ? Math.sqrt(cfg.grav) * 1.25 : 1);
       this.yMorte = -6; this.tempo = cfg.ondas ? Infinity : cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
       this.rnd = cfg.semente ? SO.semente(cfg.semente) : Math.random; // com semente, os blocos saem iguais em todos os celulares
@@ -64,9 +65,10 @@
       for (const p of V) if (p.vivo && !p.chegou && !p.remoto && !(p.volta > 0)) { this.regras(p, dt); if (p.vivo && p.y < this.yMorte) this.cair(p, 'queda'); }
       for (const b of this.bananas) {
         b.t += dt;
-        for (const p of V) if (!b.fim && p.vivo && !(p.volta > 0) && (p !== b.dono || b.t > 1.2) && (p === b.dono || !this.parceiros(p, b.dono)) && Math.hypot(p.x - b.x, p.z - b.z) < 0.6 && Math.abs(p.y - b.y) < 0.4) { b.fim = true; if (this.atordoar(p, 1)) { p.vx *= 1.8; p.vz *= 1.8; p.caido = 1; } }
+        for (const p of V) if (!b.fim && p.vivo && !(p.volta > 0) && (p !== b.dono || b.t > 1.2) && (p === b.dono || !this.parceiros(p, b.dono)) && Math.hypot(p.x - b.x, p.z - b.z) < 0.6 && Math.abs(p.y - b.y) < 0.4) { b.fim = true; const s = b.f || 1; if (this.atordoar(p, s)) { p.vx *= 1.8; p.vz *= 1.8; p.caido = s; } }
       }
       this.bananas = this.bananas.filter(b => !b.fim && b.t < 15);
+      if (this.mochilas.length) { for (const b of this.mochilas) { b.t -= dt; if (b.t <= 0 && !b.caiu) { b.caiu = true; this.achatar(b.q); } } this.mochilas = this.mochilas.filter(b => b.t > -0.5 && b.q.vivo); }
       if (this.t >= this.tempo) this.acabar();
       else if (this.cfg.times) this.checarTimes(); else this.checarFim();
     }
@@ -106,7 +108,7 @@
     quebrar(s, longe) { s.off = true; this.ev.push({ t: 'quebra', s, longe, x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: (s.z0 + s.z1) / 2 }); }
 
     mover(p, dt) {
-      for (const c of ['stun', 'preso', 'imune', 'cd', 'coiote', 'buf', 'caido', 'acaoT']) if (p[c] > 0) p[c] -= dt;
+      for (const c of ['stun', 'preso', 'imune', 'cd', 'coiote', 'buf', 'caido', 'acaoT', 'achatado', 'cdm']) if (p[c] > 0) p[c] -= dt;
       if (p.acaoT <= 0) p.acao = null;
       const livre = !(p.stun > 0) && !(p.preso > 0) && !(p.lanca > 0);
       let ix = p.ent.x, iz = p.ent.z; const m = Math.hypot(ix, iz);
@@ -116,7 +118,7 @@
       let z = null; if (p.chao) for (const q of this.zonas) if (p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && Math.abs(p.y - q.y) < 0.3) z = q;
       if (p.buf > 0 && livre) {
         if (p.chao || p.coiote > 0) { p.vy = this.vpulo; p.chao = false; p.coiote = 0; p.buf = 0; p.dashou = false; this.ev.push({ t: 'pulo', p }); }
-        else if (!p.dashou && p.novo) {
+        else if (!p.dashou && p.novo && !(p.achatado > 0)) {
           const l = Math.hypot(ix, iz);
           p.dax = l > 0.2 ? ix / l : Math.sin(p.dir); p.daz = l > 0.2 ? iz / l : Math.cos(p.dir);
           p.dashT = F.dashTempo; p.dashou = true; p.buf = 0; this.ev.push({ t: 'dash', p });
@@ -126,7 +128,7 @@
       if (p.lanca > 0) { p.lanca -= dt; if (p.lanca <= 0) { p.vx *= 0.3; p.vz *= 0.3; } }
       else if (p.dashT > 0) { p.dashT -= dt; p.vx = p.dax * F.dashVel; p.vz = p.daz * F.dashVel; p.vy = 0; }
       else {
-        const sp = F.velocidade * (z && z.t === 'tinta' ? 0.42 : 1);
+        const sp = F.velocidade * (z && z.t === 'tinta' ? 0.42 : 1) * (p.achatado > 0 ? SO.MOCHILA.lento : 1);
         const a = p.stun > 0 ? 5 : p.chao ? (z && z.t === 'gelo' ? 7 : 45) : 24;
         const tx = ix * sp, tz = iz * sp, ex = tx - p.vx, ez = tz - p.vz, e = Math.hypot(ex, ez), q = a * dt;
         if (e <= q) { p.vx = tx; p.vz = tz; } else { p.vx += ex / e * q; p.vz += ez / e * q; }
@@ -161,20 +163,23 @@
       const vy = 7 * Math.sqrt(this.grav / F.gravidade), T = 2 * vy / this.grav; p.vy = vy; p.lanca = T; p.vx = dx / T; p.vz = dz / T; p.chao = false; p.dashT = 0; p.dashou = true; p.buf = 0; this.ev.push({ t: 'mola', p });
     }
     atordoar(p, t) { if (p.remoto || p.imune > 0) return false; p.stun = Math.max(p.stun, t); p.dashT = 0; return true; }
+    /* mochila na cabeça: anda devagar e pula, mas sem dash e sem habilidades. Só o celular do próprio jogador decide; os outros recebem pela rede */
+    achatar(q) { if (q.remoto || !q.vivo || q.chegou || q.volta > 0 || q.imune > 0 || this.t - (q.tMoc == null ? -99 : q.tMoc) < SO.MOCHILA.folga) return; q.tMoc = this.t; q.achatado = SO.MOCHILA.achatado; q.dashT = 0; this.ev.push({ t: 'achatou', p: q }); }
     bater(p, vx, vz, vy = 4, t = 0.5) { if (p.stun > 0.25 || !this.atordoar(p, t)) return; p.vx = vx; p.vz = vz; p.vy = vy; p.chao = false; this.ev.push({ t: 'batida', p }); }
     cair(p, como) { // elimina (nas corridas, volta ao último ponto)
       if (p.remoto) return;
-      p.stun = p.preso = p.lanca = p.dashT = 0;
+      p.stun = p.preso = p.lanca = p.dashT = p.achatado = 0;
       this.ev.push({ t: 'elim', p, como, x: p.x, y: p.y, z: p.z });
       if (this.corrida) { p.volta = 0.9; return; }
       p.pos = this.vivos; p.vivo = false; p.tm = this.t; this.ordem.push(p);
     }
-    alvo(p, alc, frente) {
-      let m = null, md = alc;
+    alvo(p, alc, frente) { // frente: a mira conta mais que a distância
+      let m = null, md = frente ? 1e9 : alc;
       for (const q of this.jog) {
         if (q === p || this.parceiros(p, q) || !q.vivo || q.chegou || q.volta > 0 || Math.abs(q.y - p.y) > 1.6) continue;
         const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
-        if (d < md && (!frente || (dx * Math.sin(p.dir) + dz * Math.cos(p.dir)) / (d || 1) > 0.1)) { m = q; md = d; }
+        if (d >= alc) continue; if (!frente) { if (d < md) { m = q; md = d; } continue; }
+        const c = (dx * Math.sin(p.dir) + dz * Math.cos(p.dir)) / (d || 1), n = d * (1.3 - c); if (c > 0.1 && n < md) { m = q; md = n; }
       }
       return m;
     }
@@ -182,7 +187,7 @@
        Ninguém apanha de vários bots seguidos (SO.BOTS.folga) */
     brigar(p) {
       const ia = p.ia, t = this.t; if (this.cfg.emoteBots === false || t < ia.em || p.cd > 0 || p.stun > 0) return;
-      const l = this.cfg.emotes || ['soco'], q = this.alvo(p, 1.8), longe = !q && l.includes('raio') && this.alvo(p, 4.8, true), v = q || longe; if (!v) { ia.espera = 0; return; }
+      const l = this.cfg.emotes || ['soco'], q = this.alvo(p, 1.8), pesa = l.includes('mochila') && !(p.cdm > 0), longe = !q && (pesa || l.includes('raio')) && this.alvo(p, 4.8, true), v = q || longe; if (!v || p.achatado > 0) { ia.espera = 0; return; }
       if (t - (v.apanhou == null ? -9 : v.apanhou) < (v.bot ? SO.BOTS.folga / 2 : SO.BOTS.folga)) return;
       const chega = j => { let m = 99; for (const o of this.ondas || []) { const d = j.z - R - o.z; if (d > -0.3 && d < m) m = d; } return m / (this.ondas ? this.vel() : 1); }; // segundos até o próximo bloco alcançar
       const tv = chega(v), hora = !this.ondas || (tv > 0.1 && tv < 1.3);
@@ -191,6 +196,7 @@
       ia.espera = 0;
       const dx = v.x - p.x, dz = v.z - p.z, d = Math.hypot(dx, dz) || 1, x = v.x + dx / d * 3.8, laser = this.ondas && (x < 0 || x > this.W), contra = this.ondas && hora && dz < -0.3, peso = e => {
         if (e === 'raio') return longe ? 1 : hora ? 1 : 0.3;
+        if (e === 'mochila') return pesa ? (longe || hora ? 1 : 0.3) : 0;
         if (!q) return 0;
         if (e === 'soco' || e === 'chute') return laser ? (Math.random() < Math.pow(ia.h, 3) * 0.35 ? 3 : 0) : contra ? 1 + 2 * ia.h : 1; // empurrar para o laser é só para os muito bons
         if (e === 'rasteira') return hora && this.ondas ? 1 + 2 * ia.h : 1;
@@ -202,14 +208,16 @@
       ia.em = t + sorte(...SO.BOTS.pausaGolpe) / mistura(0.7, 1.5, ia.briga) / mistura(0.6, 1.3, ia.h); if (this.emote(p, id)) v.apanhou = t;
     }
     emote(p, id) {
-      if (!p.vivo || p.chegou || p.volta > 0 || p.cd > 0 || p.stun > 0) return false;
-      p.cd = 3; p.acao = id; p.acaoT = 0.6;
-      const em = { soco: [2, 0], rasteira: [2.4, 0], chute: [2, 0], abraco: [1.8, 0], raio: [5, 1] }[id], q = em && this.alvo(p, em[0], em[1]);
-      this.ev.push({ t: 'emote', p, id, q });
-      this.efeito(p, id, q); return true;
+      if (!p.vivo || p.chegou || p.volta > 0 || p.cd > 0 || p.stun > 0 || p.achatado > 0 || (id === 'mochila' && p.cdm > 0)) return false;
+      const n = this.nivel(p, id), q = this.mirado(p, id); if (id === 'mochila' && !q) return false; // sem ninguém na mira, não gasta
+      const rec = 1 - SO.NIVEIS.recarga * (n - 1); p.cd = SO.NIVEIS.espera * (id === 'mochila' ? 1 : rec); if (id === 'mochila') p.cdm = SO.MOCHILA.espera * rec; p.acao = id; p.acaoT = duracao(id);
+      this.ev.push({ t: 'emote', p, id, q, n });
+      this.efeito(p, id, q, n); return true;
     }
-    emoteLonge(p, id, q) { // emote de quem joga em outro celular: só mexe em quem é daqui
-      if (!p.vivo) return; p.acao = id; p.acaoT = 0.6; this.ev.push({ t: 'emote', p, id, q, longe: true }); this.efeito(p, id, q);
+    nivel(p, id) { return p.nv && p.nv[id] || 1; }
+    mirado(p, id) { const em = { soco: [2, 0], rasteira: [2.4, 0], chute: [2, 0], abraco: [1.8, 0], raio: [5, 1], mochila: [SO.MOCHILA.alcance + SO.MOCHILA.porNivel * (this.nivel(p, 'mochila') - 1), 1] }[id]; return em && this.alvo(p, em[0], em[1]); }
+    emoteLonge(p, id, q, n) { // emote de quem joga em outro celular: só mexe em quem é daqui
+      if (!p.vivo) return; p.acao = id; p.acaoT = duracao(id); n = Number.isInteger(n) ? lim(n, 1, SO.NIVEIS.maximo) : 1; this.ev.push({ t: 'emote', p, id, q, n, longe: true }); this.efeito(p, id, q, n);
     }
     /* posição que chegou pela rede: adianta só um pouco (quem muda de direção não passa do ponto) e guarda a diferença em ox, oy, oz, que o desenho desfaz aos poucos */
     receber(p, e, idade) {
@@ -222,20 +230,22 @@
       p.x += (x - p.x) * k; p.z += (z - p.z) * k; if (k === 1 || ar || !p.chao || Math.abs(y - p.y) > 0.3) p.y += (y - p.y) * (k === 1 ? 1 : 0.5);
       if (d < 8 && ia === !!e.volta) { p.ox += ax - p.x; p.oy += ay - p.y; p.oz += az - p.z; } else p.ox = p.oy = p.oz = 0;
       p.vx = e.vx; p.vz = e.vz; if (ar) { p.vy = e.vy - this.grav * idade; p.chao = false; } if (Math.hypot(e.ex, e.ez) < 0.15) p.dir = e.dir;
-      p.ent.x = e.ex; p.ent.z = e.ez; p.ent.pulo = false; p.volta = e.volta ? 1 : 0; p.imune = e.imune ? 0.3 : 0; p.lanca = e.lanca ? 0.3 : 0; p.stun = e.stun; p.preso = e.preso; p.caido = e.caido;
+      p.ent.x = e.ex; p.ent.z = e.ez; p.ent.pulo = false; p.volta = e.volta ? 1 : 0; p.imune = e.imune ? 0.3 : 0; p.lanca = e.lanca ? 0.3 : 0; p.stun = e.stun; p.preso = e.preso; p.caido = e.caido; p.achatado = e.achatado || 0;
       if (e.dash > 0) { const l = Math.hypot(e.vx, e.vz) || 1; p.dashT = e.dash; p.dax = e.vx / l; p.daz = e.vz / l; } else p.dashT = 0;
     }
-    efeito(p, id, q) {
+    efeito(p, id, q, nv) {
+      const f = 1 + SO.NIVEIS.forca * ((nv || 1) - 1); // nível de quem usou
       if (id === 'soco') p.imune = 1;
-      if (id === 'banana') { this.bananas.push({ x: p.x, y: p.y, z: p.z, t: 0, dono: p }); return; }
+      if (id === 'banana') { this.bananas.push({ x: p.x, y: p.y, z: p.z, t: 0, dono: p, f }); return; }
       if (!q) return;
       const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1;
       p.dir = Math.atan2(dx, dz);
-      if (id === 'soco') this.bater(q, dx / d * 8, dz / d * 8, 3, 0.55);
-      if (id === 'chute') this.bater(q, dx / d * 11, dz / d * 11, 5, 0.7);
-      if (id === 'rasteira' && this.atordoar(q, 1.1)) q.caido = 1.1;
-      if (id === 'raio' && this.atordoar(q, 1.2)) q.caido = 0;
-      if (id === 'abraco' && !(q.imune > 0)) { if (!q.remoto) q.preso = 1.3; if (!p.remoto) p.preso = 0.9; p.acaoT = 0.9; }
+      if (id === 'soco') this.bater(q, dx / d * 8 * f, dz / d * 8 * f, 3, 0.55);
+      if (id === 'chute') this.bater(q, dx / d * 11 * f, dz / d * 11 * f, 5, 0.7);
+      if (id === 'rasteira' && this.atordoar(q, 1.1 * f)) q.caido = 1.1 * f;
+      if (id === 'raio' && this.atordoar(q, 1.2 * f)) q.caido = 0;
+      if (id === 'mochila') this.mochilas.push({ q, de: p, t: SO.MOCHILA.queda });
+      if (id === 'abraco' && !(q.imune > 0)) { if (!q.remoto) q.preso = 1.3 * f; if (!p.remoto) p.preso = 0.9; p.acaoT = 0.9; }
     }
   }
 

@@ -12,7 +12,7 @@
     x: ic('<path d="M5 3l7 7 7-7 2 2-7 7 7 7-2 2-7-7-7 7-2-2 7-7-7-7z"/>')
   };
   /* ---------- progresso ---------- */
-  const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [], bloq: [], id: '', amigosR: [], bloqR: [], invisivel: false, som: true, ts: 0 });
+  const novo = () => ({ nome: '', gemas: SO.JOGADOR.gemas, trofeus: 0, coroas: 0, estrelas: 0, po: 0, coletado: 0, skins: [], emotes: [], niveis: {}, anims: [], eq: { skin: 'mrotto', emote: null, anim: 'acenar' }, skinsC: [], animsC: [], mapas: [], amigos: [], convites: [], bloq: [], id: '', amigosR: [], bloqR: [], invisivel: false, som: true, ts: 0 });
   const arrumar = s => {
     s.convites = s.convites.filter(c => c.id); // convites antigos eram de jogadores do computador
     const e = SO.PASSE.estrelasPorNivel, v = s.porNivel || 100; if (v !== e) s.estrelas = Math.ceil(s.estrelas * e / v); s.porNivel = e; // o nível mudou de tamanho: as Estrelas acompanham, para ninguém perder nível
@@ -47,17 +47,22 @@
 
   /* ---------- miniaturas e prévia ao vivo ---------- */
   const ret = { c: {}, fila: [] }; let R2, C2, K2, B2, alvoPrevia = null;
-  function ini2() { R2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R2.setPixelRatio(1); R2.setSize(360, 360, false); C2 = new THREE.Scene(); SO.luzes(C2); K2 = new THREE.PerspectiveCamera(30, 1, .1, 30); B2 = new SO.Boneco(SO.SKINS[0]); C2.add(B2); }
-  function des2(skin, pose, t, longe) { if (SO.EMOTES.some(e => e.id === pose)) t %= .6; B2.vestir(skin); B2.rotation.y = .35; K2.position.set(0, 1.35, longe ? 6.6 : 4.9); K2.lookAt(0, longe ? 1.1 : .9, 0); typeof pose === 'string' ? B2.pose(pose, t) : B2.poseCriada(pose, t); R2.render(C2, K2); }
-  const TP = { soco: .15, chute: .2, rasteira: .1, abraco: .3, banana: .2, raio: .05, seissete: .25, fortwo: .3, takel: .15, floss: .2, dab: .5, salute: .6, hype: .2, default: .2, orange: .5, electro: .15 };
+  function ini2() { R2 = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true }); R2.setPixelRatio(1); R2.setSize(360, 360, false); C2 = new THREE.Scene(); SO.luzes(C2); K2 = new THREE.PerspectiveCamera(30, 1, .1, 30); B2 = new SO.Boneco(SO.SKINS[0]); B2.demo = true; C2.add(B2); }
+  SO.cicloDe = id => ({ soco: 1.15, rasteira: 1.15, mochila: 1.8 })[id] || 1.1;
+  const minhaSkin = () => SO.P ? SO.P.hum[0].skinD : SO.skinDe(S.eq.skin);
+  function des2(skin, pose, t, longe) { if (SO.EMOTES.some(e => e.id === pose)) { t = Math.min(t % SO.cicloDe(pose), SO.cicloDe(pose) - .2); B2.nome = meuNome(); } B2.vestir(skin); B2.rotation.y = .35; K2.position.set(0, 1.35, longe ? 6.6 : 4.9); K2.lookAt(0, longe ? 1.1 : .9, 0); typeof pose === 'string' ? B2.pose(pose, t) : B2.poseCriada(pose, t); R2.render(C2, K2); }
+  const TP = { chute: .3, rasteira: .4, abraco: .3, banana: .2, raio: .2, mochila: .7, seissete: .25, fortwo: .3, takel: .15, floss: .2, dab: .5, salute: .6, hype: .2, default: .2, orange: .5, electro: .15 };
   const costas = { c: null };
+  const chaveMini = k => k[0] === 'e' ? `${k}|${minhaSkin().id}|${meuNome()}` : k; // as habilidades mostram a sua skin e o seu nome
+  function fotoLuva() { const g = new THREE.Group(), l = SO.objLuva(meuNome()); l.rotation.set(Math.PI / 2, Math.PI, 0); g.add(l); g.rotation.set(-.12, .12, -.12); g.position.y = .98; B2.visible = false; C2.add(g); K2.position.set(0, .95, 2.7); K2.lookAt(0, .87, 0); R2.render(C2, K2); C2.remove(g); B2.visible = true; }
+  function fotoBanana() { const g = new THREE.Group(), a = SO.objBanana(), b = SO.objCasca(); a.position.set(.02, .98, -.1); a.rotation.set(.1, -.25, -.35); a.scale.setScalar(1.1); b.position.set(-.02, .3, .2); b.rotation.y = .5; b.scale.setScalar(.95); g.add(a, b); B2.visible = false; C2.add(g); K2.position.set(0, 1.9, 3.1); K2.lookAt(0, .92, 0); R2.render(C2, K2); C2.remove(g); B2.visible = true; }
   function fazMini(k) {
-    if (ret.c[k]) return ret.c[k]; const [t, id] = k.split(':'); const sk = SO.skinDe(S.eq.skin);
+    const g = chaveMini(k); if (ret.c[g]) return ret.c[g]; const [t, id] = k.split(':');
     if (!R2) ini2();
-    if (t === 's') des2(SO.skinDe(id), 'parado', 0); else if (t === 'e') des2(SO.SKINS[0], id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
-    const c = costas.c || (costas.c = document.createElement('canvas')); c.width = c.height = 180; c.getContext('2d').drawImage(R2.domElement, 0, 0, 180, 180); return ret.c[k] = c.toDataURL();
+    if (t === 's') des2(SO.skinDe(id), 'parado', 0); else if (k === 'e:soco') fotoLuva(); else if (k === 'e:banana') fotoBanana(); else if (t === 'e') des2(minhaSkin(), id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
+    const c = costas.c || (costas.c = document.createElement('canvas')); c.width = c.height = 180; c.getContext('2d').drawImage(R2.domElement, 0, 0, 180, 180); return ret.c[g] = c.toDataURL();
   }
-  const mini = k => ret.c[k] ? `<img src="${ret.c[k]}" alt="">` : `<img data-m="${k}" alt="">`; SO.mini = mini;
+  const mini = k => ret.c[chaveMini(k)] ? `<img src="${ret.c[chaveMini(k)]}" alt="">` : `<img data-m="${k}" alt="">`; SO.mini = mini;
   SO.quadroUI = t => { // chamado a cada quadro
     const l = document.querySelectorAll('img[data-m]'); for (let i = 0; i < Math.min(3, l.length); i++) { const k = l[i].dataset.m; l[i].src = fazMini(k); l[i].removeAttribute('data-m'); }
     if (alvoPrevia && alvoPrevia.el.isConnected) { const q = alvoPrevia.f(); des2(q.skin, q.pose, t, q.longe); }
@@ -99,6 +104,9 @@
   function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); encher(); if (mesmo) $('#painel .rolar').scrollTop = y; }
   const fechar = SO.fecharPainel = () => { SO.pararHino(); atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
   const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
+  const btEvoluir = id => { const n = SO.nivelDe(id); return n >= SO.NIVEIS.maximo ? '<button class="bt cinza" disabled>Máximo</button>' : `<button class="bt verde" data-a="evoluir" data-v="${id}">Evoluir ${I.gema}${SO.NIVEIS.precos[n - 1]}</button>`; };
+  const txNivel = id => { const n = SO.nivelDe(id); return `<span class="nvl">Nível ${n}<i>${Array.from({ length: SO.NIVEIS.maximo }, (_, i) => `<u class="${i < n ? 'on' : ''}"></u>`).join('')}</i></span>`; };
+  const regraNivel = 'Cada nível recarrega 10% mais rápido e bate 10% mais forte. A Mochila Pesada alcança mais longe. O nível vale em todos os modos.';
   const ORD = ['especial', 'mitica', 'lendaria', 'epica', 'incomum', 'rara', 'comum'];
   let abaLoja = 'skins', abaPers = 'skins';
   const abas = (l, at, ac) => `<div class="abas">${l.map(([i, n]) => `<button class="bt ${i === at ? 'sel' : ''}" data-a="${ac}" data-v="${i}">${n}</button>`).join('')}</div>`;
@@ -122,8 +130,9 @@
     nome() { painel(S.nome ? 'Trocar nome' : 'Como você quer se chamar?', `<label class="campo">Seu nome no jogo<input id="meuNome" maxlength="14" spellcheck="false" value="${esc(S.nome)}" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Até 14 letras"></label><p class="dica" style="margin-bottom:12px">Ele aparece em cima do seu personagem. Você pode trocar quando quiser, tocando no seu nome no menu.</p><button class="bt laranja grande largo" data-a="salvarNome">${S.nome ? 'Salvar' : 'Jogar'}</button>`, { peq: 1 }); $('#meuNome').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ACOES.salvarNome(); }); },
     perfil() {
       const p = patente(S.po), prox = SO.PATENTES.find(q => q[1] > S.po);
-      painel(meuNome(), `<div class="resumo"><div>Patente<b class="n">${p[0]}</b>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Pontos Otto<b class="n">${S.po}</b></div><div>Troféus<b class="n">${S.trofeus}</b></div><div>Coroas<b class="n">${S.coroas}</b></div></div><button class="bt" data-a="nome" style="margin-right:8px">Trocar nome</button><button class="bt ${S.som ? 'verde' : 'cinza'}" data-a="som">Som: ${S.som ? 'ligado' : 'desligado'}</button><button class="bt laranja largo" data-a="ranking" style="margin-top:12px">Classificação Global</button>`);
+      painel(meuNome(), `<div class="resumo"><div>Patente<b class="n">${p[0]}</b>${prox ? `Faltam ${prox[1] - S.po} PO para ${prox[0]}` : 'Patente máxima'}</div><div>Pontos Otto<b class="n">${S.po}</b></div><div>Troféus<b class="n">${S.trofeus}</b></div><div>Coroas<b class="n">${S.coroas}</b></div></div><button class="bt" data-a="nome" style="margin-right:8px">Trocar nome</button><button class="bt ${S.som ? 'verde' : 'cinza'}" data-a="som">Som: ${S.som ? 'ligado' : 'desligado'}</button><button class="bt laranja largo" data-a="ranking" style="margin-top:12px">Classificação Global</button><button class="bt verde largo" data-a="codigo" style="margin-top:8px">Tenho um código</button>`);
     },
+    codigo() { painel('Código de presente', `<label class="campo">Código<input id="cPresente" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Escreva as letras"></label><button class="bt laranja grande largo" data-a="usarCodigo">Ganhar</button>`, { peq: 1, gemas: 1, volta: 'perfil' }); $('#cPresente').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ACOES.usarCodigo(); }); },
     ranking() { painel('Classificação Global', '<div id="vivo"></div>'); },
     jogador(v) {
       const j = SO.ranking.jogador(v), sel = SO.selo; if (!j) return TELAS.ranking();
@@ -148,11 +157,11 @@
           SO.COLECAO.map(([t, l]) => `<h3>${t}</h3><div class="grade ${ab ? '' : 'presa'}">${l.map(x => cartao('s:' + x.id, nm(x), x.r, S.skins.includes(x.id) ? '<button class="bt cinza" disabled>Comprado</button>' : ab ? `<button class="bt laranja" data-a="comprar" data-t="skins" data-v="${x.id}">${I.gema}${SO.PRECOS[x.r]}</button>` : `<button class="bt cinza" disabled>${I.gema}${SO.PRECOS[x.r]}</button>`)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
       }
       const L = LISTA[abaLoja]; const meu = { skins: S.skins, emotes: S.emotes, anims: S.anims }[abaLoja];
-      painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : SO.temHino(x.id) ? `<button class="bt branco" data-a="ouvir" data-v="${x.id}">Ouvir</button>` : ''}${meu.includes(x.id) ? `<button class="bt cinza" disabled>Comprado</button>` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.PRECOS[r]}</button>`}`, x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
+      painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : SO.temHino(x.id) ? `<button class="bt branco" data-a="ouvir" data-v="${x.id}">Ouvir</button>` : ''}${meu.includes(x.id) ? `${abaLoja === 'emotes' ? btEvoluir(x.id) : '<button class="bt cinza" disabled>Comprado</button>'}` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.precoDe(x)}</button>`}`, abaLoja === 'emotes' ? x.txt + (meu.includes(x.id) ? txNivel(x.id) : '') : x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
     },
     personalizar() {
       const L = { skins: minhasSkins(), emotes: meusEmotes(), anims: minhasAnims() }[abaPers], eq = S.eq[EQ[abaPers]];
-      painel('Personalizar', `<div class="dupla"><div><div class="previa"></div></div><div>${abaPers === 'emotes' ? '' : `<button class="bt laranja largo" style="margin-bottom:12px" data-a="${abaPers === 'skins' ? 'criarSkin' : 'criarAnim'}">${abaPers === 'skins' ? 'Criar Skin' : 'Criar Animação'} ${I.gema}${SO.PRECO_CRIAR}</button>`}${L.length ? `<div class="grade">${L.map(x => cartao(PRE[abaPers] + x.id, nm(x), x.r, x.id === eq ? `<button class="bt cinza" disabled>Equipado</button>` : `<button class="bt" data-a="equipar" data-v="${x.id}">Equipar</button>`, '', x.id === eq)).join('')}</div>` : '<p class="dica">Você ainda não comprou nenhum emote. Eles ficam na Loja.</p>'}</div></div>`, { gemas: 1, abas: abas([['skins', 'Skins'], ['emotes', 'Emotes'], ['anims', 'Animações']], abaPers, 'abaPers') });
+      painel('Personalizar', `<div class="dupla"><div><div class="previa"></div></div><div>${abaPers === 'emotes' ? '' : `<button class="bt laranja largo" style="margin-bottom:12px" data-a="${abaPers === 'skins' ? 'criarSkin' : 'criarAnim'}">${abaPers === 'skins' ? 'Criar Skin' : 'Criar Animação'} ${I.gema}${SO.PRECO_CRIAR}</button>`}${abaPers === 'emotes' && L.length ? `<p class="dica" style="margin-bottom:10px">${regraNivel}</p>` : ''}${L.length ? `<div class="grade">${L.map(x => cartao(PRE[abaPers] + x.id, nm(x), x.r, (x.id === eq ? `<button class="bt cinza" disabled>Equipado</button>` : `<button class="bt" data-a="equipar" data-v="${x.id}">Equipar</button>`) + (abaPers === 'emotes' ? btEvoluir(x.id) : ''), abaPers === 'emotes' ? txNivel(x.id) : '', x.id === eq)).join('')}</div>` : '<p class="dica">Você ainda não comprou nenhum emote. Eles ficam na Loja. Depois de comprar, dá para evoluir até o nível ${SO.NIVEIS.maximo}.</p>'}</div></div>`, { gemas: 1, abas: abas([['skins', 'Skins'], ['emotes', 'Emotes'], ['anims', 'Animações']], abaPers, 'abaPers') });
       previa(() => { const a = SO.animDe(S.eq.anim); return { skin: SO.skinDe(S.eq.skin), pose: abaPers === 'skins' ? 'parado' : abaPers === 'anims' ? a.passos || a.id : S.eq.emote || 'parado', longe: abaPers !== 'skins' }; });
     },
     passe() {
@@ -236,7 +245,7 @@
     doar() {
       const N = SO.rede; if (!N.conectada() || !SO.temporada.certo()) return vaz('Conectando… Se demorar, confira a sua internet.'); const q = simples(doarNome), todos = praDoar(), a = SO.temporada.agora();
       const l = todos.filter(p => !q || p.k.includes(q)).sort((x, y) => (y.k === q) - (x.k === q)).slice(0, 20), iguais = todos.filter(p => p.k === q).length > 1;
-      const est = x => x.gratis && x.e !== 'ok' ? (x.e === 'voltou' || a > x.f ? 'O presente não foi pego a tempo' : 'Presente do jogo em seu nome. Esperando a pessoa abrir o jogo') : x.e === 'ok' ? 'Entregue' : x.e === 'voltou' ? 'Não foi pega. As gemas voltaram para você' : a > x.f ? 'O prazo acabou. As gemas já vão voltar para você' : `Esperando a pessoa abrir o jogo. Se não abrir em ${Math.ceil((x.f - a) / 864e5)} dia${x.f - a > 864e5 ? 's' : ''}, as gemas voltam`;
+      const est = x => x.e === 'ok' ? 'Entregue' : x.e === 'voltou' ? 'Não foi pega. As gemas voltaram para você' : a > x.f ? 'O prazo acabou. As gemas já vão voltar para você' : `Esperando a pessoa abrir o jogo. Se não abrir em ${Math.ceil((x.f - a) / 864e5)} dia${x.f - a > 864e5 ? 's' : ''}, as gemas voltam`;
       return `<h3>${q ? 'Jogadores com esse nome' : 'Ou toque em um jogador'}</h3>` + (iguais && !doarId ? vaz('Tem mais de uma pessoa com esse nome. Toque na certa. O código aparece nesta tela, no celular da pessoa.') : '') +
         (l.map(p => `<button class="linha ${p.id === doarId ? 'eu' : ''}" data-a="doarPara" data-v="${p.id}">${SO.seloCara(p.po)}<span class="n">${esc(p.n)}<small>${p.sub}</small></span></button>`).join('') || vaz(!SO.doar.pronta() ? 'Procurando jogadores…' : q ? 'Ninguém com esse nome. A pessoa precisa ter aberto o jogo pelo link pelo menos uma vez.' : 'Ninguém apareceu ainda.')) +
         ((S.doacoes || []).length ? `<h3>Suas doações</h3>${S.doacoes.map(x => ln(x.n, `<b>${SO.gemasTxt(x.q)}</b>`, est(x))).join('')}` : '') + `<p class="dica" style="margin-top:10px">Seu código: <b>${codigo(N.id)}</b></p>`;
@@ -317,7 +326,8 @@
     som() { S.som = !S.som; gravar(); abrir('perfil'); },
     cheia() { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; const nao = () => aviso('Este aparelho não deixa abrir em tela cheia por aqui'); if (f) { const p = f.call(e); if (p && p.catch) p.catch(nao); } else nao(); } },
     abaLoja(d) { abaLoja = d.v; abrir('loja'); $('#painel .rolar').scrollTop = 0; }, abaPers(d) { abaPers = d.v; abrir('personalizar'); $('#painel .rolar').scrollTop = 0; },
-    comprar(d) { const x = (d.t === 'skins' ? SO.CAMISAS : LISTA[d.t]).find(x => x.id === d.v), p = SO.PRECOS[x.r]; if (SO.NOVAS.includes(x) && !abriu()) return; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); if (abriu() && S.colecao === 1) { S.colecao = 2; gravar(); return abrir('colecaoAbriu'); } abrir('loja'); },
+    comprar(d) { const x = (d.t === 'skins' ? SO.CAMISAS : LISTA[d.t]).find(x => x.id === d.v), p = SO.precoDe(x); if (SO.NOVAS.includes(x) && !abriu()) return; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); if (abriu() && S.colecao === 1) { S.colecao = 2; gravar(); return abrir('colecaoAbriu'); } abrir('loja'); },
+    evoluir(d) { const e = SO.evoluir(d.v); if (e === 'gemas') return semGemas(); if (e) return; SO.som('vitoria'); aviso(`${nm(SO.EMOTES.find(x => x.id === d.v))} subiu para o nível ${SO.nivelDe(d.v)}!`, 'bom'); abrir(atual); },
     equipar(d) { S.eq[EQ[abaPers]] = d.v; gravar(); SO.vestirLobby(); abrir('personalizar'); },
     ouvir(d) { if (!S.som) return aviso('O som está desligado. Ligue tocando no seu nome.'); SO.hino(d.v); },
     testar(d) { SO.testando = { id: d.v, emote: d.t === 'emotes' }; fechar(); }, pararTeste() { SO.testando = null; lobby(); abrir('loja'); },
@@ -329,6 +339,7 @@
       const y = $('#painel .rolar').scrollTop; gravar(); SO.som('moeda'); aviso([...it.map(x => x[2]), g && `+${g} gemas`].filter(Boolean).join(' e ') + (it.length ? '. Está em Personalizar' : ''), 'bom'); abrir('passe'); $('#painel .rolar').scrollTop = y;
     },
     doar: () => abrir('doar'), doarPara(d) { const p = praDoar().find(p => p.id === d.v); if (!p) return; doarId = p.id; doarNome = $('#dNome').value = p.n; encher(); $('#painel .rolar').scrollTop = 0; if (!$('#qGemas').value) $('#qGemas').focus(); },
+    codigo: () => abrir('codigo'), async usarCodigo() { const r = await SO.doar.codigo($('#cPresente').value); if (r.erro) return aviso(r.erro, 'ruim'); SO.som('moeda'); aviso(`Você ganhou ${SO.gemasTxt(r.q)}!`, 'bom'); abrir('perfil'); },
     confirmarDoar() {
       const q = lerQtd($('#qGemas').value), k = simples(doarNome), ruim = t => aviso(t, 'ruim'); if (!k) return ruim('Escreva o nome da pessoa'); if (!SO.rede.conectada()) return ruim('Sem conexão agora. Tente de novo.');
       const todos = praDoar(), l = todos.filter(p => p.k === k); let p = l.find(p => p.id === doarId);

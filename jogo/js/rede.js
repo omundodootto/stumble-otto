@@ -253,7 +253,7 @@
       b.setUint8(0, this.i); b.setUint16(1, this.sq = this.sq + 1 & 65535); b.setUint16(3, this.pid); b.setFloat32(5, m.t); b.setUint8(9, l.length); let o = CAB;
       for (const [p, k] of l) {
         b.setUint8(o, k); [p.x, p.y, p.z, p.vx, p.vy, p.vz, p.dir * 10].forEach((v, j) => b.setInt16(o + 1 + j * 2, q100(v))); b.setInt8(o + 15, SO.lim(p.ent.x, -1, 1) * 100); b.setInt8(o + 16, SO.lim(p.ent.z, -1, 1) * 100);
-        b.setUint8(o + 17, (p.vivo ? 1 : 0) | (p.chao ? 2 : 0) | (p.imune > 0 ? 4 : 0) | (p.volta > 0 ? 8 : 0) | (p.chegou ? 16 : 0) | (p.lanca > 0 ? 32 : 0)); [p.stun, p.preso, p.caido, p.dashT, 0].forEach((v, j) => b.setUint8(o + 18 + j, SO.lim(Math.round(v * 50), 0, 255))); b.setFloat32(o + 23, p.tm || 0); o += TAM;
+        b.setUint8(o + 17, (p.vivo ? 1 : 0) | (p.chao ? 2 : 0) | (p.imune > 0 ? 4 : 0) | (p.volta > 0 ? 8 : 0) | (p.chegou ? 16 : 0) | (p.lanca > 0 ? 32 : 0)); [p.stun, p.preso, p.caido, p.dashT, p.achatado].forEach((v, j) => b.setUint8(o + 18 + j, SO.lim(Math.round(v * 50), 0, 255))); b.setFloat32(o + 23, p.tm || 0); o += TAM;
       }
       const c = new Uint8Array(b.buffer), t = `${BASE}s/${N.sala ? N.sala.cod : ''}/b`; for (const d of N.direto.values()) d.mandar(c); if (N.sala && pelo) N.linhas.forEach(x => { if (x.ws && x.ws.bufferedAmount < 1500) x.publicar(t, c); });
     }
@@ -263,19 +263,19 @@
       const t = b.getFloat32(5), n = b.getUint8(9); if (c.length !== CAB + n * TAM || !Number.isFinite(t)) return; r.t = t; const m = this.m, idade = SO.lim(m.t - t, 0, .35);
       for (let i = 0, o = CAB; i < n; i++, o += TAM) {
         const k = b.getUint8(o), p = m.jog[k]; if (!p || !p.remoto || (k < this.ng ? k !== de : false)) continue; const v = j => b.getInt16(o + 1 + j * 2) / 100, f = b.getUint8(o + 17), tm = b.getFloat32(o + 23), T = j => b.getUint8(o + 18 + j) / 50;
-        m.receber(p, { x: v(0), y: v(1), z: v(2), vx: v(3), vy: v(4), vz: v(5), dir: v(6) / 10, ex: b.getInt8(o + 15) / 100, ez: b.getInt8(o + 16) / 100, vivo: f & 1, chao: f & 2, imune: f & 4, volta: f & 8, chegou: f & 16, lanca: f & 32, stun: T(0), preso: T(1), caido: T(2), dash: T(3), tm: Number.isFinite(tm) && tm > 0 ? tm : 0 }, idade);
+        m.receber(p, { x: v(0), y: v(1), z: v(2), vx: v(3), vy: v(4), vz: v(5), dir: v(6) / 10, ex: b.getInt8(o + 15) / 100, ez: b.getInt8(o + 16) / 100, vivo: f & 1, chao: f & 2, imune: f & 4, volta: f & 8, chegou: f & 16, lanca: f & 32, stun: T(0), preso: T(1), caido: T(2), dash: T(3), achatado: T(4), tm: Number.isFinite(tm) && tm > 0 ? tm : 0 }, idade);
       }
     }
     evento(e) { // acontecimentos únicos: emote, porta quebrada, piso pisado
       let d = null; const m = this.m;
-      if (e.t === 'emote' && !e.longe && !e.p.remoto) d = { i: m.jog.indexOf(e.p), id: e.id, q: e.q ? m.jog.indexOf(e.q) : -1 };
+      if (e.t === 'emote' && !e.longe && !e.p.remoto) d = { i: m.jog.indexOf(e.p), id: e.id, q: e.q ? m.jog.indexOf(e.q) : -1, nv: e.n };
       if ((e.t === 'quebra' || e.t === 'pisou') && e.s && !e.longe) d = { s: e.s.onda ? [e.s.onda.id, e.s.r, e.s.c] : m.solidos.indexOf(e.s) };
       if (d && N.sala) falar(`s/${N.sala.cod}/j`, Object.assign({ t: 'ev', pid: this.pid, e: e.t }, d));
     }
     ouvirEv(o) {
       const m = this.m; if (!m || o.pid !== this.pid) return;
       if (o.e === 'caiu') { if (o.i === this.i && SO.P.cfg.gente.some(g => g.id === o.de)) this.cair(); return; } // os outros já me tiraram da partida
-      if (o.e === 'emote') { const p = m.jog[o.i]; if (p && p.remoto && SO.P.cfg.emotes.includes(o.id)) m.emoteLonge(p, o.id, m.jog[o.q]); return; }
+      if (o.e === 'emote') { const p = m.jog[o.i]; if (p && p.remoto && SO.P.cfg.emotes.includes(o.id)) m.emoteLonge(p, o.id, m.jog[o.q], o.nv); return; }
       const s = Array.isArray(o.s) ? (m.ondas || []).flatMap(w => w.id === o.s[0] ? w.cels : []).find(c => c.r === o.s[1] && c.c === o.s[2]) : m.solidos[o.s]; if (!s || s.off) return;
       if (o.e === 'quebra' && s.rachado) m.quebrar(s, true); if (o.e === 'pisou' && s.pisou) s.pisou(null, true);
     }
