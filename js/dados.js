@@ -50,8 +50,8 @@ SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liber
 SO.TIMES = { padrao: ['gremio', 'flamengo'], porTime: 3, maximo: 5, noRanqueado: 2 }; // noRanqueado = jogadores por time quando o sorteio do Ranqueado dá Time contra Time
 SO.EVENTO_BOTS = 10; // jogadores do computador em um Evento; os amigos da sala entram além deles
 SO.BOTS = {
-  normal: 0.5, facil: 0.42, evento: 0.45,
-  ranqueado: [0.24, 0.38, 0.48, 0.56, 0.64, 0.74, 0.92], // uma por patente: Bronze é fácil, sobe um pouco a cada uma e Lenda Otto é bem difícil
+  normal: 0.58, facil: 0.48, evento: 0.52,
+  ranqueado: [0.27, 0.44, 0.55, 0.63, 0.71, 0.8, 0.92], // uma por patente: Bronze é fácil, sobe um pouco a cada uma e Lenda Otto é bem difícil
   porTemporada: 0.015, tetoTemporada: 0.09, maximo: 0.92, // no Ranqueado: quanto os bots melhoram a cada temporada, o máximo que isso soma (chega na 7ª) e o limite geral, para sempre dar para ganhar
   variacao: 0.13,
   pausaGolpe: [4, 10], // segundos entre uma habilidade (soquinho, rasteira, raio...) e outra de cada bot
