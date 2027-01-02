@@ -5,6 +5,7 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  const pag=async(c,nome)=>{const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>erros.push(e.message));await p.goto('http://localhost:9000/');if(nome){await p.fill('#meuNome',nome);await p.tap('[data-a=salvarNome]');await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel())}await p.waitForFunction(()=>SO.rede.conectada()&&SO.temporada.certo());return p};
  const gm=p=>p.evaluate(()=>SO.S().gemas),doa=(p,id,q)=>p.evaluate(([id,q])=>SO.doar.enviar(id,'Vi',q),[id,q]);
  const cJ=await ctx(),cV=await ctx();let J=await pag(cJ,'Cadotto'),V=await pag(cV,'Vi');await J.evaluate(()=>{SO.S().gemas=100;SO.gravar();SO.lobby()});await V.screenshot({path:'d0.png'});
+ if(PARTE.includes('1')){const r=await J.evaluate(async()=>{SO.ACOES.perfil();const b=!!document.querySelector('[data-a=codigo]');SO.fecharPainel();return[b,(await SO.doar.codigo('QUALQUER')).erro,SO.S().gemas]});ok(!r[0]&&r[1]&&r[2]===100,'sem códigos: botão some e nada é dado')}
  const idV=await V.evaluate(()=>SO.rede.id),idJ=await J.evaluate(()=>SO.rede.id);
  await J.evaluate(id=>{SO.S().amigosR.push({id,n:'Vi'});SO.gravar()},idV);
  if(PARTE.includes('1')){ // pela tela, com os dois dentro

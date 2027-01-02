@@ -42,7 +42,8 @@ SO.RANQ_VAGAS = 4; // jogadores em uma partida do Ranqueado (com amigos, cabe a 
 /* Arena do Ranqueado: maior que a do Clássico (8 x 16), com lasers nas bordas. Com semLaser: true os lasers somem e quem passa da borda cai. A largura deve ser múltiplo de 4. */
 SO.RANQ_ARENA = { largura: 12, comprimento: 20, semLaser: false };
 SO.ranqMapas = () => SO.MAPAS.filter(m => m.tipo === 'bloco'); // o Ranqueado sorteia entre todos os Block Dash
-SO.RANQ_ESTRELAS = 5; // Estrelas do Stumble Pass para quem vence uma partida do Ranqueado
+SO.RANQ_ESTRELAS = [40, 25, 15, 5]; // Estrelas do Stumble Pass pelo lugar no Ranqueado (do 4º para baixo vale o último número)
+SO.RANQ_ESTRELAS_TIMES = [40, 15]; // no Time contra Time do Ranqueado: cada um do time que ganha, cada um do time que perde
 SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liberadas para todos nos Eventos (até 4, uma por botão). Para trocar, use os ids de SO.EMOTES
 /* Time contra Time (Clássico e salas com amigos): camisas que já vêm escolhidas, jogadores por time e o máximo por time.
    A camisa é emprestada só durante a partida, mesmo para quem não comprou. Com mais amigos de um lado, os times crescem. */
@@ -67,7 +68,7 @@ SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.
 SO.DOAR = { dias: 7, maximo: 99999, calma: 30000 };
 /* Códigos de presente, digitados em perfil > "Tenho um código". Aqui fica só o resumo SHA-256 de 'stumble-otto:' + CÓDIGO (letras maiúsculas),
    porque este arquivo é público. Cada aparelho usa cada código uma vez. Para criar outro, acrescente uma linha; nunca reaproveite. */
-SO.CODIGOS = [{ h: '37a785a2a72cfd3099fe604d5a0a65b80a1c88ad513c325ca011adc135fcdf01', q: 500 }];
+SO.CODIGOS = []; // vazio: nenhum código vale e o botão some. Modelo: { h: 'resumo', q: 500 }
 
 /* Temporada do Ranqueado: a cada 7 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
    posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
@@ -81,13 +82,17 @@ SO.RARIDADES = {
   comum: { nome: 'Comum', cor: '#7b8794' }, inicial: { nome: 'Inicial', cor: '#ff7a1a' }, criada: { nome: 'Criada por você', cor: '#0aa5a5' }
 };
 SO.PRECO_CRIAR = 67;
-/* STUMBLE PASS. Todo nível dá gemas (nível x gemasPorNivel). Ao mudar estrelasPorNivel, as Estrelas de quem já joga são convertidas sozinhas, e ninguém perde nível.
+/* STUMBLE PASS. Reinicia a cada "dias" dias, à meia-noite de Brasília, contando de "inicio" (não mude com gente jogando): Estrelas e níveis voltam a zero;
+   skins, comemorações e gemas já ganhas ficam, e o que faltava coletar é entregue. Todo nível dá gemas: 10 do nível 1 ao 10, 20 do 11 ao 20... 100 do 91 ao 100. Ao mudar estrelasPorNivel, as Estrelas de quem já joga são convertidas sozinhas, e ninguém perde nível.
    premios = { nível: { skin: 'id', anim: 'id' } }, ids das listas abaixo. Quem já passou do nível pode coletar um prêmio posto depois. */
-SO.PASSE = { estrelasPorNivel: 200, gemasPorNivel: 10, niveis: 50, premios: {
+SO.PASSE = { estrelasPorNivel: 200, gemas: nivel => Math.ceil(nivel / 10) * 10, niveis: 100, inicio: '2027-01-02T00:00:00-03:00', dias: 45, premios: {
   1: { skin: 'avai' }, // pedido do Julio
   3: { skin: 'mirassol' }, 5: { anim: 'electro' }, 8: { skin: 'bahia' }, 10: { skin: 'chapecoense' }, 13: { anim: 'floss' },
   16: { skin: 'internacional' }, 20: { anim: 'orange' }, 25: { skin: 'liverpool' }, 30: { skin: 'corinthians' },
-  35: { anim: 'takel' }, 40: { skin: 'argentina' }, 45: { skin: 'psg' }, 50: { skin: 'brasil', anim: 'seissete' }
+  35: { anim: 'takel' }, 40: { skin: 'argentina' }, 45: { skin: 'psg' }, 50: { skin: 'brasil', anim: 'seissete' },
+  // daqui para cima, camisas da coleção Novos times, que o Ranqueado não dá
+  55: { skin: 'figueirense' }, 60: { skin: 'coritiba' }, 65: { skin: 'goias' }, 70: { skin: 'benfica' }, 75: { skin: 'boca' }, 80: { skin: 'river' },
+  85: { skin: 'inter' }, 90: { skin: 'arsenal' }, 95: { skin: 'chelsea' }, 100: { skin: 'portugal', anim: 'fortwo' }
 } };
 SO.PO = [100, 50, 20, 1];
 SO.PO_TIMES = [100, 20]; // Time contra Time no Ranqueado: cada um do time que ganha, cada um do time que perde (pedido do Julio)
