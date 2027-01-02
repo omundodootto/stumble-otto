@@ -37,6 +37,10 @@
     if (s.d === 'h') { const n = C.length === 2 ? 5 : 6, l = h / n; for (let i = 0; i < n; i++) ret(0, y0 + i * l, W, l + 1, C[i % C.length]); }
     if (s.d === 'faixa') for (const m of [W / 2, 0, W]) { ret(m - 36, y0, 72, h, C[2] || C[1]); ret(m - 26, y0, 52, h, C[1]); }
     if (s.d === 'diagonal') { g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip(); g.strokeStyle = C[1]; g.lineWidth = 24; for (const [a, b] of [[W / 2 - 74, W / 2 + 74], [W + 74, W - 74], [74, -74]]) { g.beginPath(); g.moveTo(a, y0 - 8); g.lineTo(b, y1 + 8); g.stroke(); } g.restore(); }
+    if (s.d === 'diagonal2') { g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip(); g.strokeStyle = C[1]; g.lineWidth = 24; for (const [a, b] of [[W / 2 + 74, W / 2 - 74], [W - 74, W + 74], [-74, 74]]) { g.beginPath(); g.moveTo(a, y0 - 8); g.lineTo(b, y1 + 8); g.stroke(); } g.restore(); }
+    if (s.d === 'banda') ret(0, y0 + 26, W, 26, C[1]);
+    if (s.d === 'xadrez') { const n = 24, l = W / n, q = h / 5; for (let i = 0; i <= n; i++) for (let j = 0; j < 5; j++) ret(i * l - l / 2, y0 + j * q, l + 1, q + 1, C[(i + j) % 2]); }
+    if (s.d === 'golav') { g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip(); g.lineWidth = 12; C.slice(1).forEach((k, i) => { g.strokeStyle = k; for (const m of [W / 2, 0, W]) { const y = y0 + 32 + i * 11; g.beginPath(); g.moveTo(m - 128, y - 44); g.lineTo(m, y); g.lineTo(m + 128, y - 44); g.stroke(); } }); g.restore(); }
     if (s.d === 'peito') { ret(0, y0 + 24, W, 11, C[1]); ret(0, y0 + 35, W, 7, C[0]); ret(0, y0 + 42, W, 11, C[2] || C[1]); }
     ret(0, y0 - 5, W, 9, s.g); ret(0, y1, W, A - y1, s.s); ret(0, y1, W, 2, 'rgba(0,0,0,.18)');
     if (s.d !== 'degrade' && !s.semNumero) { // número nas costas (emenda da textura)

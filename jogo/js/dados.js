@@ -136,6 +136,71 @@ SO.SKINS = [
   k('ceara', 'Ceará', 'Vovô', 'comum', 'v', [PT, BR], BR, PT, PT)
 ];
 
+/* COLEÇÃO SECRETA (aba "Novos times" da Loja): só abre para quem já tem todas as camisas de SO.SKINS; depois de aberta, fica aberta para sempre.
+   Mesmos campos de SO.SKINS e mesmos preços por raridade. Trocar, pôr ou tirar um time é só mexer na linha dele; não mude nem repita o id
+   (quem comprou perderia a camisa). Cores conferidas nos uniformes titulares de 2026.
+   Desenhos a mais: banda = faixa deitada no peito, golav = faixas em V, xadrez, diagonal2 = faixa diagonal para o outro lado. */
+SO.COLECAO = [
+  ['Times do Brasil', [
+    k('avai', 'Avaí', 'Leão Azul', 'rara', 'v', ['#0b46d8', BR], '#0b46d8', '#0b46d8'),
+    k('barra', 'Barra', 'Pescador', 'comum', 'banda', ['#0a35e0', BR], '#0a35e0', '#0a35e0'),
+    k('marciliodias', 'Marcílio Dias', 'Marinheiro', 'comum', 'v', ['#1238c4', '#e0141e'], '#1238c4', '#1238c4'),
+    k('figueirense', 'Figueirense', 'Figueira', 'comum', 'v', [PT, BR], PT, PT),
+    k('joinville', 'Joinville', 'Coelho do Norte', 'comum', 'faixa', [PT, '#e2131b', BR], BR, BR, '#e2131b'),
+    k('brusque', 'Brusque', 'Quadricolor', 'comum', 'golav', ['#ffe000', '#0b8a35', '#e0141e'], '#ffe000', '#ffe000', '#ffe000'),
+    k('coritiba', 'Coritiba', 'Alto da Glória', 'rara', 'peito', [BR, '#00563b', '#00563b'], PT, BR, '#00563b'),
+    k('goias', 'Goiás', 'Esmeralda', 'rara', 'liso', ['#00563b'], BR, '#00563b'),
+    k('santacruz', 'Santa Cruz', 'Cobra Coral', 'comum', 'h', [PT, BR, '#e01a1a', BR], PT, PT),
+    k('nautico', 'Náutico', 'Timbu', 'comum', 'v', ['#e2131b', BR], BR, BR),
+    k('paysandu', 'Paysandu', 'Papão', 'rara', 'v', ['#3a8df2', BR], BR, BR),
+    k('remo', 'Remo', 'Leão Marinho', 'rara', 'liso', ['#141a40'], BR, BR),
+    k('pontepreta', 'Ponte Preta', 'Macaca', 'rara', 'diagonal2', [BR, PT], BR, BR),
+    k('guarani', 'Guarani', 'Bugre', 'rara', 'liso', ['#016d39'], BR, '#016d39'),
+    k('americamg', 'América-MG', 'Coelho Mineiro', 'rara', 'v', ['#22a84a', PT], PT, PT, PT)
+  ]],
+  ['Times de fora', [
+    k('chelsea', 'Chelsea', 'Leão de Londres', 'especial', 'liso', ['#1443c0'], '#14349b', BR),
+    k('arsenal', 'Arsenal', 'Canhoneiro', 'especial', 'liso', ['#e8101a'], BR, '#e8101a', BR),
+    k('tottenham', 'Tottenham', 'Galo de Londres', 'mitica', 'liso', [BR], BR, BR, '#131f53'),
+    k('inter', 'Inter de Milão', 'Serpente Azul', 'mitica', 'v', ['#0a3cf0', PT], PT, PT, PT),
+    k('napoli', 'Napoli', 'Vesúvio', 'mitica', 'liso', ['#4f97e8'], BR, '#4f97e8'),
+    k('roma', 'Roma', 'Loba', 'incomum', 'liso', ['#980729'], '#681f30', '#980729', '#f0a01e'),
+    k('dortmund', 'Borussia Dortmund', 'Muralha Amarela', 'mitica', 'liso', ['#ffe300'], PT, PT, PT),
+    k('benfica', 'Benfica', 'Águia Vermelha', 'incomum', 'liso', ['#f01018'], BR, '#f01018'),
+    k('porto', 'Porto', 'Dragão Azul', 'incomum', 'v', ['#0f35e0', BR], '#0f35e0', BR),
+    k('sporting', 'Sporting', 'Leão Verde', 'incomum', 'h', ['#05472f', BR], PT, BR),
+    k('sevilla', 'Sevilla', 'Andaluz', 'incomum', 'liso', [BR], BR, '#e20001', '#e20001'),
+    k('celtic', 'Celtic', 'Trevo', 'incomum', 'h', ['#0a8a45', BR], BR, BR),
+    k('boca', 'Boca Juniors', 'Porto Azul e Ouro', 'mitica', 'banda', ['#00127a', '#ffdd00'], '#00127a', '#00127a'),
+    k('river', 'River Plate', 'Banda Vermelha', 'mitica', 'diagonal2', [BR, '#e8000d'], PT, BR, BR),
+    k('penarol', 'Peñarol', 'Carvoeiro', 'incomum', 'v', [PT, '#ffe517'], PT, '#ffd700'),
+    k('nacional', 'Nacional (Uruguai)', 'Bolso', 'incomum', 'liso', [BR], BR, BR, '#c8202c'),
+    k('alnassr', 'Al-Nassr', 'Cavaleiro do Deserto', 'mitica', 'liso', ['#ffee00'], '#0c1450', '#ffee00', '#0c1450'),
+    k('miami', 'Inter Miami', 'Garça Rosa', 'mitica', 'v', ['#ffb0c8', '#ffd3df'], '#ffb0c8', '#ffb0c8', PT)
+  ]],
+  ['Países', [
+    k('portugal', 'Portugal', 'Navegador', 'especial', 'liso', ['#d3121f'], '#c00f1b', '#2d7f6b', '#12804a'),
+    k('caboverde', 'Cabo Verde', 'Tubarão Azul', 'especial', 'liso', ['#1030c8'], '#1030c8', '#1030c8', '#d8202c'),
+    k('alemanha', 'Alemanha', 'Águia Negra', 'especial', 'golav', [BR, PT, '#dd1b1b', '#ffce00'], PT, BR),
+    k('espanha', 'Espanha', 'Fúria', 'especial', 'liso', ['#d6001c'], '#0b1560', '#d6001c', '#ffc400'),
+    k('italia', 'Itália', 'Azul do Mediterrâneo', 'mitica', 'liso', ['#0a63c4'], BR, '#0a63c4'),
+    k('inglaterra', 'Inglaterra', 'Três Leões', 'mitica', 'liso', [BR], '#0d1440', BR),
+    k('holanda', 'Holanda', 'Laranja', 'mitica', 'liso', ['#ff5a24'], PT, '#ff5a24'),
+    k('belgica', 'Bélgica', 'Diabo de Bruxelas', 'incomum', 'liso', ['#e5101c'], PT, PT, '#f5c400'),
+    k('croacia', 'Croácia', 'Tabuleiro', 'incomum', 'xadrez', ['#e2131b', BR], BR, BR),
+    k('uruguai', 'Uruguai', 'Celeste', 'mitica', 'liso', ['#8fc4f0'], PT, PT),
+    k('colombia', 'Colômbia', 'Cafeteiro', 'incomum', 'liso', ['#ffdd00'], '#0a5aa8', '#e2131b'),
+    k('chile', 'Chile', 'Condor', 'incomum', 'liso', ['#e0141e'], '#1038c8', BR),
+    k('mexico', 'México', 'Águia Asteca', 'incomum', 'liso', ['#0f7a50'], BR, '#de0000'),
+    k('eua', 'Estados Unidos', 'Listras e Estrelas', 'incomum', 'h', ['#d8202c', BR], '#212d45', BR, '#212d45'),
+    k('japao', 'Japão', 'Samurai Azul', 'incomum', 'liso', ['#0a1a6c'], BR, '#0a1a6c'),
+    k('marrocos', 'Marrocos', 'Leão do Atlas', 'incomum', 'liso', ['#d8141e'], BR, '#d8141e', '#0a8a45'),
+    k('senegal', 'Senegal', 'Leão da Teranga', 'incomum', 'liso', [BR], BR, BR, '#0a8a45')
+  ]]
+];
+SO.NOVAS = SO.COLECAO.flatMap(g => g[1]);
+SO.CAMISAS = SO.SKINS.concat(SO.NOVAS); // todas; SO.SKINS sozinha é a que os bots usam e a que precisa ser completada
+
 SO.EMOTES = [
   { id: 'soco', nome: 'Soquinho Imortal', r: 'especial', txt: 'Empurra quem está na frente e ninguém te derruba por 1 segundo.' },
   { id: 'rasteira', nome: 'Rasteira', r: 'especial', txt: 'Derruba o jogador mais próximo sozinha, sem mexer a câmera.' },

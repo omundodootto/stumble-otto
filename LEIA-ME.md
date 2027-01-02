@@ -17,6 +17,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
 | Doar gemas para outro jogador | `jogo/js/doar.js` (prazo em `SO.DOAR`, no `dados.js`) |
 | Roleta do Otto: camisas, chances e gemas da repetida | `SO.ROLETA`, no `dados.js` (funcionamento em `jogo/js/roleta.js`) |
+| Coleção "Novos times" (abre para quem tem todas as camisas da Loja) | `SO.COLECAO`, no `dados.js` |
 | Camisa que todo jogador ganha ao começar | `SO.PRESENTE_INICIAL`, no `dados.js` |
 | Cores e tamanhos dos botões | `jogo/css/estilo.css` |
 
@@ -34,6 +35,8 @@ Online: numa pasta fora do projeto, `npm i aedes@0.51 ws`, monte o site com `pub
 Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
+
+Coleção Novos times: `colecao.js`, com o mesmo servidor.
 
 Ranking: com o mesmo servidor de pé, `ranking.js` confere pontos entre dois jogadores, quem está fora, pontos falsos e a virada da temporada.
 
