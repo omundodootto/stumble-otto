@@ -175,13 +175,13 @@
         for (const f of this.feixes) { const c = Math.cos(f.a), n = Math.sin(f.a), dx = p.x - 8, dz = p.z - 8, d = -dx * n + dz * c, ao = dx * c + dz * n, w = (f.op && this.t > 32 ? -1 : 1) * (0.75 + this.t * 0.014) * (this.cfg.vel || 1), falta = d / (w * ao || 1e-3); if (falta > 0 && falta < 0.2) { e.pulo = p.chao; } }
         return;
       }
-      if (errou && s !== 'mel') return;
+      if (errou && (s === 'bomba' || s === 'ilha')) return;
       ia.r = (ia.r || 0) - dt; const sob = p.ref;
       if (!ia.al || ia.al.off || ia.al.aviso || ia.r <= 0) {
         const cand = this.tiles.filter(q => !q.off && !q.aviso && q !== sob && Math.abs(q.y1 - p.y) < 1 && Math.hypot((q.x0 + q.x1) / 2 - p.x, (q.z0 + q.z1) / 2 - p.z) < 4.2);
         cand.sort((a, b) => a.k - b.k); ia.al = cand.length ? cand.map(q => [Math.hypot((q.x0 + q.x1) / 2 - p.x, (q.z0 + q.z1) / 2 - p.z) + Math.random() * 1.5, q]).sort((a, b) => a[0] - b[0])[0][1] : null; ia.r = s === 'mel' ? 0.55 : sorte(0.8, 2); if (s === 'ilha' && ia.al) { let m = ia.al; for (const q of cand) if (this.fila.indexOf(q) > this.fila.indexOf(m) && Math.random() < ia.h) m = q; ia.al = m; } // quem joga bem vai para o meio
       }
-      if (s !== 'mel' && sob && !sob.aviso && ia.r > 0.5) return;
+      if ((s === 'bomba' || s === 'ilha') && sob && !sob.aviso && ia.r > 0.5) return;
       if (ia.al && !(errou && s === 'mel' && Math.random() < 0.6)) { const dx = (ia.al.x0 + ia.al.x1) / 2 - p.x, dz = (ia.al.z0 + ia.al.z1) / 2 - p.z, d = Math.hypot(dx, dz) || 1; if (d > 0.2) { e.x = dx / d; e.z = dz / d; } if (p.chao && d > 1 && !this.chaoEm(p.x + e.x * 0.6, p.z + e.z * 0.6, p.y)) e.pulo = true; }
     }
   }

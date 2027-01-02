@@ -2,7 +2,7 @@
 const fs=require('fs'),vm=require('vm');for(const f of['dados','motor','fases'])vm.runInThisContext(fs.readFileSync(__dirname+'/../jogo/js/'+f+'.js','utf8'),f);
 const C=['x','y','z','vx','vy','vz','dir','chao','ref','coiote','buf','dashT','dashou','dax','daz','stun','lanca','novo'],copia=(d,o)=>{for(const k of C)d[k]=o[k];d.vivo=true;return d};
 const A=[];for(let x=-1;x<2;x++)for(let z=-1;z<2;z++)for(const j of[0,1])A.push([x,z,j]);const FEIXE=12,Z=SO.ZERAR;
-for(const m of SO.MAPAS.filter(m=>m.tipo==='bloco').filter(m=>!process.argv[2]||m.id===process.argv[2])){
+for(const m of SO.ranqMapas().filter(m=>!process.argv[2]||m.id===process.argv[2])){
  const J=Array.from({length:FEIXE*A.length},()=>new SO.Jogador({bot:false})),w=SO.criarMundo({...m,emotes:[],zerar:{fim:Z.fim,velMax:Z.velMax[m.id]||Z.velPadrao}},[J[0]]);
  w.jog=J;w.quebrar=()=>{};w.cair=p=>{p.vivo=false}; // bloco rachado: cada tentativa atravessa no dash sem quebrar o das outras
  let S=[copia({},J[0])],menos=1e9;
