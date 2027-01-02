@@ -226,6 +226,7 @@
     }
   }
 
+  SO.forcaRanq = (nivel, t) => Math.max(SO.BOTS.ranqueado[nivel], Math.min(SO.BOTS.maximo, SO.BOTS.ranqueado[nivel] + Math.min(SO.BOTS.tetoTemporada, SO.BOTS.porTemporada * (t - 1)))); // patente e temporada
   /* jeito de cada bot: h = habilidade; o resto é gosto pessoal */
   function sortearBots(bots, cfg) {
     const f = cfg.forca != null ? cfg.forca : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal;

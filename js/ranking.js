@@ -13,16 +13,16 @@
     falta() { const m = Math.max(1, Math.ceil((T.fim() - T.agora()) / 6e4)), d = m / 1440 | 0, h = (m % 1440) / 60 | 0, p = (n, s) => `${n} ${s}${n > 1 ? 's' : ''}`; return d ? p(d, 'dia') + (h ? ' e ' + p(h, 'hora') : '') : h ? p(h, 'hora') + (m % 60 ? ' e ' + p(m % 60, 'minuto') : '') : p(m, 'minuto'); },
     conferir() { // só os Pontos Otto voltam a zero; gemas, skins, troféus, coroas e estrelas ficam
       if (!certo) return; const s = S(), n = T.numero(), de = s.temp || (s.po ? 1 : n); if (s.temp === n) return;
-      if (n > de) { const pend = TR.pendentes(); pend.forEach(TR.dar); const h = hist(); if (s.po) { h.t.unshift([de, s.po, s.posT || 0]); h.t = h.t.slice(0, 5); } s.posT = 0; if (s.po) s.tempFim = { t: de, po: s.po, pr: pend.length }; s.po = 0; s.part = 0; s.premios = []; } else if (n < de) return; // nunca volta para trás
+      if (n > de) { const pend = TR.pendentes(de); /* os da temporada que acabou */ pend.forEach(TR.dar); const h = hist(); if (s.po) { h.t.unshift([de, s.po, s.posT || 0]); h.t = h.t.slice(0, 5); } s.posT = 0; if (s.po) s.tempFim = { t: de, po: s.po, pr: pend.length }; s.po = 0; s.part = 0; s.premios = []; } else if (n < de) return; // nunca volta para trás
       s.temp = n; if (!s.part && s.po) s.part = Math.ceil(s.po / 100); SO.gravar(); R.trocar(de); if (SO.estado === 'lobby') { SO.lobby(); SO.encher(); }
     }
   };
   /* trilha de prêmios: s.premios guarda os pontos já coletados nesta temporada */
   const TR = SO.trilha = {
     skins: x => [].concat(x.p.skin || []),
-    lista: () => SO.PREMIOS.map(([q, p]) => ({ po: typeof q === 'number' ? q : SO.PATENTES.find(x => x[0] === q)[1], chegada: typeof q === 'string', p })).sort((a, b) => a.po - b.po),
-    tem: po => (S().premios || []).includes(po), pendentes: () => TR.lista().filter(x => S().po >= x.po && !TR.tem(x.po)),
-    dar(x) { const s = S(), p = x.p; (s.premios = s.premios || []).push(x.po); if (p.estrelas) s.estrelas += p.estrelas; if (p.gemas) s.gemas += p.gemas; for (const k of TR.skins(x)) if (!s.skins.includes(k)) s.skins.push(k); if (p.anim && !s.anims.includes(p.anim)) s.anims.push(p.anim); }
+    lista: (t = S().temp || T.numero()) => SO.PREMIOS[(t - 1) % SO.PREMIOS.length].map(([q, p]) => ({ po: typeof q === 'number' ? q : SO.PATENTES.find(x => x[0] === q)[1], chegada: typeof q === 'string', p: p.gemas === 'sobe' ? { ...p, gemas: SO.GEMAS_SOBE.primeira + SO.GEMAS_SOBE.mais * (t - 1) } : p })).sort((a, b) => a.po - b.po),
+    tem: po => (S().premios || []).includes(po), pendentes: t => TR.lista(t).filter(x => S().po >= x.po && !TR.tem(x.po)),
+    dar(x) { const s = S(), p = x.p; (s.premios = s.premios || []).push(x.po); if (p.estrelas) s.estrelas += p.estrelas; if (p.gemas) s.gemas += p.gemas; for (const k of TR.skins(x)) if (!s.skins.includes(k)) s.skins.push(k); if (p.anim && !s.anims.includes(p.anim)) s.anims.push(p.anim); if (p.emote && !s.emotes.includes(p.emote)) s.emotes.push(p.emote); }
   };
   async function acertar() {
     if (!window.SO_VERSAO || document.hidden) return; const a = Date.now();
