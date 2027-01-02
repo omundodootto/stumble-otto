@@ -7,7 +7,7 @@
 
   /* ---------- som ---------- */
   let ac; const nota = (f, d, tp = 'square', v = .06, f2, at = 0) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = tp; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); };
-  const SONS = { tique: () => nota(950, .03, 'triangle', .06), toque: () => nota(520, .06, 'triangle', .08), pulo: () => nota(330, .14, 'triangle', .12, 660), dash: () => nota(700, .2, 'sawtooth', .05, 180), mola: () => nota(200, .3, 'sine', .16, 900), elim: () => nota(420, .5, 'sawtooth', .07, 60), batida: () => nota(140, .18, 'square', .08, 60), quebra: () => nota(240, .16, 'square', .07, 70), conta: () => nota(440, .12, 'square', .06), ja: () => nota(880, .35, 'square', .07), moeda: () => [880, 1320].forEach((f, i) => nota(f, .15, 'triangle', .1, 0, i * .09)), vitoria: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, .22, 'square', .06, 0, i * .13)), raio: () => nota(1400, .25, 'sawtooth', .06, 90) };
+  const SONS = { tique: () => nota(950, .03, 'triangle', .06), toque: () => nota(520, .06, 'triangle', .08), pulo: () => nota(330, .14, 'triangle', .12, 660), dash: () => nota(700, .2, 'sawtooth', .05, 180), mola: () => nota(200, .3, 'sine', .16, 900), elim: () => nota(420, .5, 'sawtooth', .07, 60), batida: () => nota(140, .18, 'square', .08, 60), quebra: () => nota(240, .16, 'square', .07, 70), conta: () => nota(440, .12, 'square', .06), ja: () => nota(880, .35, 'square', .07), achatou: () => nota(190, .35, 'square', .1, 45), moeda: () => [880, 1320].forEach((f, i) => nota(f, .15, 'triangle', .1, 0, i * .09)), vitoria: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, .22, 'square', .06, 0, i * .13)), raio: () => nota(1400, .25, 'sawtooth', .06, 90) };
   SO.som = n => { if (!S().som || !SONS[n]) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); SONS[n](); } catch (e) { } };
 
   // hino do time do vencedor (hinos.js). O iPhone só libera som depois de um toque: o áudio já foi aberto no toque em Jogar.
@@ -19,7 +19,7 @@
   const sl = SO.luzes(lob); sl.castShadow = true; sl.shadow.mapSize.set(1024, 1024); Object.assign(sl.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4 });
   const pod = new T.Mesh(new T.CylinderGeometry(1.5, 1.7, .5, 40), new T.MeshStandardMaterial({ color: '#ffffff', roughness: .5 })); pod.position.y = -.25; pod.receiveShadow = true; const aro = new T.Mesh(new T.CylinderGeometry(1.9, 2.1, .35, 40), new T.MeshStandardMaterial({ color: '#ff7a1a', roughness: .5 })); aro.position.y = -.6; lob.add(pod, aro);
   const flut = []; for (let i = 0; i < 16; i++) { const b = new T.Mesh(new T.BoxGeometry(1, 1, 1), new T.MeshStandardMaterial({ color: cores[i % 5], roughness: .5 })); const l = i % 2 ? 1 : -1; b.position.set(l * (2.4 + (i * 1.7) % 6), -2 + (i * 2.3) % 7.5, -3 - (i * 1.9) % 7); b.rotation.set(i, i * 2, 0); b.scale.setScalar(.6 + (i % 3) * .35); b.y0 = b.position.y; flut.push(b); lob.add(b); }
-  const heroi = new SO.Boneco(SO.skinDe(S().eq.skin)); lob.add(heroi);
+  const heroi = new SO.Boneco(SO.skinDe(S().eq.skin)); heroi.demo = true; lob.add(heroi);
   SO.vestirLobby = () => heroi.vestir(SO.skinDe(S().eq.skin));
   let giro = 0; tela.addEventListener('pointermove', e => { if (SO.estado === 'lobby' && e.buttons) giro += e.movementX * .012; });
   /* vitória */
@@ -36,9 +36,9 @@
   SO.iniciar = cfg => {
     SO.fecharPainel(); SO.testando = null;
     const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [], on = cfg.online;
-    if (on) cfg.gente.forEach((g, i) => { const p = new SO.Jogador({ nome: g.nome, bot: false, skin: g.skinD.id, anim: g.animD.id, skinD: g.skinD, animD: g.animD, po: g.po, cor: i === cfg.eu ? '#ffe14d' : '#5dff9a', remoto: i !== cfg.eu }); J.push(p); if (i === cfg.eu) hum.push(p); });
-    else { const eu = new SO.Jogador({ nome: SO.meuNome(), po: s.po, bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d' }); J.push(eu); hum.push(eu); }
-    if (cfg.dois) { const d = new SO.Jogador({ nome: 'Jogador 2', bot: false, skin: cfg.skin2, anim: cfg.anim, cor: '#5dff9a' }); J.push(d); hum.push(d); }
+    if (on) cfg.gente.forEach((g, i) => { const p = new SO.Jogador({ nome: g.nome, bot: false, skin: g.skinD.id, anim: g.animD.id, skinD: g.skinD, animD: g.animD, po: g.po, cor: i === cfg.eu ? '#ffe14d' : '#5dff9a', remoto: i !== cfg.eu, nv: i === cfg.eu ? SO.meusNiveis() : null }); J.push(p); if (i === cfg.eu) hum.push(p); });
+    else { const eu = new SO.Jogador({ nome: SO.meuNome(), po: s.po, bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d', nv: SO.meusNiveis() }); J.push(eu); hum.push(eu); }
+    if (cfg.dois) { const d = new SO.Jogador({ nome: 'Jogador 2', bot: false, skin: cfg.skin2, anim: cfg.anim, cor: '#5dff9a', nv: SO.meusNiveis() }); J.push(d); hum.push(d); }
     const emb = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const sm = on ? SO.semente(cfg.semente + 'bots') : Math.random, am = on ? [] : emb(s.amigos), nomes = on ? SO.NOMES_BOTS.map(x => [sm(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x) && x !== SO.meuNome());
     const rank = cfg.modo === 'ranqueado', nv = on ? cfg.nivel : SO.nivelPatente(s.po), vagas = cfg.vagas ? cfg.vagas : rank ? SO.botsPerto(nv, nomes) : nomes.map(x => [x, SO.poBot(x)]); // no Ranqueado os bots são de patentes perto da sua
@@ -76,7 +76,7 @@
     const em = m.querySelector('.emo'), ls = m.querySelector('.lista'); m.querySelectorAll('.emo').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); usar(i, b.dataset.u); }));
     const mm = m.querySelector('.maisemo'); if (mm) { mm.addEventListener('pointerdown', e => { e.preventDefault(); ls.hidden = !ls.hidden; }); ls.addEventListener('pointerdown', e => { e.preventDefault(); const q = e.target.closest('[data-e]'); if (!q) return; c.em = q.dataset.e; em.innerHTML = SO.mini('e:' + c.em); ls.hidden = true; usar(i); }); }
   }
-  const usar = (i, id = P.ctl[i].em) => { if (id && P.conta <= 0) P.mundo.emote(P.hum[i], id); };
+  const usar = (i, id = P.ctl[i].em) => { if (!id || P.conta > 0) return; const p = P.hum[i], m = P.mundo; if (!m.emote(p, id) && id === 'mochila' && p.vivo && !(p.cd > 0 || p.cdm > 0 || p.stun > 0 || p.achatado > 0)) SO.aviso('Vire para alguém mais perto para soltar a mochila'); };
   const tec = {}; const PULO = ['Space', 'Enter'], EM = ['KeyE', 'ShiftRight'];
   addEventListener('keydown', e => { if (!P || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); if (e.repeat) return; tec[e.code] = 1; const dois = P.hum.length > 1; PULO.forEach((k, i) => { if (e.code === k && (dois || i === 0)) P.ctl[dois ? i : 0].pulo = true; }); if (fixo(P.cfg)) { const k = ['KeyE', 'KeyQ', 'KeyR', 'KeyF'].indexOf(e.code); if (P.cfg.emotes[k]) usar(0, P.cfg.emotes[k]); } else EM.forEach((k, i) => { if (e.code === k) usar(dois ? i : 0); }); if (e.code === 'ShiftLeft' && !dois) usar(0); });
   addEventListener('keyup', e => { tec[e.code] = 0; }); addEventListener('blur', () => { for (const k in tec) tec[k] = 0; });
@@ -156,12 +156,12 @@
       verResultado(); if (!P.acabou && m.fim && !on && !P.cfg.times) { const p = P.hum.find(p => p.pos) || P.hum[0]; terminar(p); }
       if (P.espera > 0 && (P.espera -= dt) <= 0) { P.cena.atualizar(0); return festejar(); }
     }
-    P.cena.atualizar(dt);
+    P.cena.atualizar(dt); { const p = P.hum[0], em = P.ctl[0].em; P.cena.mirar(!fixo(P.cfg) && P.hum.length < 2 && P.conta <= 0 && (em === 'raio' || em === 'mochila') && p.vivo && !p.chegou && !(p.cd > 0 || p.stun > 0 || p.achatado > 0 || (em === 'mochila' && p.cdm > 0)) ? m.mirado(p, em) : null); }
     const rl = $('#rel'), v = $('#viv'), tt = m.cfg.ondas ? `Onda ${m.onda}` : fmt(m.tempo - m.t);
     if (m.cfg.ondas && P.conta <= 0 && P.onda !== m.onda && !P.acabou) { P.onda = m.onda; const e = document.createElement('div'); e.className = 'conte onda'; e.textContent = tt; $('#partida').append(e); setTimeout(() => e.remove(), 1600); if (P.onda > 1) SO.som('ja'); }
     if (rl.textContent !== tt) rl.textContent = tt; if (P.cfg.times && !P.hum[0].vivo && !P.assiste && !m.fim) { P.assiste = true; document.querySelectorAll('.meia').forEach(e => e.classList.add('assiste')); SO.aviso(`Você caiu! Agora torça pelo ${timeNome(P.hum[0].time)}`); }
     const eu = P.hum[0].time, vv = P.cfg.times ? [eu, 1 - eu].map((t, i) => m.corrida ? timeNome(t) : i ? `${m.dePe(t)} ${timeNome(t)}` : `${timeNome(t)} ${m.dePe(t)}`).join(' x ') : m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
-    P.hum.forEach((p, i) => { const m = document.querySelectorAll('.meia')[i]; if (m) m.querySelectorAll('.emo').forEach(e => e.classList.toggle('espera', p.cd > 0)); });
+    P.hum.forEach((p, i) => { const m = document.querySelectorAll('.meia')[i]; if (m) m.querySelectorAll('.emo').forEach(e => e.classList.toggle('espera', p.cd > 0 || p.achatado > 0 || (p.cdm > 0 && (e.dataset.u || P.ctl[i].em) === 'mochila'))); });
     P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) { const ok = q => q.vivo && !q.chegou && !(q.volta > 0); p = m.jog.find(q => ok(q) && m.parceiros(p, q)) || m.jog.find(ok) || p; } /* assiste quem sobrou, gente primeiro */ o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
   }
   let ant = 0;
@@ -170,7 +170,7 @@
     if (SO.estado === 'jogo' && P) jogo(dt);
     else if (SO.estado === 'vitoria') { const k = t - bv0, rt = L / A < .8; for (const b of bv) { const a = b.an; a.passos ? b.poseCriada(a.passos, k) : b.pose(a.id, k); } const alto = (bvLin - 1) * .75; cam.position.set(0, 1.35 + alto, Math.max((rt ? 8.2 : 6.4) + alto * 3, bv.length > 1 ? ((bvCol - 1) * 1.45 + 2.1) / .65 / (L / A) : 0)); cam.lookAt(0, 1.1 + alto, 0); desenhar(vit, cam); }
     else {
-      const q = SO.testando, rt = L / A < .8, a = SO.animDe(q && !q.emote ? q.id : S().eq.anim); if (q) { if (q.emote) heroi.pose(q.id, Math.min(t % 1.1, q.id === 'abraco' ? .9 : .6)); else a.passos ? heroi.poseCriada(a.passos, t) : heroi.pose(a.id, t); } else heroi.pose('parado', t);
+      const q = SO.testando, rt = L / A < .8, a = SO.animDe(q && !q.emote ? q.id : S().eq.anim); if (q) { heroi.nome = SO.meuNome(); if (q.emote) heroi.pose(q.id, Math.min(t % SO.cicloDe(q.id), SO.cicloDe(q.id) - .2)); else a.passos ? heroi.poseCriada(a.passos, t) : heroi.pose(a.id, t); } else heroi.pose('parado', t);
       heroi.rotation.y = giro; for (const b of flut) { b.position.y = b.y0 + Math.sin(t * .8 + b.id) * .25; b.rotation.y += dt * .25; }
       cam.position.set(0, 1.55, rt ? 14.5 : 7.4); cam.lookAt(0, rt ? .1 : .62, 0); desenhar(lob, cam);
     }

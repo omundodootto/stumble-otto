@@ -256,13 +256,21 @@ SO.COLECAO = [
 SO.NOVAS = SO.COLECAO.flatMap(g => g[1]);
 SO.CAMISAS = SO.SKINS.concat(SO.NOVAS); // todas; SO.SKINS sozinha é a que os bots usam e a que precisa ser completada
 
+/* Evoluir habilidades: precos = gemas para ir ao nível 2, 3, 4 e 5. Cada nível recarrega mais rápido (recarga) e deixa o efeito mais forte (forca).
+   espera = segundos entre um uso e outro no nível 1. */
+SO.NIVEIS = { maximo: 5, precos: [20, 40, 60, 80], recarga: 0.1, forca: 0.1, espera: 3 };
+/* Mochila: achatado = segundos que a pessoa fica achatada; queda = tempo da mochila no ar; espera = recarga no nível 1; alcance em blocos (mais "porNivel" a cada nível);
+   lento = velocidade de quem está achatado (1 = normal); folga = segundos depois de levar uma até poder levar outra. */
+SO.MOCHILA = { achatado: 5, queda: 0.5, espera: 10, alcance: 6, porNivel: 0.5, lento: 0.5, folga: 8 };
+// preco: quando o item custa diferente da raridade dele
 SO.EMOTES = [
-  { id: 'soco', nome: 'Soquinho Imortal', r: 'especial', txt: 'Empurra quem está na frente e ninguém te derruba por 1 segundo.' },
-  { id: 'rasteira', nome: 'Rasteira', r: 'especial', txt: 'Derruba o jogador mais próximo sozinha, sem mexer a câmera.' },
-  { id: 'chute', nome: 'Chute', r: 'mitica', txt: 'Manda o adversário longe.' },
+  { id: 'soco', nome: 'Soquinho Imortal', r: 'especial', txt: 'Uma luva de boxe com o seu nome empurra quem está perto, e ninguém te derruba por 1 segundo.' },
+  { id: 'rasteira', nome: 'Rasteira', r: 'especial', txt: 'Derruba o jogador mais próximo, com o seu nome na camiseta.' },
+  { id: 'mochila', nome: 'Mochila Pesada', r: 'especial', preco: 100, txt: 'Cai na cabeça de quem você mirar e deixa a pessoa achatada por 5 segundos.' },
+  { id: 'chute', nome: 'Chute', r: 'mitica', txt: 'Chuta uma bola com o seu nome, que manda o adversário longe.' },
   { id: 'abraco', nome: 'Abraço', r: 'lendaria', txt: 'Segura o adversário por um instante.' },
-  { id: 'banana', nome: 'Banana', r: 'epica', txt: 'Deixa uma casca no chão. Quem pisa escorrega.' },
-  { id: 'raio', nome: 'Raio', r: 'rara', txt: 'Paralisa alguém até 5 blocos à frente.' }
+  { id: 'banana', nome: 'Banana', r: 'epica', txt: 'Deixa uma casca de banana no chão. Quem pisa escorrega.' },
+  { id: 'raio', nome: 'Raio', r: 'rara', txt: 'Cai com o seu nome e paralisa alguém até 5 blocos à frente.' }
 ];
 SO.ANIMS = [
   { id: 'acenar', nome: 'Aceno do Otto', venda: 'Aceno do Otto', r: 'inicial' },
@@ -319,4 +327,5 @@ SO.NOMES_BOTS = ('Pipoca,Tubarão07,LuaCheia,Zeca Turbo,Bia Ninja,Guga10,Paçoca
   'Sr Pulo,Jujuba,Leozin,Faísca,Mandioca,Nina,ZéBloco,Farofa,Ravi Pro,Cometa,Lili,Brigadeiro,Dog Louco,Theo X,Açaí,Maluquinho,Gabi GG,Foguete,Tapioca,Vini,Estrelinha,Rapadura,Otávio,Pingo,' +
   'Luna,Biscoito,Dino,Caju,MatheusZ,Pitanga,Gael,Churros,Nuvem,Bento,Goiaba,Sol,Ligeirinho,Milho,Ana Dash,Tatu').split(',');
 
+SO.precoDe = x => x.preco || SO.PRECOS[x.r];
 SO.nomeDe = x => (SO.VERSAO_PARA_VENDA && x.venda) || x.nome;

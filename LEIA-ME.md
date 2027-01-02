@@ -8,6 +8,8 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Regras, pulo, dash, lasers, espuma, inteligência dos bots | `jogo/js/motor.js` |
 | Pistas, arenas e o Criar Mapa | `jogo/js/fases.js` |
 | Personagem, danças e poses | `jogo/js/boneco.js` |
+| Habilidades: luva, bola, raio, mochila e banana em 3D, com o nome de quem usa | `jogo/js/habilidades.js` |
+| Evoluir habilidades e a Mochila Pesada: preços, recarga, força, segundos achatado | `SO.NIVEIS` e `SO.MOCHILA`, no `dados.js` |
 | Música de vitória de cada time | `jogo/js/hinos.js` |
 | Visual da partida e câmera | `jogo/js/cena.js` |
 | Lobby, loja, passe, amigos, editores | `jogo/js/interface.js` |
@@ -39,6 +41,8 @@ Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js` (tela de vitória) e `times.js` em `testes/online/`, com o mesmo servidor.
 
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
+
+Habilidades, níveis e Mochila Pesada entre dois celulares: `habilidades.js`, com o mesmo servidor.
 
 Coleção Novos times: `colecao.js`, com o mesmo servidor.
 

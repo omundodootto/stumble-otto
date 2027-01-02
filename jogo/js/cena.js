@@ -29,12 +29,13 @@
       this.cacos = inst(160, new T.MeshStandardMaterial({ roughness: .6 })); this.cacos.castShadow = false; this.cc = [];
       this.estaticos();
       this.bon = m.jog.map(p => {
-        const b = new SO.Boneco(p.skinD); b.extra = p.animD && p.animD.passos ? { [p.anim]: (k, t) => k.poseCriada(p.animD.passos, t) } : null; c.add(b);
+        const b = new SO.Boneco(p.skinD); b.nome = p.nome; b.meu = !p.bot && !p.remoto; b.extra = p.animD && p.animD.passos ? { [p.anim]: (k, t) => k.poseCriada(p.animD.passos, t) } : null; c.add(b);
         b.placa = plaquinha(p.nome, p.bot && p.time == null ? null : p.cor, p.po); b.placa.position.y = 2.72; b.add(b.placa); this.lixo.push(b.placa.material.map);
         if (!p.bot) { const s = new T.Mesh(new T.ConeGeometry(.24, .42, 4).rotateX(Math.PI), basico(p.cor || '#ffe14d')); b.add(s); b.seta = s; }
         const so = b.sombra = new T.Mesh(new T.PlaneGeometry(1.3, 1.3).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false })); c.add(so); b.t = Math.random() * 9; b.dir = p.dir; return b;
       });
-      this.bananas = []; this.raios = [];
+      this.bananas = []; this.raios = []; this.bolas = [];
+      const an = this.anel = new T.Mesh(new T.RingGeometry(.55, .75, 28).rotateX(-Math.PI / 2), basico('#ffe14d', { transparent: true, opacity: .9, depthWrite: false })); an.visible = false; c.add(an);
     }
     ladrilho(s, passo, a, b) { // divide o chão em ladrilhos de duas cores
       const i = this.piso, nx = Math.max(1, Math.round((s.x1 - s.x0) / passo)), nz = Math.max(1, Math.round((s.z1 - s.z0) / passo)), w = (s.x1 - s.x0) / nx, l = (s.z1 - s.z0) / nz;
@@ -74,8 +75,11 @@
       if (e.t === 'elim') this.soltar(e.x, Math.max(e.y, -4), e.z, e.como === 'laser' ? '#ff5a1c' : '#ffffff', 16);
       if (e.t === 'dash') this.soltar(e.p.x, e.p.y + .5, e.p.z, '#ffffff', 4);
       if (e.t === 'chegou') this.soltar(e.p.x, e.p.y + 1, e.p.z, '#ffe14d', 14);
-      if (e.t === 'emote' && e.id === 'raio' && e.q) { const p = e.q, pts = []; let x = p.x, z = p.z; for (let y = 9; y >= 0; y--) pts.push(new T.Vector3(x + (y ? sorte(-.4, .4) : 0), p.y + y * .9 + .5, z + (y ? sorte(-.4, .4) : 0))); const l = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, .09, 5), basico('#fff36b')); l.t = .25; this.cena.add(l); this.raios.push(l); }
+      if (e.t === 'achatou') this.soltar(e.p.x, e.p.y + .4, e.p.z, '#ffffff', 10);
+      if (e.t === 'emote' && e.id === 'raio') { const p = e.p, q = e.q, g = SO.objRaio(p.nome); g.t = 1; g.q = q; g.position.set(q ? q.x : p.x + Math.sin(p.dir) * 3, q ? q.y : p.y, q ? q.z : p.z + Math.cos(p.dir) * 3); this.cena.add(g); this.raios.push(g); }
+      if (e.t === 'emote' && e.id === 'chute') { const p = e.p, q = e.q, o = SO.objBola(p.nome), dx = q ? q.x - p.x : Math.sin(p.dir), dz = q ? q.z - p.z : Math.cos(p.dir), d = Math.hypot(dx, dz) || 1; Object.assign(o, { t: 0, vx: dx / d * 13, vz: dz / d * 13, vy: 2.5, y0: p.y + .5, bate: q ? Math.max(.02, (d - .6) / 13) : 9 }); o.escala = 1.25; o.position.set(p.x + dx / d * .5, p.y + .7, p.z + dz / d * .5); this.cena.add(o); this.bolas.push(o); }
     }
+    mirar(q) { this.anel.visible = !!q; if (q) { this.anel.position.set(q.x + q.ox, q.y + .05, q.z + q.oz); this.anel.scale.setScalar(1 + Math.sin(performance.now() / 120) * .08); } } // anel no pé de quem vai receber o raio ou a mochila
     atualizar(dt, fim) {
       const m = this.m, tm = this.tema, cu = this.cubos, ra = this.racha; let nc = 0, nr = 0;
       const caixa = (s, c) => { M4.makeScale(s.x1 - s.x0, s.y1 - s.y0, s.z1 - s.z0).setPosition((s.x0 + s.x1) / 2, (s.y0 + s.y1) / 2, (s.z0 + s.z1) / 2); if (s.rachado) ra.setMatrixAt(nr++, M4); else { cu.setMatrixAt(nc, M4); cu.setColorAt(nc++, COR.set(c)); } };
@@ -85,9 +89,10 @@
       (this.pg || []).forEach((o, i) => { const g = m.perigos[i]; if (g.t === 'barra') o.rotation.y = -g.a; if (g.t === 'martelo') o.rotation.z = g.ang || 0; if (g.t === 'laser') o.position.z = g.z; if (g.t === 'bolas') { o.count = Math.min(40, g.b.length); g.b.forEach((b, k) => { if (k < 40) { M4.makeRotationX(b.z / g.r).setPosition(b.x, g.y, b.z); o.setMatrixAt(k, M4); } }); o.instanceMatrix.needsUpdate = true; } });
       if (this.fx) this.fx.forEach((g, i) => { const f = m.feixes[i]; g.visible = !!f; if (f) g.rotation.y = -f.a; });
       if (this.bb) this.bb.forEach((b, i) => { const q = m.bombas[i]; b.visible = !!q; if (q) b.position.set(q.x, .6 + q.t * 9, q.z); });
-      while (this.bananas.length < m.bananas.length) { const b = new T.Mesh(new T.TorusGeometry(.25, .09, 8, 10, 3.4).rotateX(Math.PI / 2), fosco('#ffd91a')); this.cena.add(b); this.bananas.push(b); }
-      this.bananas.forEach((b, i) => { const q = m.bananas[i]; b.visible = !!q; if (q) b.position.set(q.x, q.y + .1, q.z); });
-      this.raios = this.raios.filter(l => { l.t -= dt; if (l.t > 0) return true; this.cena.remove(l); l.geometry.dispose(); return false; });
+      while (this.bananas.length < m.bananas.length) { const b = SO.objCasca(); b.rotation.y = this.bananas.length * 2.3; this.cena.add(b); this.bananas.push(b); }
+      this.bananas.forEach((b, i) => { const q = m.bananas[i]; b.visible = !!q; if (q) b.position.set(q.x, q.y + .01, q.z); });
+      const cam = this.olho; this.raios = this.raios.filter(g => { g.t -= dt; if (g.t <= 0) { this.cena.remove(g); g.corpo.forEach(a => a.material.dispose()); if (g.nome) g.nome.material.dispose(); return false; } const k = 1 - g.t; if (cam) g.rotation.y = Math.atan2(cam.position.x - g.position.x, cam.position.z - g.position.z); g.corpo.forEach(a => { a.visible = k < .6 && (k < .2 || Math.floor(k * 22) % 3 > 0); a.position.y = Math.max(0, 1 - k / .07) * 6; }); return true; });
+      this.bolas = this.bolas.filter(o => { o.t += dt; if (o.t > o.bate) { o.bate = 9; o.vx *= .12; o.vz *= .12; o.vy = 10.5; } if (o.t > 1.3) { this.cena.remove(o); return false; } o.vy -= 20 * dt; const p = o.position; p.x += o.vx * dt; p.z += o.vz * dt; p.y += o.vy * dt; if (p.y < o.y0 && o.vy < 0) { p.y = o.y0; o.vy *= -.6; } if (cam) o.rotation.set(Math.sin(o.t * 13) * .25, Math.atan2(cam.position.x - p.x, cam.position.z - p.z), Math.sin(o.t * 9) * .2); o.scale.setScalar(o.escala * Math.min(1, (1.3 - o.t) * 5)); return true; });
       let n = 0; this.cc = this.cc.filter(c => (c.t -= dt) > 0); for (const c of this.cc) { c.vy -= 16 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; const s = c.s * Math.min(1, c.t * 3); M4.makeRotationY(c.t * 6).scale(new T.Vector3(s, s, s)).setPosition(c.x, c.y, c.z); this.cacos.setMatrixAt(n, M4); this.cacos.setColorAt(n++, COR.set(c.cor)); } this.cacos.count = n; this.cacos.instanceMatrix.needsUpdate = true; if (this.cacos.instanceColor) this.cacos.instanceColor.needsUpdate = true;
       this.bon.forEach((b, i) => this.animar(b, m.jog[i], dt, fim));
     }
@@ -95,12 +100,20 @@
       const v = p.vivo && !(p.volta > 0); b.visible = v; b.sombra.visible = false; if (!v) return; b.t += dt;
       if (p.ox || p.oy || p.oz) { const k = Math.exp(-dt * 9); p.ox *= k; p.oy *= k; p.oz *= k; } b.position.set(p.x + p.ox, p.y + p.oy, p.z + p.oz); let d = p.dir - b.dir; d = Math.atan2(Math.sin(d), Math.cos(d)); b.dir += d * Math.min(1, dt * 14); b.rotation.y = b.dir;
       const sp = Math.hypot(p.vx, p.vz);
-      if (p.chegou || (this.m.fim && (this.m.cfg.times ? p.time === this.m.ganhou : p.pos === 1))) b.pose(p.anim, b.t); else if (p.acao) b.pose(p.acao, (p.acao === 'abraco' ? .9 : .6) - p.acaoT); else if (p.caido > 0) b.pose('caido', b.t); else if (p.preso > 0) b.pose('preso', b.t); else if (p.stun > 0) b.pose(p.chao ? 'tonto' : 'caido', b.t); else if (p.dashT > 0) b.pose('dash', b.t); else if (!p.chao) b.pose('ar', b.t); else if (sp > .4) b.pose('correr', b.t, Math.min(1, sp / 4)); else b.pose('parado', b.t);
+      if (p.chegou || (this.m.fim && (this.m.cfg.times ? p.time === this.m.ganhou : p.pos === 1))) b.pose(p.anim, b.t); else if (p.acao) b.pose(p.acao, SO.duracao(p.acao) - p.acaoT); else if (p.caido > 0) b.pose('caido', b.t); else if (p.preso > 0) b.pose('preso', b.t); else if (p.stun > 0) b.pose(p.chao ? 'tonto' : 'caido', b.t); else if (p.dashT > 0) b.pose('dash', b.t); else if (!p.chao) b.pose('ar', b.t); else if (sp > .4) b.pose('correr', b.t, Math.min(1, sp / 4)); else b.pose('parado', b.t);
+      b.placa.visible = !(b.meu && p.acao); // a minha plaquinha sai da frente para a habilidade aparecer
+      this.mochila(b, p, dt);
       if (b.seta) { b.seta.position.y = 3.5 + Math.sin(b.t * 5) * .1; b.seta.rotation.y = b.t * 2; }
       let y = null; for (const s of this.m.perto(p)) if (p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1 && s.y1 <= p.y + .1 && (y === null || s.y1 > y)) y = s.y1; if (y !== null) { b.sombra.visible = true; b.sombra.position.set(p.x + p.ox, y + .03, p.z + p.oz); }
     }
+    mochila(b, p, dt) { // caindo, ou em cima de quem está achatado
+      const f = this.m.mochilas.length && this.m.mochilas.find(x => x.q === p), chata = p.achatado > 0, cai = f && f.t > 0;
+      b.ach = Math.max(0, Math.min(1, (b.ach || 0) + (chata ? 9 : -6) * dt)); if (b.ach) b.achatar(b.ach);
+      if (f && (!b.moc || b.moc.de !== f.de)) { if (b.moc) b.remove(b.moc); b.moc = SO.objMochila(f.de.nome); b.moc.de = f.de; b.add(b.moc); }
+      if (b.moc) { b.moc.visible = !!(cai || chata || f); b.moc.position.y = cai ? 2 + Math.pow(f.t / SO.MOCHILA.queda, .6) * 5 : 2 - 1.27 * b.ach; }
+    }
     camera(cam, p, o, dt) { // câmera atrás do jogador
-      const m = this.m, retr = cam.aspect < .9, dist = (retr ? 10.5 : 8.2) + (m.W > 10 ? 1 : 0), a = o.yaw, t = o.pitch; cam.fov = retr ? 62 : 52; cam.updateProjectionMatrix();
+      this.olho = cam; const m = this.m, retr = cam.aspect < .9, dist = (retr ? 10.5 : 8.2) + (m.W > 10 ? 1 : 0), a = o.yaw, t = o.pitch; cam.fov = retr ? 62 : 52; cam.updateProjectionMatrix();
       const ax = m.ondas ? p.x * .8 + m.W / 2 * .2 : p.x, al = o.al || (o.al = new T.Vector3(ax, p.y, p.z)), k = 1 - Math.exp(-dt * 9); al.x += (ax - al.x) * k; al.y += (Math.max(p.y, -3) - al.y) * k * .6; al.z += (p.z - al.z) * k;
       cam.position.set(al.x + Math.sin(a) * Math.cos(t) * dist, al.y + 1.5 + Math.sin(t) * dist, al.z + Math.cos(a) * Math.cos(t) * dist); cam.lookAt(al.x - Math.sin(a) * 1.6, al.y + 1.3, al.z - Math.cos(a) * 1.6);
       if (this.sol.castShadow) { this.sol.position.set(al.x + 6, al.y + 14, al.z + 5); this.sol.target.position.set(al.x, al.y, al.z - 3); }
