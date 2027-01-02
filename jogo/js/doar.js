@@ -9,6 +9,7 @@
   const S = SO.S, N = SO.rede, C = SO.DOAR, T = SO.temporada, DIA = 864e5, L = 'abcdefghijklmnopqrstuvwxyz0123456789';
   const numOk = d => typeof d === 'string' && /^[a-z0-9]{12}$/.test(d), inteiro = q => Number.isSafeInteger(q) && q > 0;
   const ida = (para, de, d) => `u/${para}/${de}g${d}`, resposta = (para, de, d) => `u/${para}/${de}o${d}`;
+  const CANCELADOS = ['presentevi01']; // envio automático desligado em 2/1/2027: ninguém manda nem recebe
   const espera = new Map(); let desde = 0;
   const D = SO.doar = {};
   const mudou = () => { if (SO.gemasMudaram) SO.gemasMudaram(); };
@@ -29,7 +30,7 @@
       if (!numOk(o.d) || topico !== resposta(N.id, o.de, o.d)) return; N.falar(topico, null, true); N.falar(ida(o.de, N.id, o.d), null, true);
       const x = (S().doacoes || []).find(x => x.d === o.d && x.para === o.de); if (!x || x.e !== 'indo') return; x.e = 'ok'; podar(); SO.gravar(); if (SO.estado === 'lobby') SO.aviso(`${o.n} recebeu ${SO.gemasTxt(x.q)}`, 'bom'); mudou(); return;
     }
-    if (!numOk(o.d) || !inteiro(o.q) || o.q > C.maximo || !Number.isSafeInteger(o.f) || topico !== ida(N.id, o.de, o.d)) return;
+    if (!numOk(o.d) || !inteiro(o.q) || o.q > C.maximo || !Number.isSafeInteger(o.f) || topico !== ida(N.id, o.de, o.d)) return; if (CANCELADOS.includes(o.d)) return N.falar(topico, null, true);
     if (espera.size < 200) espera.set(o.d, o); pegar();
   };
   const responder = (de, d) => { N.falar(resposta(de, N.id, d), { t: 'gemasok', d }, true); N.falar(ida(N.id, de, d), null, true); };
@@ -44,7 +45,9 @@
     }
     if (novo) { SO.gravar(); mudou(); } resp.forEach(x => responder(...x)); // primeiro guarda, depois responde
   }
-  D.entrou = () => { desde = desde || Date.now(); const a = T.agora(); (S().doacoes || []).filter(x => x.e === 'indo').forEach(mandar); (S().recebi || []).filter(x => x[2] + 2 * DIA > a).slice(-20).forEach(x => responder(x[1], x[0])); };
+  D.entrou = () => {
+    const s = S(), fora = (s.doacoes || []).filter(x => CANCELADOS.includes(x.d) && x.e === 'indo'); if (fora.length) { s.doacoes = s.doacoes.filter(x => !fora.includes(x)); SO.gravar(); fora.forEach(x => N.falar(ida(x.para, N.id, x.d), null, true)); }
+    desde = desde || Date.now(); const a = T.agora(); (S().doacoes || []).filter(x => x.e === 'indo').forEach(mandar); (S().recebi || []).filter(x => x[2] + 2 * DIA > a).slice(-20).forEach(x => responder(x[1], x[0])); };
 
   /* lista de gente de verdade, para doar só pelo nome: amigos, quem está online, quem está na Classificação Global
      e quem este celular já viu em outras temporadas (a classificação recomeça vazia a cada virada) */
@@ -58,24 +61,20 @@
   D.pronta = () => SO.ranking.completa > 0 && SO.ranking.completa === SO.ranking.t; // a classificação terminou de chegar?
   const anotar = () => { const a = Date.now(), antes = JSON.stringify(vistos); for (const r of SO.ranking.l.values()) vistos[r.de] = [r.n, r.h]; for (const p of N.online()) vistos[p.id] = [p.n, a - a % DIA]; vistos = Object.fromEntries(Object.entries(vistos).filter(x => x[1][1] > a - 90 * DIA).sort((x, y) => y[1][1] - x[1][1]).slice(0, 600)); const d = JSON.stringify(vistos); if (d !== antes) try { localStorage.setItem(CH, d); } catch (e) { } };
 
-  /* presentes de SO.PRESENTES_GEMAS: o amigo com esse nome; sem amigo assim, só se houver uma única pessoa com o nome. Na dúvida não manda */
-  const limpo = n => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); let avisou = false;
-  function presentear() {
-    const s = S(), a = T.agora(), feitos = s.presenteados = s.presenteados || [];
-    for (const g of SO.PRESENTES_GEMAS || []) {
-      const f = Date.parse(g.ate); if (feitos.includes(g.d) || a > f || !s.nome || !limpo(s.nome).includes(g.de)) continue;
-      const l = D.gente(), am = l.filter(p => p.amigo), igual = p => limpo(p.n) === g.para, c = [am.filter(igual), am.filter(p => limpo(p.n).startsWith(g.para)), l.filter(igual)].find(x => x.length);
-      if (!c) continue; if (c.length > 1) { if (!avisou && SO.estado === 'lobby') { avisou = true; SO.aviso(`Tem mais de uma pessoa chamada ${c[0].n}. Deixe só a certa como amigo para o presente sair.`); } continue; }
-      const x = { d: g.d, para: c[0].id, n: c[0].n, q: g.q, f, e: 'indo', gratis: 1 }; feitos.push(g.d); (s.doacoes = s.doacoes || []).unshift(x); SO.gravar(); mandar(x); mudou();
-    }
-  }
+  /* código de presente: devolve { q } se valeu ou { erro } */
+  D.codigo = async c => {
+    c = String(c).toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!c) return { erro: 'Escreva o código' };
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('stumble-otto:' + c)), h = [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''), g = SO.CODIGOS.find(g => g.h === h), s = S(), u = s.codigos = s.codigos || [];
+    if (!g) return { erro: 'Esse código não existe. Confira as letras.' }; if (u.includes(h)) return { erro: 'Você já usou esse código' };
+    u.push(h); s.gemas += g.q; SO.gravar(); mudou(); return { q: g.q };
+  };
 
   let volta = 0;
   setInterval(() => {
-    if (!N.ligada || document.hidden) return; if (!N.conectada()) { desde = 0; return; } desde = desde || Date.now(); pegar(); if (!T.certo()) return; if (D.pronta()) presentear();
+    if (!N.ligada || document.hidden) return; if (!N.conectada()) { desde = 0; return; } desde = desde || Date.now(); pegar(); if (!T.certo()) return;
     const s = S(), a = T.agora(); let m = false;
     if (s.recebi && s.recebi.some(x => x[2] + 2 * DIA < a)) { s.recebi = s.recebi.filter(x => x[2] + 2 * DIA >= a); m = true; } // passou do prazo: não seria aceita de novo mesmo
-    if (Date.now() - desde > C.calma) for (const x of s.doacoes || []) if (x.e === 'indo' && a > x.f + DIA) { x.e = 'voltou'; if (!x.gratis) s.gemas += x.q; m = true; N.falar(ida(x.para, N.id, x.d), null, true); if (!x.gratis && SO.estado === 'lobby') SO.aviso(`${SO.gemasTxt(x.q)} voltaram: ${x.n} não abriu o jogo`); }
+    if (Date.now() - desde > C.calma) for (const x of s.doacoes || []) if (x.e === 'indo' && a > x.f + DIA) { x.e = 'voltou'; s.gemas += x.q; m = true; N.falar(ida(x.para, N.id, x.d), null, true); if (SO.estado === 'lobby') SO.aviso(`${SO.gemasTxt(x.q)} voltaram: ${x.n} não abriu o jogo`); }
     if (m) { podar(); SO.gravar(); mudou(); }
     if (volta % 10 === 4) anotar(); if (++volta % 10 === 0) (s.doacoes || []).filter(x => x.e === 'indo').forEach(mandar);
   }, 3000);
