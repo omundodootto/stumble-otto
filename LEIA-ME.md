@@ -41,6 +41,8 @@ Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 
 Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js` (tela de vitória) e `times.js` em `testes/online/`, com o mesmo servidor.
 
+Níveis das habilidades: `node testes/niveis.js`, sem tela.
+
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
 
 Habilidades, níveis e Mochila Pesada entre dois celulares: `habilidades.js`, com o mesmo servidor.

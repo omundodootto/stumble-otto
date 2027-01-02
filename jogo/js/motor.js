@@ -165,6 +165,7 @@
     atordoar(p, t) { if (p.remoto || p.imune > 0) return false; p.stun = Math.max(p.stun, t); p.dashT = 0; return true; }
     /* mochila na cabeça: anda devagar e pula, mas sem dash e sem habilidades. Só o celular do próprio jogador decide; os outros recebem pela rede */
     achatar(q) { if (q.remoto || !q.vivo || q.chegou || q.volta > 0 || q.imune > 0 || this.t - (q.tMoc == null ? -99 : q.tMoc) < SO.MOCHILA.folga) return; q.tMoc = this.t; q.achatado = SO.MOCHILA.achatado; q.dashT = 0; this.ev.push({ t: 'achatou', p: q }); }
+    prender(p, t) { if (p.remoto || p.imune > 0 || this.t < (p.livreAte || 0)) return false; p.livreAte = this.t + t + SO.NIVEIS.respiro; return true; }
     bater(p, vx, vz, vy = 4, t = 0.5) { if (p.stun > 0.25 || !this.atordoar(p, t)) return; p.vx = vx; p.vz = vz; p.vy = vy; p.chao = false; this.ev.push({ t: 'batida', p }); }
     cair(p, como) { // elimina (nas corridas, volta ao último ponto)
       if (p.remoto) return;
@@ -210,7 +211,7 @@
     emote(p, id) {
       if (!p.vivo || p.chegou || p.volta > 0 || p.cd > 0 || p.stun > 0 || p.achatado > 0 || (id === 'mochila' && p.cdm > 0)) return false;
       const n = this.nivel(p, id), q = this.mirado(p, id); if (id === 'mochila' && !q) return false; // sem ninguém na mira, não gasta
-      const rec = 1 - SO.NIVEIS.recarga * (n - 1); p.cd = SO.NIVEIS.espera * (id === 'mochila' ? 1 : rec); if (id === 'mochila') p.cdm = SO.MOCHILA.espera * rec; p.acao = id; p.acaoT = duracao(id);
+      const rec = 1 / (1 + SO.NIVEIS.recarga * (n - 1)); p.cd = SO.NIVEIS.espera * (id === 'mochila' ? 1 : rec); if (id === 'mochila') p.cdm = SO.MOCHILA.espera * rec; p.acao = id; p.acaoT = duracao(id);
       this.ev.push({ t: 'emote', p, id, q, n });
       this.efeito(p, id, q, n); return true;
     }
@@ -242,10 +243,10 @@
       p.dir = Math.atan2(dx, dz);
       if (id === 'soco') this.bater(q, dx / d * 8 * f, dz / d * 8 * f, 3, 0.55);
       if (id === 'chute') this.bater(q, dx / d * 11 * f, dz / d * 11 * f, 5, 0.7);
-      if (id === 'rasteira' && this.atordoar(q, 1.1 * f)) q.caido = 1.1 * f;
-      if (id === 'raio' && this.atordoar(q, 1.2 * f)) q.caido = 0;
+      if (id === 'rasteira' && this.prender(q, 1.1 * f) && this.atordoar(q, 1.1 * f)) q.caido = 1.1 * f;
+      if (id === 'raio' && this.prender(q, 1.2 * f) && this.atordoar(q, 1.2 * f)) q.caido = 0;
       if (id === 'mochila') this.mochilas.push({ q, de: p, t: SO.MOCHILA.queda });
-      if (id === 'abraco' && !(q.imune > 0)) { if (!q.remoto) q.preso = 1.3 * f; if (!p.remoto) p.preso = 0.9; p.acaoT = 0.9; }
+      if (id === 'abraco' && !(q.imune > 0)) { if (this.prender(q, 1.3 * f)) q.preso = 1.3 * f; if (!p.remoto) p.preso = 0.9; p.acaoT = 0.9; }
     }
   }
 
