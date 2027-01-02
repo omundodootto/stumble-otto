@@ -14,6 +14,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Evoluir habilidades e a Mochila Pesada: preços, recarga, força, segundos achatado | `SO.NIVEIS` e `SO.MOCHILA`, no `dados.js` |
 | Música de vitória de cada time | `jogo/js/hinos.js` |
 | Visual da partida e câmera | `jogo/js/cena.js` |
+| Mapas com cenário 3D (`real: 1`: os 10 do Otto) | `jogo/js/cenario.js` e `cena-real.js`, cores em `SO.TEMAS_REAIS`; foto do menu com `testes/fotos.js` |
 | Mapas do Otto (só no Clássico e no Personalizado) | `SO.MAPAS`, no `dados.js` (`otto`, `piso`, `mare`, `rachas`) |
 | Lobby, loja, passe, amigos, editores | `jogo/js/interface.js` |
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |

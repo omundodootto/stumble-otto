@@ -3,7 +3,9 @@
   const T = THREE, $ = q => document.querySelector(q), S = SO.S, tela = $('#tela');
   const R = new T.WebGLRenderer({ canvas: tela, antialias: true }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap; R.setScissorTest(true); R.toneMapping = T.NoToneMapping;
   const fila = []; let L = innerWidth, A = innerHeight; SO.estado = 'lobby'; SO.agora = 0;
-  const tam = () => { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, P && P.cena.cheio ? 1.5 : 2)); R.setSize(L, A, false); if (P) arrumarMeias(); };
+  /* mapas com cenário 3D em celular que não dá conta: baixa a nitidez e, por último, tira as sombras */
+  let peso = 0, qs = 0, qn = 0; const aliviar = dt => { if (!P.cfg.mapa.real || dt > .09 || document.hidden) return; qs += dt; if (++qn < 90) return; const m = qs / qn; qs = qn = 0; if (m > 1 / 42 && peso < 3) { peso++; tam(); } if (peso === 3) P.cena.sol.castShadow = false; };
+  const tam = () => { L = innerWidth; A = innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, P && P.cena.cheio ? 1.5 : 2, P && P.cfg.mapa.real ? [2, 1.5, 1.2, 1.2][peso] : 2)); R.setSize(L, A, false); if (P) arrumarMeias(); };
 
   /* ---------- som ---------- */
   let ac; const nota = (f, d, tp = 'square', v = .06, f2, at = 0) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = tp; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); };
@@ -62,7 +64,7 @@
     hum.forEach(p => p.habs = habs);
     J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
     const mundo = SO.criarMundo(Object.assign({}, mapa, { times: cfg.times, facil: cfg.facil, parelho: cfg.modo === 'ranqueado', ...(cfg.modo === 'ranqueado' ? SO.RANQ_ARENA : {}), semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, ...(cfg.modo === 'zerar' ? { zerar: { fim: SO.ZERAR.fim, velMax: SO.ZERAR.velMax[mapa.id] || SO.ZERAR.velPadrao } } : {}), ...(cfg.modo === 'evento' ? { largura: SO.ARENA.larguraEvento } : {}), emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
-    const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
+    const cena = new (mapa.real ? SO.CenaReal : SO.Cena)(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
     if (on) on.ligar(mundo); if (cfg.times && fixo(cfg)) SO.aviso(on && s.time && s.time !== cfg.times[hum[0].time] ? `Time contra Time! Desta vez vocês são ${timeNome(hum[0].time)}` : `Time contra Time! Você é ${timeNome(hum[0].time)}`, 'bom');
     SO.estado = 'jogo'; SO.P = P; SO.mostrarConvite(); $('#lobby').hidden = true; $('#partida').hidden = false; montarHud(); tam();
@@ -202,7 +204,7 @@
   let ant = 0;
   function quadro(ms) {
     requestAnimationFrame(quadro); const dt = Math.min(.1, (ms - ant) / 1000 || 0); ant = ms; const t = SO.agora = ms / 1000;
-    if (SO.estado === 'jogo' && P) jogo(dt);
+    if (SO.estado === 'jogo' && P) { jogo(dt); if (P) aliviar(dt); }
     else if (SO.estado === 'vitoria') { const k = t - bv0, rt = L / A < .8; for (const b of bv) { const a = b.an; a.passos ? b.poseCriada(a.passos, k) : b.pose(a.id, k); } const alto = (bvLin - 1) * .75; cam.position.set(0, 1.35 + alto, Math.max((rt ? 8.2 : 6.4) + alto * 3, bv.length > 1 ? ((bvCol - 1) * 1.45 + 2.1) / .65 / (L / A) : 0)); cam.lookAt(0, 1.1 + alto, 0); desenhar(vit, cam); }
     else {
       const q = SO.testando, rt = L / A < .8, a = SO.animDe(q && !q.emote ? q.id : S().eq.anim); if (q) { heroi.nome = SO.meuNome(); if (q.emote) heroi.pose(q.id, Math.min(t % SO.cicloDe(q.id), SO.cicloDe(q.id) - .2)); else a.passos ? heroi.poseCriada(a.passos, t) : heroi.pose(a.id, t); } else heroi.pose('parado', t);

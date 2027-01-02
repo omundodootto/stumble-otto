@@ -27,7 +27,7 @@
       const inst = (n, mat) => { const i = new T.InstancedMesh(gBox, mat, n); i.castShadow = i.receiveShadow = true; i.frustumCulled = false; i.count = 0; c.add(i); return i; };
       this.piso = inst(1600, new T.MeshStandardMaterial({ roughness: .8 })); this.cubos = inst(1100, new T.MeshStandardMaterial({ map: texBloco, roughness: .45 })); this.racha = inst(260, new T.MeshStandardMaterial({ map: texRacha, roughness: .8 }));
       this.cacos = inst(160, new T.MeshStandardMaterial({ roughness: .6 })); this.cacos.castShadow = false; this.cc = [];
-      this.estaticos(); if (m.cfg.otto) this.ottao();
+      this.estaticos();
       this.bon = m.jog.map(p => {
         const b = new SO.Boneco(p.skinD); b.nome = p.nome; b.meu = !p.bot && !p.remoto; b.extra = p.animD && p.animD.passos ? { [p.anim]: (k, t) => k.poseCriada(p.animD.passos, t) } : null; c.add(b);
         b.placa = plaquinha(p.nome, p.bot && p.time == null ? null : p.cor, p.po); b.placa.position.y = 2.72; b.add(b.placa); this.lixo.push(b.placa.material.map);
@@ -42,17 +42,12 @@
       for (let x = 0; x < nx; x++) for (let z = 0; z < nz; z++) { if (i.count >= 1600) return; M4.makeScale(w, s.y1 - s.y0, l).setPosition(s.x0 + (x + .5) * w, (s.y0 + s.y1) / 2, s.z0 + (z + .5) * l); i.setMatrixAt(i.count, M4); i.setColorAt(i.count++, COR.set((x + z) % 2 ? a : b)); }
     }
     faixa(x0, x1, z0, z1, y, cor, op) { const q = new T.Mesh(new T.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: cor, transparent: true, opacity: op, depthWrite: false })); q.position.set((x0 + x1) / 2, y + .015, (z0 + z1) / 2); this.cena.add(q); return q; }
-    /* chão dos mapas do Otto: gelo nos blocos; vento e maré com setas que mostram para onde empurra */
+    /* chão com vento (mapas criados), com setas que mostram para onde empurra */
     zona(z) {
       if (z.t === 'gelo') return this.faixa(z.x0, z.x1, z.z0, z.z1, z.y, '#ffffff', .45);
       this.faixa(z.x0, z.x1, z.z0, z.z1, z.y, z.t === 'mare' ? '#1ea7ff' : '#dff2ff', z.t === 'mare' ? .35 : .45);
       const t = lona(128, 128, g => { g.strokeStyle = '#fff'; g.lineWidth = 15; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(50, 40); g.lineTo(76, 64); g.lineTo(50, 88); g.stroke(); }); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set((z.x1 - z.x0) / 2, Math.max(1, Math.round((z.z1 - z.z0) / 2))); this.lixo.push(t);
       const q = this.faixa(z.x0, z.x1, z.z0, z.z1, z.y + .01, '#ffffff', .8); q.material.map = t; q.material.side = T.DoubleSide; (this.setas = this.setas || []).push({ q, z });
-    }
-    /* Mr. Otto grande, igual ao do jogo, acenando em cima de um bloco ao lado da pista */
-    ottao() {
-      const m = this.m, l = m.corrida ? [[-6, 1, -8], [14, m.yFim, m.chegada - 6]] : m.ondas ? [[-5.5, 0, -5]] : [[1, 0, -5]], s = m.corrida ? 2.2 : 2.6;
-      this.gig = l.map(([x, y, z], i) => { const b = new SO.Boneco(SO.skinDe('mrotto')); b.scale.setScalar(s); b.position.set(x, y, z); b.rotation.y = x < 0 ? .5 : x > 8 ? -.5 : 0; const k = new T.Mesh(new T.BoxGeometry(4, 2, 4), new T.MeshStandardMaterial({ map: texBloco, color: this.tema.blocos[i], roughness: .45 })); k.position.set(x, y - 1, z); this.cena.add(b, k); return b; });
     }
     estaticos() {
       const m = this.m, t = this.tema, c = this.cena;
@@ -122,7 +117,6 @@
       cu.count = nc; ra.count = nr; cu.instanceMatrix.needsUpdate = ra.instanceMatrix.needsUpdate = true; if (cu.instanceColor) cu.instanceColor.needsUpdate = true;
       (this.pg || []).forEach((o, i) => { const g = m.perigos[i]; if (g.t === 'barra') o.rotation.y = -g.a; if (g.t === 'martelo') o.rotation.z = g.ang || 0; if (g.t === 'pa') o.rotation.z = g.a; if (g.t === 'laser') o.position.z = g.z; if (g.t === 'bolas') { o.count = Math.min(40, g.b.length); g.b.forEach((b, k) => { if (k < 40) { M4.makeRotationX(b.z / g.r).setPosition(b.x, g.y, b.z); o.setMatrixAt(k, M4); } }); o.instanceMatrix.needsUpdate = true; } });
       for (const { q, z } of this.setas || []) { q.material.map.offset.x -= z.vx * dt * .25; q.scale.x = z.vx < 0 ? -1 : 1; if (z.vx < 0) q.material.map.offset.x += z.vx * dt * .5; q.material.opacity = Math.min(.8, Math.abs(z.vx) * .5); }
-      if (this.gig) for (const g of this.gig) g.pose('acenar', m.t);
       if (this.fx) this.fx.forEach((g, i) => { const f = m.feixes[i]; g.visible = !!f; if (f) g.rotation.y = -f.a; });
       if (this.bb) this.bb.forEach((b, i) => { const q = m.bombas[i]; b.visible = !!q; if (q) b.position.set(q.x, .6 + q.t * 9, q.z); });
       while (this.bananas.length < m.bananas.length) { const b = SO.objCasca(); b.rotation.y = this.bananas.length * 2.3; this.cena.add(b); this.bananas.push(b); }

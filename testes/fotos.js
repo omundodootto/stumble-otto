@@ -1,0 +1,9 @@
+// Refaz as fotos dos mapas em jogo/img/mapas: abra um servidor simples em jogo/ e rode node testes/fotos.js http://localhost:9100/ [ids separados por vírgula]
+const {chromium}=require('playwright'),path=require('path');const[,,url,ids]=process.argv;
+(async()=>{const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),c=await br.newContext({viewport:{width:360,height:236}});await c.addInitScript(()=>localStorage.setItem('stumbleOtto.v1',JSON.stringify({nome:'Otto',time:'gremio',boasVindas:1})));
+const p=await c.newPage();p.on('pageerror',e=>console.log('ERRO',e.message));await p.goto(url);await p.waitForFunction(()=>window.SO&&SO.ACOES&&SO.iniciar);await p.addStyleTag({content:'#partida,#avisos,#lobby,#painel{display:none!important}'});await p.waitForTimeout(1600);
+const l=ids?ids.split(','):await p.evaluate(()=>SO.MAPAS.filter(m=>m.real).map(m=>m.id));
+for(const id of l){await p.evaluate(id=>{const m=SO.MAPAS.find(x=>x.id==id);SO.iniciar({modo:'classico',mapa:m,n:6,skin:'mrotto',anim:'acenar',emotes:['soco']});const P=SO.P,w=P.mundo,q=P.hum[0];P.conta=1e9;w.cfg.emoteBots=false;q.bot=true;SO.sortearBots([q],{forca:1});if(w.corrida)Object.assign(q.ia,{faixa:4,nivel:1,t:0});const ate={tile:1.6,pivot:1.5,ottolandia:1.1}[id]||(w.corrida?3.2:w.ondas?9:5);for(let i=0;i<ate*60;i++){w.passo(1/60);w.ev=[]}
+P.cena.bon.forEach((b,i)=>{b.dir=w.jog[i].dir;b.placa.visible=false;b.placa.material.opacity=0;if(b.seta)b.seta.scale.setScalar(0)});const o=P.cams[0];o.yaw=w.corrida?.5:.42;o.pitch=.3;const f=P.cena.camera.bind(P.cena);P.cena.camera=(k,x,y,d)=>{f(k,x,y,d);k.fov=64;k.updateProjectionMatrix()}},id);
+await p.waitForTimeout(700);await p.screenshot({path:path.join(__dirname,'../jogo/img/mapas',id+'.jpg'),type:'jpeg',quality:72});await p.evaluate(()=>SO.ACOES.sairPartida());process.stdout.write(id+' ')}
+await br.close()})().catch(e=>{console.log(e);process.exit(1)});
