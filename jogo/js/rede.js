@@ -280,7 +280,7 @@
     }
     evento(e) { // acontecimentos únicos: emote, porta quebrada, piso pisado
       let d = null; const m = this.m;
-      if (e.t === 'emote' && !e.longe && !e.p.remoto) d = { i: m.jog.indexOf(e.p), id: e.id, q: e.q ? m.jog.indexOf(e.q) : -1, nv: e.n, hb: e.h ? { n: e.h.n, e: e.h.e, j: e.h.j, o: e.h.o, a: e.h.a, c: e.h.c } : undefined };
+      if (e.t === 'emote' && !e.longe && !e.p.remoto) d = { i: m.jog.indexOf(e.p), id: e.id, q: e.q ? m.jog.indexOf(e.q) : -1, nv: e.n, hb: e.h ? { n: e.h.n, e: e.h.e, j: e.h.j, o: e.h.o, a: e.h.a, c: e.h.c, nv: e.h.nv } : undefined };
       if ((e.t === 'quebra' || e.t === 'pisou') && e.s && !e.longe) d = { s: e.s.onda ? [e.s.onda.id, e.s.r, e.s.c] : m.solidos.indexOf(e.s) };
       if (d && N.sala) falar(`s/${N.sala.cod}/j`, Object.assign({ t: 'ev', pid: this.pid, e: e.t }, d));
     }

@@ -74,12 +74,13 @@
     if (h.o === 4) o.add(malha(new T.BoxGeometry(.64, .1, .58), mat('#ffffff'))); if (h.o === 5) { o.add(malha(gAsa, mat('#ffffff'), 0, -.24, 0)); const a = malha(gAsa, mat('#ffffff'), 0, -.24, 0); a.rotation.y = PI / 2; o.add(a); }
     if (rot) { const l = g.nome = letreiro(h.n, '#ffffff', '#1a1a4a', 2); l.position.y = .8; g.add(l); g.mats.push(l.material); } return g;
   }
-  const C = SO.CRIAR_HAB, ind = (x, l) => Number.isInteger(x) && x >= 0 && x < l.length;
+  const C = SO.CRIAR_HAB, ind = (x, l) => Number.isInteger(x) && x >= 0 && x < l.length, nvOk = x => Number.isInteger(x) ? lim(x, 1, SO.NIVEIS.maximo) : 1;
   /* confere uma receita, minha ou que chegou pela rede: só números das listas, cor e um nome curto */
-  SO.habOk = h => h && typeof h === 'object' && ind(h.e, C.efeitos) && ind(h.j, C.jeitos) && ind(h.o, C.objetos) && ind(h.a, C.poses) && C.cores.some(x => x[0] === h.c) ? { n: SO.rede.nomeOk(h.n, 'Habilidade'), e: h.e, j: h.j, o: h.o, a: h.a, c: h.c } : null;
+  SO.habOk = h => h && typeof h === 'object' && ind(h.e, C.efeitos) && ind(h.j, C.jeitos) && ind(h.o, C.objetos) && ind(h.a, C.poses) && C.cores.some(x => x[0] === h.c) ? { n: SO.rede.nomeOk(h.n, 'Habilidade'), e: h.e, j: h.j, o: h.o, a: h.a, c: h.c, nv: nvOk(h.nv) } : null;
   SO.minhasHabs = () => (SO.S().habs || []);
   SO.emoteDe = id => SO.EMOTES.find(e => e.id === id) || SO.minhasHabs().find(h => h.id === id) || SO.EMOTES[0];
-  SO.habTxt = h => { const k = C.efeitos[h.e], j = C.jeitos[h.j], v = k.v * j.f, s = x => x.toFixed(1).replace('.', ',').replace(',0', ''); return `${k.txt} ${k.alc ? `Alcança ${s(k.alc + j.alc)} blocos` : `Dura ${s(v)} s`}${[1, 2, 3].includes(h.e) ? ` e dura ${s(v)} s` : ''}. Recarrega em ${s(j.cd)} s.`; };
+  SO.habTxt = h => { const k = C.efeitos[h.e], j = C.jeitos[h.j], { f, alc, v, vel } = SO.habNum(h), s = x => x.toFixed(1).replace('.', ',').replace(',0', ''), pc = Math.round((f - 1) * 100);
+    return `${h.e === 3 ? `A pessoa fica ${Math.round((1 - vel) * 100)}% mais lenta.` : k.txt}${pc && (h.e === 0 || h.e === 4) ? ` ${pc}% mais forte.` : ''} ${alc ? `Alcança ${s(alc)} blocos` : `Dura ${s(v)} s`}${[1, 2, 3, 7].includes(h.e) ? ` e dura ${s(v)} s` : ''}. Recarrega em ${s(j.cd)} s.`; };
   /* texto livre: casa as palavras com as opções que existem. Devolve o que achou e o que não achou */
   SO.lerHab = t => {
     t = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const r = { achou: [] }, pos = pal => { const m = new RegExp('\\b(?:' + pal + ')').exec(t); return m ? m.index : -1; }, um = (k, l, pal) => { let m = 1e9, x = -1; l.forEach((o, i) => { const p = pos(pal(o)); if (p >= 0 && p < m) { m = p; x = i; } }); if (x >= 0) { r[k] = x; r.achou.push(k); } };
@@ -106,7 +107,8 @@
   };
 
   /* ---------- níveis: só para habilidade comprada; quem usa emprestada fica no nível 1 ---------- */
-  const N = SO.NIVEIS; SO.nivelDe = id => { const s = SO.S(); return s.emotes.includes(id) ? lim((s.niveis || {})[id] || 1, 1, N.maximo) : 1; };
+  const N = SO.NIVEIS, minha = id => SO.minhasHabs().find(h => h.id === id); // as criadas guardam o nível nelas mesmas (nv)
+  SO.nivelDe = id => { const s = SO.S(), h = minha(id); return h ? nvOk(h.nv) : s.emotes.includes(id) ? lim((s.niveis || {})[id] || 1, 1, N.maximo) : 1; };
   SO.meusNiveis = () => Object.fromEntries(SO.EMOTES.map(e => [e.id, SO.nivelDe(e.id)]));
-  SO.evoluir = id => { const s = SO.S(), n = SO.nivelDe(id), p = N.precos[n - 1]; if (!s.emotes.includes(id) || n >= N.maximo) return 'nao'; if (s.gemas < p) return 'gemas'; s.gemas -= p; (s.niveis = s.niveis || {})[id] = n + 1; SO.gravar(); return ''; };
+  SO.evoluir = id => { const s = SO.S(), h = minha(id), n = SO.nivelDe(id), p = N.precos[n - 1]; if (!(h || s.emotes.includes(id)) || n >= N.maximo) return 'nao'; if (s.gemas < p) return 'gemas'; s.gemas -= p; if (h) h.nv = n + 1; else (s.niveis = s.niveis || {})[id] = n + 1; SO.gravar(); return ''; };
 })();
