@@ -77,7 +77,7 @@ SO.PREMIOS = [
   ['Ouro', { estrelas: 40, skin: 'vasco', anim: 'hype' }],
   ['Platina', { estrelas: 50, skin: 'ajax', anim: 'default' }],
   ['Diamante', { estrelas: 50, skin: 'cruzeiro' }],
-  ['Mestre', { estrelas: 100, skin: 'barcelona' }],
+  ['Mestre', { estrelas: 100, skin: 'mancity' }],
   ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }]
 ];
 
