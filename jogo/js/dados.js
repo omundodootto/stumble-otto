@@ -44,7 +44,7 @@ Object.defineProperty(SO, 'RANQ_EMOTES', { get: () => SO.ranqEmotes(SO.temporada
 SO.RANQ_VAGAS = 4; // jogadores em uma partida do Ranqueado (com amigos, cabe a sala inteira e os bots só completam até 4)
 /* Arena do Ranqueado: maior que a do Clássico (8 x 16), com lasers nas bordas. Com semLaser: true os lasers somem e quem passa da borda cai. A largura deve ser múltiplo de 4. */
 SO.RANQ_ARENA = { largura: 12, comprimento: 20, semLaser: false };
-SO.ranqMapas = () => SO.MAPAS.filter(m => m.tipo === 'bloco'); // o Ranqueado sorteia entre todos os Block Dash
+SO.ranqMapas = () => SO.MAPAS.filter(m => m.tipo === 'bloco' && !m.otto); // Ranqueado e Zerar: só os três Block Dash. Os mapas do Otto ficam só no Clássico e no Personalizado (pedido do Julio)
 SO.RANQ_ESTRELAS = [40, 25, 15, 5]; // Estrelas do Stumble Pass pelo lugar no Ranqueado (do 4º para baixo vale o último número)
 SO.RANQ_ESTRELAS_TIMES = [40, 15]; // no Time contra Time do Ranqueado: cada um do time que ganha, cada um do time que perde
 SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liberadas para todos nos Eventos (até 4, uma por botão). Para trocar, use os ids de SO.EMOTES
@@ -206,7 +206,8 @@ SO.SKINS = [
 /* COLEÇÃO SECRETA (aba "Novos times" da Loja): só abre para quem já tem todas as camisas de SO.SKINS; depois de aberta, fica aberta para sempre.
    Mesmos campos de SO.SKINS e mesmos preços por raridade. Trocar, pôr ou tirar um time é só mexer na linha dele; não mude nem repita o id
    (quem comprou perderia a camisa). Cores conferidas nos uniformes titulares de 2026.
-   Desenhos a mais: banda = faixa deitada no peito, golav = faixas em V, xadrez, diagonal2 = faixa diagonal para o outro lado. */
+   Desenhos a mais: banda = faixa deitada no peito, golav = faixas em V, xadrez, diagonal2 = faixa diagonal para o outro lado,
+   meio = metade de cada cor, meiad = metade cortada na diagonal, cruz (cor 3 = borda), fade = uma cor virando a outra. */
 SO.COLECAO = [
   ['Times do Brasil', [
     k('avai', 'Avaí', 'Leão Azul', 'rara', 'v', ['#0b46d8', BR], '#0b46d8', '#0b46d8'),
@@ -223,7 +224,23 @@ SO.COLECAO = [
     k('remo', 'Remo', 'Leão Marinho', 'rara', 'liso', ['#141a40'], BR, BR),
     k('pontepreta', 'Ponte Preta', 'Macaca', 'rara', 'diagonal2', [BR, PT], BR, BR),
     k('guarani', 'Guarani', 'Bugre', 'rara', 'liso', ['#016d39'], BR, '#016d39'),
-    k('americamg', 'América-MG', 'Coelho Mineiro', 'rara', 'v', ['#22a84a', PT], PT, PT, PT)
+    k('americamg', 'América-MG', 'Coelho Mineiro', 'rara', 'v', ['#22a84a', PT], PT, PT, PT),
+    k('ibis', 'Íbis', 'Pássaro Preto', 'especial', 'fade', [PT, '#e0141e'], '#e0141e', '#e0141e', PT),
+    k('novorizontino', 'Novorizontino', 'Tigre do Vale', 'rara', 'v', ['#ffdd00', PT], PT, PT),
+    k('operario', 'Operário', 'Fantasma', 'comum', 'v', [BR, PT], BR, BR, PT),
+    k('vilanova', 'Vila Nova', 'Tigrão', 'rara', 'liso', ['#e8101a'], BR, '#e8101a', '#f2b04a'),
+    k('crb', 'CRB', 'Galo da Praia', 'rara', 'banda', [BR, '#e8101a'], '#e8101a', BR),
+    k('csa', 'CSA', 'Azulão', 'rara', 'v', [BR, '#0a14c0'], '#0a14c0', '#0a14c0', '#0a14c0'),
+    k('abc', 'ABC', 'Elefante', 'comum', 'liso', [BR], BR, BR, PT),
+    k('sampaio', 'Sampaio Corrêa', 'Bolívia Querida', 'rara', 'v', ['#e2131b', '#ffe000', '#0a7a30'], '#036022', '#036022'),
+    k('londrina', 'Londrina', 'Tubarão do Norte', 'rara', 'v', ['#4aa6ff', BR], BR, '#4aa6ff'),
+    k('parana', 'Paraná', 'Gralha Azul', 'rara', 'meio', ['#e0141e', '#1226d0'], BR, BR),
+    k('portuguesa', 'Portuguesa', 'Lusa', 'rara', 'h', ['#e0141e', '#007b35'], '#007b35', '#e0141e'),
+    k('voltaredonda', 'Volta Redonda', 'Aço', 'comum', 'v', ['#ffe600', PT, BR], PT, PT),
+    k('caxias', 'Caxias', 'Falcão Grená', 'comum', 'liso', ['#800020'], BR, '#800020', '#5a0218'),
+    k('brasildepelotas', 'Brasil de Pelotas', 'Xavante', 'comum', 'liso', ['#e8101a'], PT, BR, PT),
+    k('amazonas', 'Amazonas', 'Onça-Pintada', 'comum', 'liso', ['#ffd400'], '#ffd400', '#ffd400', PT),
+    k('hercilioluz', 'Hercílio Luz', 'Leão do Sul', 'comum', 'liso', ['#e8101a'], BR, BR, BR)
   ]],
   ['Times de fora', [
     k('chelsea', 'Chelsea', 'Leão de Londres', 'especial', 'liso', ['#1443c0'], '#14349b', BR),
@@ -243,7 +260,46 @@ SO.COLECAO = [
     k('penarol', 'Peñarol', 'Carvoeiro', 'incomum', 'v', [PT, '#ffe517'], PT, '#ffd700'),
     k('nacional', 'Nacional (Uruguai)', 'Bolso', 'incomum', 'liso', [BR], BR, BR, '#c8202c'),
     k('alnassr', 'Al-Nassr', 'Cavaleiro do Deserto', 'mitica', 'liso', ['#ffee00'], '#0c1450', '#ffee00', '#0c1450'),
-    k('miami', 'Inter Miami', 'Garça Rosa', 'mitica', 'v', ['#ffb0c8', '#ffd3df'], '#ffb0c8', '#ffb0c8', PT)
+    k('miami', 'Inter Miami', 'Garça Rosa', 'mitica', 'v', ['#ffb0c8', '#ffd3df'], '#ffb0c8', '#ffb0c8', PT),
+    k('newcastle', 'Newcastle', 'Pega do Norte', 'especial', 'v', [PT, BR], PT, PT, BR),
+    k('astonvilla', 'Aston Villa', 'Leão Grená', 'especial', 'liso', ['#69091c'], '#bbd5f2', '#bbd5f2', '#a9cbee'),
+    k('westham', 'West Ham', 'Martelo', 'mitica', 'liso', ['#7e1823'], BR, BR, '#8ab8e6'),
+    k('everton', 'Everton', 'Caramelo', 'mitica', 'liso', ['#0a32c0'], BR, '#0a32c0', '#ffc61a'),
+    k('leicester', 'Leicester', 'Raposa Inglesa', 'mitica', 'liso', ['#0a2bea'], '#0a2bea', '#0a2bea', BR),
+    k('leeds', 'Leeds', 'Pavão Branco', 'mitica', 'peito', [BR, '#1d3fc4', '#ffd000'], BR, BR),
+    k('wolves', 'Wolverhampton', 'Lobo Dourado', 'incomum', 'liso', ['#f4a125'], PT, '#f4a125', PT),
+    k('lazio', 'Lazio', 'Águia Celeste', 'especial', 'liso', ['#88bff7'], BR, BR, BR),
+    k('atalanta', 'Atalanta', 'Deusa Veloz', 'mitica', 'v', [PT, '#0a5be0'], PT, PT),
+    k('fiorentina', 'Fiorentina', 'Violeta', 'mitica', 'liso', ['#552a99'], '#552a99', '#552a99'),
+    k('betis', 'Betis', 'Verde de Sevilha', 'mitica', 'v', ['#0f9a4c', BR], BR, '#0f9a4c'),
+    k('valencia', 'Valencia', 'Morcego', 'mitica', 'liso', [BR], PT, PT),
+    k('villarreal', 'Villarreal', 'Submarino Amarelo', 'mitica', 'liso', ['#ffee00'], '#ffee00', '#ffee00', '#1a2a6c'),
+    k('bilbao', 'Athletic Bilbao', 'Leão Basco', 'mitica', 'v', ['#e0141e', BR], PT, PT),
+    k('leverkusen', 'Bayer Leverkusen', 'Farmácia', 'especial', 'diagonal', [PT, '#e8101a'], PT, PT),
+    k('leipzig', 'RB Leipzig', 'Touro Alemão', 'mitica', 'liso', [BR], '#e8101a', '#e8101a'),
+    k('schalke', 'Schalke 04', 'Mineiro Azul', 'mitica', 'liso', ['#0a2ad8'], BR, '#0a2ad8'),
+    k('frankfurt', 'Frankfurt', 'Águia de Ferro', 'incomum', 'v', [PT, '#8a0f18'], PT, PT, '#c8101c'),
+    k('marseille', 'Olympique de Marselha', 'Porto do Sul', 'especial', 'liso', [BR], BR, BR, '#2aa5e0'),
+    k('lyon', 'Lyon', 'Leão Francês', 'mitica', 'faixa', [BR, '#e0141e', '#1030c8'], '#1030c8', BR),
+    k('monaco', 'Monaco', 'Principado', 'mitica', 'meiad', ['#e8101a', BR], '#e8101a', '#e8101a'),
+    k('psv', 'PSV', 'Lâmpada', 'mitica', 'v', ['#e0141e', BR], BR, BR, PT),
+    k('feyenoord', 'Feyenoord', 'Porto de Roterdã', 'incomum', 'meio', ['#e0141e', BR], PT, PT),
+    k('olympiacos', 'Olympiacos', 'Louro Grego', 'incomum', 'v', ['#e0141e', BR], '#e0141e', '#e0141e'),
+    k('galatasaray', 'Galatasaray', 'Leão de Istambul', 'especial', 'meio', ['#ff9a10', '#b01235'], '#b01235', '#b01235'),
+    k('fenerbahce', 'Fenerbahçe', 'Canário Turco', 'mitica', 'v', ['#ffe600', '#0a1450'], '#0a1450', '#0a1450', '#0a1450'),
+    k('racing', 'Racing', 'Academia', 'mitica', 'v', ['#6ab8f2', BR], BR, '#44a3fc', '#101a3c'),
+    k('independiente', 'Independiente', 'Rei de Copas', 'mitica', 'liso', ['#e8101a'], '#1c2a6c', '#e8101a', BR),
+    k('sanlorenzo', 'San Lorenzo', 'Corvo', 'incomum', 'v', ['#14286e', '#b5122b'], '#14286e', '#14286e'),
+    k('rosario', 'Rosario Central', 'Canalha', 'incomum', 'v', ['#1238c4', '#ffd400'], '#1238c4', '#1238c4'),
+    k('colocolo', 'Colo-Colo', 'Cacique', 'mitica', 'liso', [BR], PT, BR),
+    k('udechile', 'Universidad de Chile', 'Coruja', 'incomum', 'peito', ['#0a1ac8', '#e0202c', '#e0202c'], '#0a1ac8', '#0a1ac8'),
+    k('atlnacional', 'Atlético Nacional', 'Verdolaga', 'incomum', 'v', ['#1f9a45', BR], '#1f9a45', '#1f9a45'),
+    k('olimpia', 'Olimpia', 'Decano', 'incomum', 'banda', [BR, PT], BR, BR),
+    k('alianza', 'Alianza Lima', 'Íntimo', 'incomum', 'v', ['#101c4c', BR], '#101c4c', '#101c4c'),
+    k('americamex', 'América do México', 'Águia Amarela', 'mitica', 'golav', ['#fff04a', '#14246c', '#d8202c'], BR, '#fff04a', '#14246c'),
+    k('chivas', 'Chivas', 'Rebanho', 'incomum', 'v', ['#e0141e', BR], '#0a1040', '#0a1040', '#0a1040'),
+    k('alhilal', 'Al-Hilal', 'Lua Azul', 'especial', 'h', ['#0a3cf0', '#0a2ab8'], '#0a3cf0', '#0a3cf0'),
+    k('alahly', 'Al-Ahly', 'Diabo do Nilo', 'incomum', 'liso', ['#cc0000'], BR, '#cc0000', PT)
   ]],
   ['Países', [
     k('portugal', 'Portugal', 'Navegador', 'especial', 'liso', ['#d3121f'], '#c00f1b', '#2d7f6b', '#12804a'),
@@ -262,7 +318,52 @@ SO.COLECAO = [
     k('eua', 'Estados Unidos', 'Listras e Estrelas', 'incomum', 'h', ['#d8202c', BR], '#212d45', BR, '#212d45'),
     k('japao', 'Japão', 'Samurai Azul', 'incomum', 'liso', ['#0a1a6c'], BR, '#0a1a6c'),
     k('marrocos', 'Marrocos', 'Leão do Atlas', 'incomum', 'liso', ['#d8141e'], BR, '#d8141e', '#0a8a45'),
-    k('senegal', 'Senegal', 'Leão da Teranga', 'incomum', 'liso', [BR], BR, BR, '#0a8a45')
+    k('senegal', 'Senegal', 'Leão da Teranga', 'incomum', 'liso', [BR], BR, BR, '#0a8a45'),
+    k('australia', 'Austrália', 'Canguru', 'especial', 'liso', ['#ffb400'], '#07563e', BR, '#07563e'),
+    k('noruega', 'Noruega', 'Viking', 'especial', 'cruz', ['#ba0c1e', '#1a2250', BR], '#ba0c1e', '#1a2250'),
+    k('nigeria', 'Nigéria', 'Super Águia', 'especial', 'fade', ['#0a7a4a', '#9fe773'], '#009b68', '#009b68', '#00583c'),
+    k('turquia', 'Turquia', 'Lua Crescente', 'especial', 'fade', ['#ee1520', '#a80c14'], '#e0141e', '#e0141e'),
+    k('suica', 'Suíça', 'Relojoeiro', 'mitica', 'liso', ['#e8101a'], '#e8101a', '#e8101a', BR),
+    k('dinamarca', 'Dinamarca', 'Dinamite', 'mitica', 'liso', ['#d0101c'], '#d0101c', '#d0101c'),
+    k('suecia', 'Suécia', 'Coroa Amarela', 'mitica', 'liso', ['#ffe600'], '#0a1e7a', '#ffe600', '#1a4fd0'),
+    k('egito', 'Egito', 'Faraó', 'mitica', 'liso', ['#d8141e'], BR, PT, PT),
+    k('coreiadosul', 'Coreia do Sul', 'Tigre Asiático', 'mitica', 'liso', ['#d20010'], PT, '#d20010'),
+    k('polonia', 'Polônia', 'Águia Branca', 'incomum', 'liso', [BR], '#e0141e', BR),
+    k('ucrania', 'Ucrânia', 'Girassol', 'incomum', 'liso', ['#f9e733'], '#f9e733', '#f9e733', '#1a6fd0'),
+    k('escocia', 'Escócia', 'Gaita', 'incomum', 'liso', ['#0a1440'], '#0a1440', '#0a1440'),
+    k('gales', 'País de Gales', 'Dragão Vermelho', 'incomum', 'liso', ['#e8101a'], '#e8101a', '#e8101a', '#12924a'),
+    k('paraguai', 'Paraguai', 'Guarani do Chaco', 'incomum', 'v', ['#e0141e', BR], '#1238c4', '#1238c4'),
+    k('equador', 'Equador', 'Meio do Mundo', 'incomum', 'liso', ['#ffe000'], '#253167', '#e2131b', '#1d2c78'),
+    k('peru', 'Peru', 'Inca', 'incomum', 'diagonal2', [BR, '#d8141e'], BR, '#e0141e'),
+    k('camaroes', 'Camarões', 'Leão Indomável', 'incomum', 'liso', ['#0a7a38'], '#e0141e', '#ffe000'),
+    k('gana', 'Gana', 'Estrela Negra', 'incomum', 'golav', [BR, '#d8202c', '#ffcf00', '#0a8a45'], BR, BR),
+    k('costadomarfim', 'Costa do Marfim', 'Elefante Laranja', 'incomum', 'liso', ['#ff7a14'], '#ff7a14', '#ff7a14', '#0a8a45'),
+    k('africadosul', 'África do Sul', 'Bafana', 'incomum', 'liso', ['#ffd800'], '#1a8a50', '#ffd800', '#0a7a45'),
+    k('canada', 'Canadá', 'Folha de Bordo', 'incomum', 'meio', ['#e8101a', '#c00c16'], '#e8101a', '#e8101a'),
+    k('jamaica', 'Jamaica', 'Reggae', 'incomum', 'peito', ['#ffd81a', '#0a8a45', PT], '#ffd81a', '#ffd81a', PT),
+    k('irlanda', 'Irlanda', 'Trevo Verde', 'incomum', 'liso', ['#006a38'], '#006a38', '#006a38', '#ff8a1a'),
+    k('servia', 'Sérvia', 'Águia Dupla', 'incomum', 'cruz', ['#1226d0', '#0c1a9c', '#0c1a9c'], '#1226d0', '#1226d0'),
+    k('austria', 'Áustria', 'Alpino', 'incomum', 'liso', ['#e0141e'], PT, '#e0141e', PT),
+    k('grecia', 'Grécia', 'Olimpo', 'incomum', 'liso', [BR], BR, BR, '#1238c4'),
+    k('argelia', 'Argélia', 'Raposa do Deserto', 'incomum', 'v', [BR, '#e6dcb8'], BR, BR, '#0a9a6a'),
+    k('tunisia', 'Tunísia', 'Águia de Cartago', 'incomum', 'liso', [BR], '#e0141e', BR, '#e0141e'),
+    k('arabia', 'Arábia Saudita', 'Falcão Verde', 'incomum', 'liso', ['#0a6a45'], '#0a6a45', '#004b49', BR),
+    k('tchequia', 'República Tcheca', 'Leão Tcheco', 'incomum', 'liso', ['#e8101a'], '#14246c', '#14246c'),
+    k('hungria', 'Hungria', 'Magiar', 'incomum', 'liso', ['#c8102e'], BR, '#0a6a38'),
+    k('venezuela', 'Venezuela', 'Vinho Tinto', 'rara', 'liso', ['#7a1230'], '#7a1230', '#7a1230', '#ffc400'),
+    k('bolivia', 'Bolívia', 'Altiplano', 'rara', 'liso', ['#0a5a2c'], '#0a5a2c', BR),
+    k('ira', 'Irã', 'Guepardo', 'rara', 'peito', [BR, '#0a9a45', '#e0141e'], BR, BR, '#e0141e'),
+    k('catar', 'Catar', 'Pérola', 'rara', 'liso', ['#7c202b'], '#7c202b', '#7c202b', BR),
+    k('costarica', 'Costa Rica', 'Tico', 'rara', 'liso', ['#e0141e'], '#0a1260', '#e0141e', BR),
+    k('panama', 'Panamá', 'Canaleiro', 'rara', 'liso', ['#e8101a'], '#e8101a', '#e8101a', '#14246c'),
+    k('romenia', 'Romênia', 'Tricolor do Leste', 'rara', 'liso', ['#ffee00'], '#ffee00', '#ffee00', '#d8202c'),
+    k('islandia', 'Islândia', 'Vulcão de Gelo', 'rara', 'liso', ['#0a44f0'], '#0a44f0', '#0a44f0', '#14246c'),
+    k('angola', 'Angola', 'Palanca Negra', 'comum', 'liso', ['#e0141e'], PT, '#e0141e', '#ffcc00'),
+    k('rdcongo', 'RD Congo', 'Leopardo', 'comum', 'liso', ['#18a8f0'], '#18a8f0', '#18a8f0', '#e0202c'),
+    k('novazelandia', 'Nova Zelândia', 'Kiwi', 'comum', 'liso', [BR], BR, PT, PT),
+    k('haiti', 'Haiti', 'Granadeiro', 'comum', 'liso', ['#0a1ed0'], '#e0202c', '#0a1ed0', '#e0202c'),
+    k('curacao', 'Curaçao', 'Onda Azul', 'comum', 'liso', ['#1a3cd8'], '#1a3cd8', '#1a3cd8', '#ffd400'),
+    k('mocambique', 'Moçambique', 'Mamba', 'comum', 'liso', ['#e0141e'], PT, '#e0141e', '#0a8a45')
   ]]
 ];
 SO.NOVAS = SO.COLECAO.flatMap(g => g[1]);
@@ -336,10 +437,29 @@ SO.TEMAS = {
   selva:  { ceu: ['#3ea66b', '#e2f7b8'], chao: ['#86c95a', '#6cb244'], blocos: ['#b5793c', '#e9a13b', '#3f9e5b', '#d95d39'], fundo: '#2c8f9e' },
   templo: { ceu: ['#d98b3a', '#ffe7ae'], chao: ['#dcb877', '#c9a05c'], blocos: ['#a3713b', '#e8c170', '#3f8f86', '#b3452f'], fundo: '#7b4a22' },
   doce:   { ceu: ['#ff8cc6', '#fff0d9'], chao: ['#ffc2dd', '#ff9fca'], blocos: ['#ff4f9a', '#7ad7f0', '#ffe066', '#a06cd5'], fundo: '#ff6fae' },
-  mel:    { ceu: ['#ffb627', '#fff3c4'], chao: ['#ffcb2e', '#f4a300'], blocos: ['#f48c06', '#ffba08', '#e85d04'], fundo: '#c26a00' }
+  mel:    { ceu: ['#ffb627', '#fff3c4'], chao: ['#ffcb2e', '#f4a300'], blocos: ['#f48c06', '#ffba08', '#e85d04'], fundo: '#c26a00' },
+  estadio:{ ceu: ['#1e90ff', '#d6f4ff'], chao: ['#62d15c', '#4cbc4b'], blocos: ['#ffffff', '#ff7a1a', '#1478ff', '#ffd23f', '#ff4f7b'], fundo: '#2f9e44' },
+  quarto: { ceu: ['#8a7bff', '#ffe3f1'], chao: ['#ffd59a', '#f7bd74'], blocos: ['#ff5a5f', '#ffb000', '#3a86ff', '#2ec46b', '#c04cf0'], fundo: '#8fb8f5' }
 };
 
-/* MAPAS: tipo bloco | corrida | arena.  "p" = lista de pedaços da pista (ver js/fases.js) */
+/* TEMAS_REAIS: cores dos mapas com cenário 3D (real: 1). ceu = [alto, horizonte] e meio = cor entre os dois; chao, blocos = cores; borda e estaca = beirada e colunas da pista;
+   luz = [céu, chão, força, sol, força]; solCeu = [lado, altura, tamanho, cor do sol]; nuvens = cor. O desenho do cenário de cada um fica em js/cenario.js */
+SO.TEMAS_REAIS = {
+  praia:  { ceu: ['#1673d6', '#d6f3ff'], meio: '#5db8f5', chao: ['#ffe2a0', '#f6cf82'], blocos: ['#ff6a5f', '#ffab3d', '#35c9ba', '#4b93ff', '#c46cf0'], borda: ['#9a6a3a', '#f2d7a8'], estaca: ['#6e4a28', '#a8763f'], luz: ['#eaf7ff', '#c9a97a', 1.5, '#fff1cf', 2.3], solCeu: [.72, .5, 20, '255,246,214'], nuvens: '255,255,255' },
+  otto:   { ceu: ['#1667e0', '#ffd9b0'], meio: '#79b6ff', chao: ['#5fb6ff', '#3f9df0'], blocos: ['#ff7a1a', '#ffb000', '#1478ff', '#ff4f7b', '#14c5a2'], borda: ['#ff7a1a', '#ffffff'], estaca: ['#56627e', '#dfe6f5'], luz: ['#f2f7ff', '#a79a8a', 1.55, '#ffeccb', 2.3], solCeu: [.7, .74, 22, '255,236,190'], nuvens: '255,248,240' },
+  gelo:   { ceu: ['#2f77c9', '#eefaff'], meio: '#8cc6f2', chao: ['#f2fbff', '#d2edfb'], blocos: ['#5bc0eb', '#8fb6ff', '#e8f7ff', '#7a95ff'], borda: ['#4b9fd6', '#ffffff'], estaca: ['#7cbbe0', '#eaf7ff'], luz: ['#f4fbff', '#9fbcd8', 1.6, '#fff6e6', 1.9], solCeu: [.68, .55, 18, '255,255,240'], nuvens: '255,255,255' },
+  lava:   { ceu: ['#1b0a12', '#d9481c'], meio: '#5c1b1e', chao: ['#8d7473', '#776061'], blocos: ['#a3564a', '#8f6a5c', '#7b4a52', '#a8705a'], borda: ['#ff6a1c', '#ffc04a'], estaca: ['#ff5a1c', '#4a3236'], luz: ['#ffd9c4', '#ff5a1c', 1.5, '#ffd2a0', 2], nevoa: [40, 135], nuvens: '60,22,26' },
+  espaco: { ceu: ['#04041a', '#3a2a78'], meio: '#150f45', chao: ['#b7b9dc', '#9a9cc8'], blocos: ['#22c8f5', '#f05be6', '#ffd94d', '#6df09c'], borda: ['#00d4ff', '#ffffff'], estaca: ['#4b4f78', '#b9bce0'], luz: ['#dfe2ff', '#6a5bb0', 1.5, '#ffffff', 2.2], nevoa: [60, 170], estrelas: 1 },
+  selva:  { ceu: ['#2b8ccf', '#e6f8c8'], meio: '#8ad0dc', chao: ['#a3d873', '#86c457'], blocos: ['#d98f4a', '#f0b04f', '#63bf78', '#e87a55'], borda: ['#6e4a28', '#9bd36a'], estaca: ['#4f3a22', '#8a6238'], luz: ['#f5ffe6', '#6f8a4a', 1.5, '#fff3c8', 2.3], solCeu: [.66, .5, 18, '255,252,214'], nuvens: '255,255,250' },
+  templo: { ceu: ['#2f7fcf', '#ffe6b8'], meio: '#9cc8e6', chao: ['#f2d29a', '#e2bd80'], blocos: ['#cf9a5c', '#f0ce85', '#4fb0a4', '#cf6045'], borda: ['#1f8f9e', '#ffd24a'], estaca: ['#a87c46', '#e6c78e'], luz: ['#fff6e0', '#d8a866', 1.5, '#ffe9b8', 2.4], solCeu: [.7, .45, 24, '255,244,200'], nuvens: '255,250,238' },
+  doce:   { ceu: ['#6fb7ff', '#ffe3f0'], meio: '#ffb3d9', chao: ['#ffd3e6', '#ffb5d6'], blocos: ['#ff6fae', '#7ad7f0', '#ffe066', '#b08cf0'], borda: ['#8a5230', '#ffffff'], estaca: ['#f0304a', '#ffffff'], luz: ['#fff5fb', '#e0a0c0', 1.6, '#fff4dd', 2], solCeu: [.72, .5, 18, '255,255,235'], nuvens: '255,240,250' },
+  mel:    { ceu: ['#3f9be0', '#fff0bd'], meio: '#ffd98a', chao: ['#ffd24a', '#f7b526'], blocos: ['#f59a1a', '#ffc53a', '#ec7a1a'], borda: ['#8a4a08', '#ffcf4a'], estaca: ['#8a4a08', '#f0a52a'], luz: ['#fffbe8', '#c98a3a', 1.5, '#ffefc0', 2.2], solCeu: [.7, .55, 22, '255,248,210'], nuvens: '255,252,235' },
+  estadio:{ ceu: ['#0b1c4d', '#8fb4e8'], meio: '#2f5fb0', chao: ['#7fd06a', '#67bd55'], blocos: ['#4b93ff', '#ff8a3a', '#ffd23f', '#ff5f73', '#3fd0a0'], borda: ['#1478ff', '#ffffff'], estaca: ['#3a4668', '#dfe6f5'], luz: ['#f0f5ff', '#7fae6a', 1.7, '#ffffff', 2.1], nevoa: [90, 190], nuvens: '170,195,235' },
+  quarto: { ceu: ['#bfe0ff', '#dcebfa'], chao: ['#f0c48a', '#e0ae72'], blocos: ['#ff6a6f', '#ffb52e', '#4b93ff', '#45cf86', '#b97cf2'], borda: ['#ff7a1a', '#ffffff'], estaca: ['#4b93ff', '#ffffff'], luz: ['#fffaf0', '#c79a72', 1.7, '#fff0d4', 2], nevoa: [90, 220] }
+};
+
+/* MAPAS: tipo bloco | corrida | arena.  "p" = lista de pedaços da pista (ver js/fases.js)
+   otto = mapa do Otto, com a fantasia do Mr. Otto gigante (bone, gorro, chapeu, capacete, festa, farao, astro, chef). real: 1 = com cenário 3D (o Julio quer esse visual só nos mapas do Otto). Só nos blocos: piso 'gelo' = escorrega; mare = força que empurra para os lados; rachas = mais blocos rachados. */
 SO.MAPAS = [
   { id: 'block', nome: 'Block Dash Classic', venda: 'Otto Dash', tipo: 'bloco', tema: 'otto', txt: 'Sobreviva aos blocos.' },
   { id: 'blockl', nome: 'Block Dash Lendário', venda: 'Otto Dash Turbo', tipo: 'bloco', tema: 'lava', turbo: 1.35, txt: 'Blocos 35% mais rápidos.' },
@@ -360,8 +480,22 @@ SO.MAPAS = [
   { id: 'jungle', nome: 'Jungle Roll', venda: 'Troncos da Selva', tipo: 'corrida', tema: 'selva', p: ['rolos', 'buracos', 'rolos', 'martelo', 'rolos'], txt: 'Troncos rolando.' },
   { id: 'laser', nome: 'Laser Tracer', venda: 'Dança dos Lasers', tipo: 'arena', sub: 'laser', tema: 'espaco', txt: 'Pule os lasers que giram.' },
   { id: 'honey', nome: 'Honey Drop', venda: 'Favo Falso', tipo: 'arena', sub: 'mel', tema: 'mel', txt: 'O favo some depois da pisada.' },
-  { id: 'bomb', nome: 'Bombardment', venda: 'Bombas ao Mar', tipo: 'arena', sub: 'bomba', tema: 'praia', txt: 'Fuja das bombas.' }
+  { id: 'bomb', nome: 'Bombardment', venda: 'Bombas ao Mar', tipo: 'arena', sub: 'bomba', tema: 'praia', txt: 'Fuja das bombas.' },
+  { id: 'ottoestadio', nome: 'Arena do Otto', tipo: 'bloco', tema: 'estadio', otto: 'bone', real: 1, txt: 'Block Dash no estádio lotado.' },
+  { id: 'ottovulcao', nome: 'Vulcão do Otto', tipo: 'bloco', tema: 'lava', otto: 'capacete', real: 1, rachas: 1, txt: 'Muito bloco rachado: use o dash!' },
+  { id: 'ottogelo', nome: 'Geleira do Otto', tipo: 'bloco', tema: 'gelo', otto: 'gorro', real: 1, piso: 'gelo', txt: 'O chão escorrega enquanto os blocos vêm.' },
+  { id: 'ottopraia', nome: 'Praia do Otto', tipo: 'bloco', tema: 'praia', otto: 'chapeu', real: 1, mare: 1.5, txt: 'A onda do mar empurra para os lados.' },
+  { id: 'ottolandia', nome: 'Ottolândia', tipo: 'corrida', tema: 'otto', otto: 'festa', real: 1, p: ['catavento', 'giro', 'ponte', 'elastico', 'canhao', 'catavento', 'vento'], txt: 'O parque do Otto, com cata-vento e canhão.' },
+  { id: 'ottoquarto', nome: 'Quarto do Otto', tipo: 'corrida', tema: 'quarto', otto: 'bone', real: 1, p: ['empurra', 'pedras', 'escada', 'portas', 'catavento', 'ponte', 'cimabaixo'], txt: 'Você é um brinquedo no quarto do Otto.' },
+  { id: 'ottofarao', nome: 'Tumba do Faraó Otto', tipo: 'corrida', tema: 'templo', otto: 'farao', real: 1, p: ['rochas', 'ponte', 'portas', 'azulejos', 'martelo', 'lasers', 'pedras'], txt: 'Armadilhas no deserto das pirâmides.' },
+  { id: 'ottodoce', nome: 'Confeitaria do Otto', tipo: 'corrida', tema: 'doce', otto: 'chef', real: 1, p: ['pedras', 'tinta', 'catavento', 'elastico', 'vira', 'giro', 'buracos'], txt: 'Calda grudenta e biscoito que some.' },
+  { id: 'ottolua', nome: 'Otto na Lua', tipo: 'corrida', tema: 'espaco', otto: 'astro', real: 1, grav: 0.45, p: ['pedras', 'giro', 'escada', 'vento', 'plataforma', 'lasers', 'pedras'], txt: 'Pulos gigantes com pouca gravidade.' },
+  { id: 'ottoilha', nome: 'Ilha do Otto', tipo: 'arena', sub: 'ilha', tema: 'praia', otto: 'chapeu', real: 1, txt: 'A ilha afunda da beirada para o meio.' }
 ];
+/* ZERAR BLOCK DASH: modo para uma pessoa só, sem bots, habilidades nem prêmio de PO. Vale em todos os mapas de tipo bloco.
+   contagem = segundo em que começa a contagem regressiva; fim = segundo em que a pessoa zera; gemas = prêmio cada vez que zera.
+   velMax = a velocidade para de subir aqui (blocos por segundo), senão os 6 minutos ficam rápidos demais para dar tempo de reagir; velPadrao = para mapas fora da lista. */
+SO.ZERAR = { contagem: 300, fim: 360, gemas: 100, velMax: { block: 5, blockl: 5.8, blocke: 6.3 }, velPadrao: 5.5 };
 SO.MAPAS_EM_BREVE = [['Stumble Soccer', 'Futebolada'], ['Rocket Rumble', 'Briga de Foguetes'], ['Capture the Flag', 'Rouba Bandeira']];
 
 SO.NOMES_BOTS = ('Pipoca,Tubarão07,LuaCheia,Zeca Turbo,Bia Ninja,Guga10,Paçoca,MestreYuri,Duda Flash,Capivara,Nando,RaioAzul,Tico,Belinha,Panqueca,ReiDoDash,Kauã BR,Mel,Trovão,Coxinha,' +

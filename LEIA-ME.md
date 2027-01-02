@@ -14,10 +14,13 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Evoluir habilidades e a Mochila Pesada: preços, recarga, força, segundos achatado | `SO.NIVEIS` e `SO.MOCHILA`, no `dados.js` |
 | Música de vitória de cada time | `jogo/js/hinos.js` |
 | Visual da partida e câmera | `jogo/js/cena.js` |
+| Mapas com cenário 3D (`real: 1`: os 10 do Otto) | `jogo/js/cenario.js` e `cena-real.js`, cores em `SO.TEMAS_REAIS`; foto do menu com `testes/fotos.js` |
+| Mapas do Otto (só no Clássico e no Personalizado) | `SO.MAPAS`, no `dados.js` (`otto`, `piso`, `mare`, `rachas`) |
 | Lobby, loja, passe, amigos, editores | `jogo/js/interface.js` |
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
 | Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
+| Zerar Block Dash (sozinho): minutos, gemas e velocidade máxima de cada mapa | `SO.ZERAR`, no `dados.js` |
 | Conversa por voz entre amigos da sala | `jogo/js/voz.js` |
 | Stumble Pass: níveis, duração, Estrelas por nível, gemas, skins e comemorações | `SO.PASSE`, no `dados.js` |
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
@@ -40,6 +43,8 @@ Em `jogo/js/dados.js`, troque `SO.VERSAO_PARA_VENDA = false` por `true`. Times, 
 
 Online: numa pasta fora do projeto, `npm i aedes@0.51 ws`, monte o site com `publicar/montar.js <pasta> http://localhost:9000/`, rode `servidor.js <pasta>` e depois `partida.js` (três jogadores) ou `quedas.js` (servidor fora do ar, dono que cai), de `testes/online/`. Precisa do Playwright.
 
+Mapas: `node testes/mapas.js`, sem tela, joga todos só com bots. Se mudar pistas, blocos ou obstáculos, aumente `r1` e `REGRAS` em `rede.js`, porque cada celular monta o mapa sozinho. `mapas.js` em `testes/online/`, com o mesmo servidor, confere o mapa igual em dois celulares.
+
 Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 
 Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js` (tela de vitória) e `times.js` em `testes/online/`, com o mesmo servidor.
@@ -47,6 +52,8 @@ Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js
 Níveis das habilidades: `node testes/niveis.js`, sem tela.
 
 Qual é seu time?: `meutime.js`, com o mesmo servidor. Os outros testes já começam com um time escolhido (`ajuda.js`).
+
+Zerar Block Dash: `zerar.js`, com o mesmo servidor, e `node testes/zerar.js [mapa]`, sem tela, que procura um caminho até os 6 minutos com a física do jogo.
 
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
 

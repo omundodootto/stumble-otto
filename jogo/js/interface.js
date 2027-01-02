@@ -60,12 +60,21 @@
   function fazMini(k) {
     const g = chaveMini(k); if (ret.c[g]) return ret.c[g]; const [t, id] = k.split(':');
     if (!R2) ini2();
-    if (S.habs.some(h => h.id === id)) fotoHab(S.habs.find(h => h.id === id)); else if (t === 's') des2(SO.skinDe(id), 'parado', 0); else if (k === 'e:soco') fotoLuva(); else if (k === 'e:banana') fotoBanana(); else if (t === 'e') des2(minhaSkin(), id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
+    if (S.habs.some(h => h.id === id)) fotoHab(S.habs.find(h => h.id === id)); else if (t === 's') SO.fotoSemGuardar(SO.skinDe(id), () => des2(SO.skinDe(id), 'parado', 0)); else if (k === 'e:soco') fotoLuva(); else if (k === 'e:banana') fotoBanana(); else if (t === 'e') des2(minhaSkin(), id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
     const c = costas.c || (costas.c = document.createElement('canvas')); c.width = c.height = 180; c.getContext('2d').drawImage(R2.domElement, 0, 0, 180, 180); return ret.c[g] = c.toDataURL();
   }
-  const mini = k => ret.c[chaveMini(k)] ? `<img src="${ret.c[chaveMini(k)]}" alt="">` : `<img data-m="${k}" alt="">`; SO.mini = mini;
+  const mini = k => `<img data-m="${k}" alt="">`; SO.mini = mini;
+  /* as fotos já feitas entram na hora; as que faltam são feitas aos poucos (até "novas" por vez) e só perto do que aparece na tela, para a lista grande não pesar no celular */
+  function pintarMinis(novas) {
+    const t0 = performance.now();
+    for (const e of document.querySelectorAll('img[data-m]')) {
+      const k = e.dataset.m;
+      if (!ret.c[chaveMini(k)]) { if (novas < 1 || performance.now() - t0 > 7) continue; const q = e.parentElement.getBoundingClientRect(); if (!q.width || q.bottom < -300 || q.top > innerHeight + 300 || q.right < -300 || q.left > innerWidth + 300) continue; novas--; }
+      e.src = fazMini(k); e.removeAttribute('data-m');
+    }
+  }
   SO.quadroUI = t => { // chamado a cada quadro
-    const l = document.querySelectorAll('img[data-m]'); for (let i = 0; i < Math.min(3, l.length); i++) { const k = l[i].dataset.m; l[i].src = fazMini(k); l[i].removeAttribute('data-m'); }
+    pintarMinis(3);
     if (alvoPrevia && alvoPrevia.el.isConnected) { const q = alvoPrevia.f(); des2(q.skin, q.pose, t, q.longe); }
     atualTrilhos();
   };
@@ -105,7 +114,7 @@
     $('#lobby').innerHTML = `<div class="topo"><button class="bt branco perfil" data-a="perfil">Stumble Otto<small>${esc(meuNome())}</small></button><button class="bt" data-a="personalizar">Personalizar</button><span class="esp"></span>
       <span class="conta" title="Gemas">${I.gema}<span class="gm">${S.gemas}</span></span><span class="conta" title="Troféu Normal">${I.trofeu}${S.trofeus}</span><span class="conta" title="Coroa Campeão">${I.coroa}${S.coroas}</span>
       <button class="bt branco so" data-a="cheia" aria-label="Tela cheia">${I.cheia}</button><button class="bt verde" data-a="amigos">Amigos${rec ? ` (${rec})` : ''}</button><button class="bt laranja" data-a="loja">Loja</button></div>
-      <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado${SO.trilha && SO.trilha.pendentes().length ? ' (prêmio!)' : ''}</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button><button class="bt" data-a="doar">Doar Gemas</button><button class="bt amarelo btroleta" data-a="roleta"><span>Roleta do Otto</span>${SO.roleta && SO.roleta.pode() ? '<small>Grátis!</small>' : ''}</button></div></div>
+      <div><div class="lado e"><button class="bt" data-a="classico">Clássico</button><button class="bt vermelho" data-a="ranqueado">Ranqueado${SO.trilha && SO.trilha.pendentes().length ? ' (prêmio!)' : ''}</button><button class="bt verde" data-a="online">${SO.rede && SO.rede.sala ? `Voltar para a sala (${SO.rede.sala.jog.length})` : 'Jogar com Amigos'}</button><button class="bt amarelo" data-a="zerar">Zerar Block Dash</button></div><div class="lado d"><button class="bt laranja" data-a="eventos">Eventos</button><button class="bt verde" data-a="personalizado">Jogo Personalizado</button><button class="bt" data-a="doar">Doar Gemas</button><button class="bt amarelo btroleta" data-a="roleta"><span>Roleta do Otto</span>${SO.roleta && SO.roleta.pode() ? '<small>Grátis!</small>' : ''}</button></div></div>
       <div class="meio"><button class="btselo" data-a="ranking">${SO.selo(S.po, S.po + ' PO. Ver ranking')}</button></div>
       <div class="pe"><button class="bt amarelo passe" data-a="passe">Stumble Pass<span class="barra"><i style="width:${pr}%"></i></span><span>${pend ? 'Coletar!' : `Nível ${nv}`}</span></button>${SO.testando ? `<button class="bt vermelho grande" data-a="pararTeste">Parar</button>` : ''}</div>`;
     $('#lobby').className = SO.testando ? 'testando' : '';
@@ -114,7 +123,7 @@
 
   /* ---------- painéis ---------- */
   let atual = null, args = null;
-  function painel(tit, corpo, o = {}) { $('#painel').hidden = false; $('#painel').innerHTML = `<section class="folha ${o.peq ? 'peq' : ''}" role="dialog" aria-label="${esc(tit)}"><header><h2>${esc(tit)}</h2>${o.gemas ? `<span class="conta">${I.gema}<span class="gm">${S.gemas}</span></span>` : ''}${o.semX ? '' : `<button class="bt branco so" data-a="${o.volta || 'fechar'}" aria-label="Fechar">${I.x}</button>`}</header>${o.abas || ''}<div class="rolar">${corpo}</div></section>`; }
+  function painel(tit, corpo, o = {}) { $('#painel').hidden = false; $('#painel').innerHTML = `<section class="folha ${o.peq ? 'peq' : ''}" role="dialog" aria-label="${esc(tit)}"><header><h2>${esc(tit)}</h2>${o.gemas ? `<span class="conta">${I.gema}<span class="gm">${S.gemas}</span></span>` : ''}${o.semX ? '' : `<button class="bt branco so" data-a="${o.volta || 'fechar'}" aria-label="Fechar">${I.x}</button>`}</header>${o.abas || ''}<div class="rolar">${corpo}</div></section>`; pintarMinis(0); }
   function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); encher(); if (mesmo) $('#painel .rolar').scrollTop = y; }
   const fechar = SO.fecharPainel = () => { SO.pararHino(); atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
   const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
@@ -217,11 +226,15 @@
       painel('Time contra Time', `<p class="dica" style="margin-bottom:12px">As camisas são emprestadas de graça durante a partida. ${regraT}</p><h3>Seu time: ${esc(nm(SO.skinDe(c.t[0])))}</h3>${filaT(0, c.t[0])}<h3>Adversário: ${esc(nm(SO.skinDe(c.t[1])))}</h3>${filaT(1, c.t[1])}<label class="campo" style="margin-top:8px">Jogadores<select id="tN">${opN(c.n)}</select></label><div class="pilha"><button class="bt laranja grande largo" data-a="salaTimes">Jogar com amigos</button><button class="bt grande largo" data-a="mapasTimes">Jogar contra o computador</button></div>`, { volta: 'classico' });
       document.querySelectorAll('#painel .fila').forEach((f, i) => { const s = $('.sel', f); f.scrollLeft = ja ? y[i] : s ? s.offsetLeft - 60 : 0; if (s && (s.offsetLeft < f.scrollLeft || s.offsetLeft + 104 > f.scrollLeft + f.clientWidth)) f.scrollLeft = s.offsetLeft - 60; });
     },
+    zerar() { // sozinho, só os blocos: escolhe o Block Dash e vê o recorde de cada um
+      const Z = SO.ZERAR, c = m => { const r = SO.recordeZerar(m.id); return `<button class="item" data-a="jogarZerar" data-v="${esc(m.id)}" style="--c:linear-gradient(${SO.TEMAS[m.tema].ceu[0]},${SO.TEMAS[m.tema].ceu[1]})"><span class="foto">${desenhoMapa(m)}</span><b>${esc(nm(m))}</b><p>${r.t ? `Recorde: ${SO.relogio(r.t)}` : 'Sem recorde ainda'}${r.v ? `<br>Zerado ${r.v} ${r.v === 1 ? 'vez' : 'vezes'}` : ''}</p></button>`; };
+      painel('Zerar Block Dash', `<p style="margin-bottom:12px">Só você e os blocos: ninguém te acerta e a partida só acaba se você cair. Aos ${SO.relogio(Z.contagem)} começa a contagem regressiva. Chegou aos ${SO.relogio(Z.fim)}, você zerou e ganha <b>${SO.gemasTxt(Z.gemas)}</b>!</p><h3>Escolha o mapa</h3><div class="grade">${SO.ranqMapas().map(c).join('')}</div>`, { gemas: 1 });
+    },
     mapas(o) {
       const c = m => `<button class="item" data-a="mapa" data-v="${esc(m.id)}" style="--c:linear-gradient(${SO.TEMAS[m.tema].ceu[0]},${SO.TEMAS[m.tema].ceu[1]})"><span class="foto">${desenhoMapa(m)}</span><b>${esc(nm(m))}</b><p>${esc(m.txt || '')}</p></button>`;
-      painel(o && o.times ? 'Time contra Time: escolha o mapa' : o && o.dois ? 'Jogar em Dois: escolha o mapa' : 'Escolher Mapa', `${S.mapas.length ? `<h3>Meus mapas</h3><div class="grade">${S.mapas.map(c).join('')}</div><h3>Mapas clássicos</h3>` : ''}<div class="grade">${SO.MAPAS.map(c).join('')}</div><h3>Em breve</h3><p class="dica">Mapas de times: ${SO.MAPAS_EM_BREVE.map(m => SO.VERSAO_PARA_VENDA ? m[1] : m[0]).join(', ')}.</p>`, { volta: o && o.times ? 'times' : 'classico' });
+      painel(o && o.times ? 'Time contra Time: escolha o mapa' : o && o.dois ? 'Jogar em Dois: escolha o mapa' : 'Escolher Mapa', `${S.mapas.length ? `<h3>Meus mapas</h3><div class="grade">${S.mapas.map(c).join('')}</div>` : ''}<h3>Mapas clássicos</h3><div class="grade">${SO.MAPAS.filter(m => !m.otto).map(c).join('')}</div><h3>Mapas do Otto</h3><div class="grade">${SO.MAPAS.filter(m => m.otto).map(c).join('')}</div><h3>Em breve</h3><p class="dica">Mapas de times: ${SO.MAPAS_EM_BREVE.map(m => SO.VERSAO_PARA_VENDA ? m[1] : m[0]).join(', ')}.</p>`, { volta: o && o.times ? 'times' : 'classico' });
     },
-    criarMapa() { painel('Criar Mapa (Grátis)', `<label class="campo">Nome do mapa<input id="mNome" maxlength="24" value="Mapa: ${esc(meuNome())}"></label><label class="campo">Descreva a fase<textarea id="mTxt" rows="4" maxlength="300" placeholder="Ex.: um vulcão difícil com martelos, portas rachadas e pedras rolando"></textarea></label><p class="dica" style="margin-bottom:12px">Palavras que funcionam: gelo, lava, espaço, selva, templo, doce, martelo, canhão, laser, barra giratória, plataforma, escada, buraco, porta rachada, trampolim, tinta, tronco, blocos, mel, bombas, fácil, difícil, curto, longo.</p><button class="bt verde grande largo" data-a="gerarMapa">Criar e jogar</button>`, { peq: 1, volta: 'classico' }); },
+    criarMapa() { painel('Criar Mapa (Grátis)', `<label class="campo">Nome do mapa<input id="mNome" maxlength="24" value="Mapa: ${esc(meuNome())}"></label><label class="campo">Descreva a fase<textarea id="mTxt" rows="4" maxlength="300" placeholder="Ex.: um vulcão difícil com martelos, portas rachadas e pedras rolando"></textarea></label><p class="dica" style="margin-bottom:12px">Palavras que funcionam: gelo, lava, espaço, selva, templo, doce, martelo, canhão, laser, barra giratória, cata-vento, ventilador, ponte, pedrinhas, estádio, quarto, plataforma, escada, buraco, porta rachada, trampolim, tinta, tronco, blocos, mel, bombas, fácil, difícil, curto, longo.</p><button class="bt verde grande largo" data-a="gerarMapa">Criar e jogar</button>`, { peq: 1, volta: 'classico' }); },
     preparar() { const m = mapaDe(prep.mapa); painel(nm(m), `<h3>Skin${prep.dois ? ' do Jogador 1' : ''}</h3>${filaEsc('s', prep.skin, 'skin')}${prep.dois ? `<h3>Skin do Jogador 2</h3>${filaEsc('s', prep.skin2, 'skin2')}` : ''}<h3>Animação de Vitória</h3>${filaEsc('a', prep.anim, 'anim')}<p class="dica" style="margin:4px 0 12px">Todos os ${SO.EMOTES.length} emotes já estão liberados na partida.${prep.dois ? ' No teclado: jogador 1 usa WASD, Espaço e E; jogador 2 usa as setas, Enter e Shift.' : ''}</p><button class="bt laranja grande largo" data-a="jogarPrep">Jogar</button>`, { volta: prep.modo === 'personalizado' ? 'personalizado' : 'mapas' }); document.querySelectorAll('#painel .fila').forEach((f, i) => { const s = $('.sel', f); if (s) f.scrollLeft = s.offsetLeft - 60; }); },
     ranqueado() {
       const p = patente(S.po), prox = SO.PATENTES.find(q => q[1] > S.po), T = SO.temporada, cert = T.certo(), lugar = cert ? SO.ranking.lista().findIndex(r => r.eu) + 1 : 0;
@@ -317,7 +330,7 @@
       return h;
     }
   };
-  function encher() { const v = $('#vivo'); if (!v || !VIVO[atual]) return; const h = VIVO[atual](); if (v._h !== h) { v._h = h; v.innerHTML = h; } }
+  function encher() { const v = $('#vivo'); if (!v || !VIVO[atual]) return; const h = VIVO[atual](); if (v._h !== h) { v._h = h; v.innerHTML = h; pintarMinis(0); } }
   Object.assign(SO, { TELAS, VIVO, painel, abrir, previa }); // para telas em outros arquivos (roleta.js)
   SO.encher = encher; SO.fimTemporada = () => { if (SO.estado === 'lobby' && S.nome && !atual && $('#painel').hidden) abrir(S.tempFim ? 'fimTemporada' : 'fimPasse'); };
   /* presente de boas-vindas: uma vez por jogador, também para quem já jogava. No Claude espera o progresso da conta chegar, para não gravar por cima dele */
@@ -336,7 +349,8 @@
   let salaLink = new URL(location.href).searchParams.get('sala'); if (salaLink) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); }
   const entrarPeloLink = SO.entrarPeloLink = () => { if (!salaLink || !S.nome || !S.time || !window.SO_VERSAO) return; const c = salaLink; salaLink = null; if (SO.rede.entrarSala(c)) abrir('sala'); else aviso('Esse link de sala não é válido', 'ruim'); };
   const mapaDe = SO.mapaDe = id => SO.MAPAS.concat(S.mapas).find(m => m.id === id) || SO.MAPAS[0];
-  function desenhoMapa(m) { // ilustração simples: três blocos nas cores do tema
+  function desenhoMapa(m) { // foto nos mapas com cenário 3D (testes/fotos.js); nos outros, ilustração simples com as cores do tema
+    if (m.real) return `<img src="img/mapas/${m.id}.jpg${window.SO_VERSAO ? '?v=' + window.SO_VERSAO : ''}" alt="" loading="lazy">`;
     const t = SO.TEMAS[m.tema], n = [...m.id].reduce((a, c) => a * 7 + c.charCodeAt(0) & 1023, 3), cb = (x, y, s, c) => `<path d="M${x} ${y}l${s} ${s / 2}l${-s} ${s / 2}l${-s} ${-s / 2}z" fill="#fff"/><path d="M${x} ${y}l${s} ${s / 2}l${-s} ${s / 2}l${-s} ${-s / 2}z" fill="${c}" opacity=".75"/><path d="M${x - s} ${y + s / 2}l${s} ${s / 2}v${s}l${-s} ${-s / 2}z" fill="${c}"/><path d="M${x + s} ${y + s / 2}l${-s} ${s / 2}v${s}l${s} ${-s / 2}z" fill="${c}"/><path d="M${x + s} ${y + s / 2}l${-s} ${s / 2}v${s}l${s} ${-s / 2}z" opacity=".22"/>`;
     const e = { bloco: cb(50, 42, 22, t.blocos[0]) + cb(100, 34, 26, t.blocos[1]) + cb(76, 64, 20, t.blocos[2]), arena: `<ellipse cx="75" cy="76" rx="58" ry="24" fill="${t.chao[1]}"/><ellipse cx="75" cy="70" rx="58" ry="24" fill="${t.chao[0]}"/>` + (m.sub === 'laser' ? '<path d="M20 62L130 78" stroke="#ff2448" stroke-width="6"/><circle cx="75" cy="68" r="9" fill="#30344d"/>' : m.sub === 'mel' ? `<path d="M75 52l14 6v9l-14 6-14-6v-9z" fill="${t.blocos[2]}"/>` : '<circle cx="75" cy="52" r="17" fill="#23252d"/><path d="M84 38l9-12" stroke="#ff9f1c" stroke-width="5"/>'), corrida: `<path d="M30 112L62 26h28l32 86z" fill="${t.chao[0]}"/><path d="M62 26h28l3 9H59z" fill="#fff"/>` + cb(54 + n % 16, 74, 13, t.blocos[n % t.blocos.length]) + cb(82 + n % 12, 44, 10, t.blocos[(n + 1) % t.blocos.length]) }[m.tipo];
     return `<svg viewBox="0 0 150 118" width="100%" height="118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${e}</svg>`;
@@ -394,6 +408,7 @@
     bloquear(d) { S.amigosR = S.amigosR.filter(a => a.id !== d.v); S.convites = S.convites.filter(c => c.id !== d.v); S.bloqR.push({ id: d.v, n: d.n }); gravar(); encher(); lobby(); }, desbloquear(d) { S.bloqR = S.bloqR.filter(b => b.id !== d.v); gravar(); encher(); },
     tirarBot(d) { S.amigos = S.amigos.filter(n => n !== d.v); gravar(); encher(); }, bloquearBot(d) { S.amigos = S.amigos.filter(n => n !== d.v); S.bloq.push(d.v); gravar(); encher(); }, desbloquearBot(d) { S.bloq = S.bloq.filter(n => n !== d.v); gravar(); encher(); },
     visivel() { S.invisivel = !S.invisivel; gravar(); SO.rede.presenca(); encher(); },
+    zerar: () => abrir('zerar'), jogarZerar: d => SO.iniciar({ modo: 'zerar', mapa: mapaDe(d.v), n: 1, skin: S.eq.skin, anim: S.eq.anim, emotes: [] }),
     mapas() { abrir('mapas', { dois: prep && prep.dois }); },
     emDois() { prep = { modo: 'classico', dois: true }; abrir('mapas', { dois: true }); }, criarMapa: () => abrir('criarMapa'),
     times: () => abrir('times'), mapasTimes: () => abrir('mapas', { times: 1 }), escolheTime(d) { mudaT(+d.c, d.v); abrir('times'); }, trocarLado: () => SO.rede.trocarLado(),
