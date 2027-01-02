@@ -35,7 +35,7 @@ Online: numa pasta fora do projeto, `npm i aedes@0.51 ws`, monte o site com `pub
 
 Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 
-Time contra Time: `node testes/times.js` (todos os mapas, sem tela) e `times.js` em `testes/online/`, com o mesmo servidor.
+Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js` (tela de vitória) e `times.js` em `testes/online/`, com o mesmo servidor.
 
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
 

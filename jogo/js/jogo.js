@@ -23,7 +23,7 @@
   SO.vestirLobby = () => heroi.vestir(SO.skinDe(S().eq.skin));
   let giro = 0; tela.addEventListener('pointermove', e => { if (SO.estado === 'lobby' && e.buttons) giro += e.movementX * .012; });
   /* vitória */
-  const vit = new T.Scene(); vit.background = SO.ceu('#1478ff', '#ff7a1a'); SO.luzes(vit); let bv = [], bv0 = 0;
+  const vit = new T.Scene(); vit.background = SO.ceu('#1478ff', '#ff7a1a'); SO.luzes(vit); let bv = [], bv0 = 0, bvCol = 1, bvLin = 1;
 
   /* ---------- partida ---------- */
   let P = null;
@@ -134,8 +134,9 @@
     sairVitoria() { SO.pararHino(); const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
   });
   function festejar() { SO.estado = 'vitoria'; if (P.cfg.online) P.cfg.online.fechar(); const p = P.venc, T2 = P.cfg.times; bv.forEach(b => vit.remove(b));
-    const l = T2 ? [p].concat(P.mundo.jog.filter(q => q !== p && q.time === p.time)).slice(0, L / A < .8 ? 3 : 5) : [p]; // nos times, a equipe comemora junta
-    bv = l.map((q, i) => { const b = new SO.Boneco(q.skinD), c = Math.ceil(i / 2); b.an = q.animD; b.position.set(c * (i % 2 ? -1.45 : 1.45), 0, -c * .5); vit.add(b); return b; });
+    const l = T2 ? [p].concat(P.mundo.jog.filter(q => q !== p && q.time === p.time)) : [p]; // nos times, a equipe toda comemora junta, no meio e com o mesmo destaque; quem é gente fica mais perto do centro
+    const col = bvCol = Math.min(l.length, L / A < .8 ? 3 : 5), linhas = bvLin = Math.ceil(l.length / col);
+    bv = l.map((q, i) => { const b = new SO.Boneco(q.skinD), r = Math.floor(i / col), n = Math.min(col, l.length - r * col), x = Array.from({ length: n }, (_, k) => k - (n - 1) / 2).sort((a, b) => Math.abs(a) - Math.abs(b) || a - b)[i % col]; b.an = q.animD; b.position.set(x * 1.45, r * 1.5, -r * 1.6); vit.add(b); return b; });
     const h1 = $('#vitoria h1'); h1.textContent = T2 ? `${timeNome(p.time)} venceu!` : 'GANHADOR'; h1.className = T2 ? 'time' : ''; $('#partida').hidden = true; $('#vitoria').hidden = false; bv0 = SO.agora; SO.hino(p.skin); }
 
   /* ---------- laço ---------- */
@@ -167,7 +168,7 @@
   function quadro(ms) {
     requestAnimationFrame(quadro); const dt = Math.min(.1, (ms - ant) / 1000 || 0); ant = ms; const t = SO.agora = ms / 1000;
     if (SO.estado === 'jogo' && P) jogo(dt);
-    else if (SO.estado === 'vitoria') { const k = t - bv0, rt = L / A < .8; for (const b of bv) { const a = b.an; a.passos ? b.poseCriada(a.passos, k) : b.pose(a.id, k); } cam.position.set(0, 1.35, Math.max(rt ? 8.2 : 6.4, bv.length > 1 ? ((bv.length - 1) * 1.45 + 1.7) / .65 / (L / A) : 0)); cam.lookAt(0, 1.1, 0); desenhar(vit, cam); }
+    else if (SO.estado === 'vitoria') { const k = t - bv0, rt = L / A < .8; for (const b of bv) { const a = b.an; a.passos ? b.poseCriada(a.passos, k) : b.pose(a.id, k); } const alto = (bvLin - 1) * .75; cam.position.set(0, 1.35 + alto, Math.max((rt ? 8.2 : 6.4) + alto * 3, bv.length > 1 ? ((bvCol - 1) * 1.45 + 2.1) / .65 / (L / A) : 0)); cam.lookAt(0, 1.1 + alto, 0); desenhar(vit, cam); }
     else {
       const q = SO.testando, rt = L / A < .8, a = SO.animDe(q && !q.emote ? q.id : S().eq.anim); if (q) { if (q.emote) heroi.pose(q.id, Math.min(t % 1.1, q.id === 'abraco' ? .9 : .6)); else a.passos ? heroi.poseCriada(a.passos, t) : heroi.pose(a.id, t); } else heroi.pose('parado', t);
       heroi.rotation.y = giro; for (const b of flut) { b.position.y = b.y0 + Math.sin(t * .8 + b.id) * .25; b.rotation.y += dt * .25; }
