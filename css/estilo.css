@@ -134,3 +134,5 @@ button.linha{width:100%;border:0;text-align:left;font:inherit;color:inherit;curs
 .relogio small{white-space:nowrap}
 .bolinhas{display:flex;flex-wrap:wrap;gap:8px;padding:6px 2px}.bolinhas button{width:40px;height:40px;border-radius:50%;border:3px solid #cddcf7;padding:0;cursor:pointer}.bolinhas button.sel{border-color:var(--lar);box-shadow:0 0 0 3px var(--lar)}
 .lista{max-height:min(300px,62vh);overflow-y:auto;touch-action:pan-y}
+
+.item .foto img[src*=mapas]{width:100%;object-fit:cover}

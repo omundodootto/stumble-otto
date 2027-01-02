@@ -442,8 +442,24 @@ SO.TEMAS = {
   quarto: { ceu: ['#8a7bff', '#ffe3f1'], chao: ['#ffd59a', '#f7bd74'], blocos: ['#ff5a5f', '#ffb000', '#3a86ff', '#2ec46b', '#c04cf0'], fundo: '#8fb8f5' }
 };
 
+/* TEMAS_REAIS: cores dos mapas com cenário 3D (real: 1). ceu = [alto, horizonte] e meio = cor entre os dois; chao, blocos = cores; borda e estaca = beirada e colunas da pista;
+   luz = [céu, chão, força, sol, força]; solCeu = [lado, altura, tamanho, cor do sol]; nuvens = cor. O desenho do cenário de cada um fica em js/cenario.js */
+SO.TEMAS_REAIS = {
+  praia:  { ceu: ['#1673d6', '#d6f3ff'], meio: '#5db8f5', chao: ['#ffe2a0', '#f6cf82'], blocos: ['#ff6a5f', '#ffab3d', '#35c9ba', '#4b93ff', '#c46cf0'], borda: ['#9a6a3a', '#f2d7a8'], estaca: ['#6e4a28', '#a8763f'], luz: ['#eaf7ff', '#c9a97a', 1.5, '#fff1cf', 2.3], solCeu: [.72, .5, 20, '255,246,214'], nuvens: '255,255,255' },
+  otto:   { ceu: ['#1667e0', '#ffd9b0'], meio: '#79b6ff', chao: ['#5fb6ff', '#3f9df0'], blocos: ['#ff7a1a', '#ffb000', '#1478ff', '#ff4f7b', '#14c5a2'], borda: ['#ff7a1a', '#ffffff'], estaca: ['#56627e', '#dfe6f5'], luz: ['#f2f7ff', '#a79a8a', 1.55, '#ffeccb', 2.3], solCeu: [.7, .74, 22, '255,236,190'], nuvens: '255,248,240' },
+  gelo:   { ceu: ['#2f77c9', '#eefaff'], meio: '#8cc6f2', chao: ['#f2fbff', '#d2edfb'], blocos: ['#5bc0eb', '#8fb6ff', '#e8f7ff', '#7a95ff'], borda: ['#4b9fd6', '#ffffff'], estaca: ['#7cbbe0', '#eaf7ff'], luz: ['#f4fbff', '#9fbcd8', 1.6, '#fff6e6', 1.9], solCeu: [.68, .55, 18, '255,255,240'], nuvens: '255,255,255' },
+  lava:   { ceu: ['#1b0a12', '#d9481c'], meio: '#5c1b1e', chao: ['#8d7473', '#776061'], blocos: ['#a3564a', '#8f6a5c', '#7b4a52', '#a8705a'], borda: ['#ff6a1c', '#ffc04a'], estaca: ['#ff5a1c', '#4a3236'], luz: ['#ffd9c4', '#ff5a1c', 1.5, '#ffd2a0', 2], nevoa: [40, 135], nuvens: '60,22,26' },
+  espaco: { ceu: ['#04041a', '#3a2a78'], meio: '#150f45', chao: ['#b7b9dc', '#9a9cc8'], blocos: ['#22c8f5', '#f05be6', '#ffd94d', '#6df09c'], borda: ['#00d4ff', '#ffffff'], estaca: ['#4b4f78', '#b9bce0'], luz: ['#dfe2ff', '#6a5bb0', 1.5, '#ffffff', 2.2], nevoa: [60, 170], estrelas: 1 },
+  selva:  { ceu: ['#2b8ccf', '#e6f8c8'], meio: '#8ad0dc', chao: ['#a3d873', '#86c457'], blocos: ['#d98f4a', '#f0b04f', '#63bf78', '#e87a55'], borda: ['#6e4a28', '#9bd36a'], estaca: ['#4f3a22', '#8a6238'], luz: ['#f5ffe6', '#6f8a4a', 1.5, '#fff3c8', 2.3], solCeu: [.66, .5, 18, '255,252,214'], nuvens: '255,255,250' },
+  templo: { ceu: ['#2f7fcf', '#ffe6b8'], meio: '#9cc8e6', chao: ['#f2d29a', '#e2bd80'], blocos: ['#cf9a5c', '#f0ce85', '#4fb0a4', '#cf6045'], borda: ['#1f8f9e', '#ffd24a'], estaca: ['#a87c46', '#e6c78e'], luz: ['#fff6e0', '#d8a866', 1.5, '#ffe9b8', 2.4], solCeu: [.7, .45, 24, '255,244,200'], nuvens: '255,250,238' },
+  doce:   { ceu: ['#6fb7ff', '#ffe3f0'], meio: '#ffb3d9', chao: ['#ffd3e6', '#ffb5d6'], blocos: ['#ff6fae', '#7ad7f0', '#ffe066', '#b08cf0'], borda: ['#8a5230', '#ffffff'], estaca: ['#f0304a', '#ffffff'], luz: ['#fff5fb', '#e0a0c0', 1.6, '#fff4dd', 2], solCeu: [.72, .5, 18, '255,255,235'], nuvens: '255,240,250' },
+  mel:    { ceu: ['#3f9be0', '#fff0bd'], meio: '#ffd98a', chao: ['#ffd24a', '#f7b526'], blocos: ['#f59a1a', '#ffc53a', '#ec7a1a'], borda: ['#8a4a08', '#ffcf4a'], estaca: ['#8a4a08', '#f0a52a'], luz: ['#fffbe8', '#c98a3a', 1.5, '#ffefc0', 2.2], solCeu: [.7, .55, 22, '255,248,210'], nuvens: '255,252,235' },
+  estadio:{ ceu: ['#0b1c4d', '#8fb4e8'], meio: '#2f5fb0', chao: ['#7fd06a', '#67bd55'], blocos: ['#4b93ff', '#ff8a3a', '#ffd23f', '#ff5f73', '#3fd0a0'], borda: ['#1478ff', '#ffffff'], estaca: ['#3a4668', '#dfe6f5'], luz: ['#f0f5ff', '#7fae6a', 1.7, '#ffffff', 2.1], nevoa: [90, 190], nuvens: '170,195,235' },
+  quarto: { ceu: ['#bfe0ff', '#dcebfa'], chao: ['#f0c48a', '#e0ae72'], blocos: ['#ff6a6f', '#ffb52e', '#4b93ff', '#45cf86', '#b97cf2'], borda: ['#ff7a1a', '#ffffff'], estaca: ['#4b93ff', '#ffffff'], luz: ['#fffaf0', '#c79a72', 1.7, '#fff0d4', 2], nevoa: [90, 220] }
+};
+
 /* MAPAS: tipo bloco | corrida | arena.  "p" = lista de pedaços da pista (ver js/fases.js)
-   otto: 1 = mapa do Otto (Mr. Otto grande acenando ao lado). Só nos blocos: piso 'gelo' = escorrega; mare = força que empurra para os lados; rachas = mais blocos rachados. */
+   otto = mapa do Otto, com a fantasia do Mr. Otto gigante (bone, gorro, chapeu, capacete, festa, farao, astro, chef). real: 1 = com cenário 3D (o Julio quer esse visual só nos mapas do Otto). Só nos blocos: piso 'gelo' = escorrega; mare = força que empurra para os lados; rachas = mais blocos rachados. */
 SO.MAPAS = [
   { id: 'block', nome: 'Block Dash Classic', venda: 'Otto Dash', tipo: 'bloco', tema: 'otto', txt: 'Sobreviva aos blocos.' },
   { id: 'blockl', nome: 'Block Dash Lendário', venda: 'Otto Dash Turbo', tipo: 'bloco', tema: 'lava', turbo: 1.35, txt: 'Blocos 35% mais rápidos.' },
@@ -465,16 +481,16 @@ SO.MAPAS = [
   { id: 'laser', nome: 'Laser Tracer', venda: 'Dança dos Lasers', tipo: 'arena', sub: 'laser', tema: 'espaco', txt: 'Pule os lasers que giram.' },
   { id: 'honey', nome: 'Honey Drop', venda: 'Favo Falso', tipo: 'arena', sub: 'mel', tema: 'mel', txt: 'O favo some depois da pisada.' },
   { id: 'bomb', nome: 'Bombardment', venda: 'Bombas ao Mar', tipo: 'arena', sub: 'bomba', tema: 'praia', txt: 'Fuja das bombas.' },
-  { id: 'ottoestadio', nome: 'Arena do Otto', tipo: 'bloco', tema: 'estadio', otto: 1, txt: 'Block Dash no estádio lotado.' },
-  { id: 'ottovulcao', nome: 'Vulcão do Otto', tipo: 'bloco', tema: 'lava', otto: 1, rachas: 1, txt: 'Muito bloco rachado: use o dash!' },
-  { id: 'ottogelo', nome: 'Geleira do Otto', tipo: 'bloco', tema: 'gelo', otto: 1, piso: 'gelo', txt: 'O chão escorrega enquanto os blocos vêm.' },
-  { id: 'ottopraia', nome: 'Praia do Otto', tipo: 'bloco', tema: 'praia', otto: 1, mare: 1.5, txt: 'A onda do mar empurra para os lados.' },
-  { id: 'ottolandia', nome: 'Ottolândia', tipo: 'corrida', tema: 'otto', otto: 1, p: ['catavento', 'giro', 'ponte', 'elastico', 'canhao', 'catavento', 'vento'], txt: 'O parque do Otto, com cata-vento e canhão.' },
-  { id: 'ottoquarto', nome: 'Quarto do Otto', tipo: 'corrida', tema: 'quarto', otto: 1, p: ['empurra', 'pedras', 'escada', 'portas', 'catavento', 'ponte', 'cimabaixo'], txt: 'Você é um brinquedo no quarto do Otto.' },
-  { id: 'ottofarao', nome: 'Tumba do Faraó Otto', tipo: 'corrida', tema: 'templo', otto: 1, p: ['rochas', 'ponte', 'portas', 'azulejos', 'martelo', 'lasers', 'pedras'], txt: 'Armadilhas no deserto das pirâmides.' },
-  { id: 'ottodoce', nome: 'Confeitaria do Otto', tipo: 'corrida', tema: 'doce', otto: 1, p: ['pedras', 'tinta', 'catavento', 'elastico', 'vira', 'giro', 'buracos'], txt: 'Calda grudenta e biscoito que some.' },
-  { id: 'ottolua', nome: 'Otto na Lua', tipo: 'corrida', tema: 'espaco', otto: 1, grav: 0.45, p: ['pedras', 'giro', 'escada', 'vento', 'plataforma', 'lasers', 'pedras'], txt: 'Pulos gigantes com pouca gravidade.' },
-  { id: 'ottoilha', nome: 'Ilha do Otto', tipo: 'arena', sub: 'ilha', tema: 'praia', otto: 1, txt: 'A ilha afunda da beirada para o meio.' }
+  { id: 'ottoestadio', nome: 'Arena do Otto', tipo: 'bloco', tema: 'estadio', otto: 'bone', real: 1, txt: 'Block Dash no estádio lotado.' },
+  { id: 'ottovulcao', nome: 'Vulcão do Otto', tipo: 'bloco', tema: 'lava', otto: 'capacete', real: 1, rachas: 1, txt: 'Muito bloco rachado: use o dash!' },
+  { id: 'ottogelo', nome: 'Geleira do Otto', tipo: 'bloco', tema: 'gelo', otto: 'gorro', real: 1, piso: 'gelo', txt: 'O chão escorrega enquanto os blocos vêm.' },
+  { id: 'ottopraia', nome: 'Praia do Otto', tipo: 'bloco', tema: 'praia', otto: 'chapeu', real: 1, mare: 1.5, txt: 'A onda do mar empurra para os lados.' },
+  { id: 'ottolandia', nome: 'Ottolândia', tipo: 'corrida', tema: 'otto', otto: 'festa', real: 1, p: ['catavento', 'giro', 'ponte', 'elastico', 'canhao', 'catavento', 'vento'], txt: 'O parque do Otto, com cata-vento e canhão.' },
+  { id: 'ottoquarto', nome: 'Quarto do Otto', tipo: 'corrida', tema: 'quarto', otto: 'bone', real: 1, p: ['empurra', 'pedras', 'escada', 'portas', 'catavento', 'ponte', 'cimabaixo'], txt: 'Você é um brinquedo no quarto do Otto.' },
+  { id: 'ottofarao', nome: 'Tumba do Faraó Otto', tipo: 'corrida', tema: 'templo', otto: 'farao', real: 1, p: ['rochas', 'ponte', 'portas', 'azulejos', 'martelo', 'lasers', 'pedras'], txt: 'Armadilhas no deserto das pirâmides.' },
+  { id: 'ottodoce', nome: 'Confeitaria do Otto', tipo: 'corrida', tema: 'doce', otto: 'chef', real: 1, p: ['pedras', 'tinta', 'catavento', 'elastico', 'vira', 'giro', 'buracos'], txt: 'Calda grudenta e biscoito que some.' },
+  { id: 'ottolua', nome: 'Otto na Lua', tipo: 'corrida', tema: 'espaco', otto: 'astro', real: 1, grav: 0.45, p: ['pedras', 'giro', 'escada', 'vento', 'plataforma', 'lasers', 'pedras'], txt: 'Pulos gigantes com pouca gravidade.' },
+  { id: 'ottoilha', nome: 'Ilha do Otto', tipo: 'arena', sub: 'ilha', tema: 'praia', otto: 'chapeu', real: 1, txt: 'A ilha afunda da beirada para o meio.' }
 ];
 /* ZERAR BLOCK DASH: modo para uma pessoa só, sem bots, habilidades nem prêmio de PO. Vale em todos os mapas de tipo bloco.
    contagem = segundo em que começa a contagem regressiva; fim = segundo em que a pessoa zera; gemas = prêmio cada vez que zera.
