@@ -95,7 +95,7 @@
   function terminar(p) { // p = humano que decidiu o resultado
     P.acabou = true; const nula = P.cfg.online && fixo(P.cfg) && !P.cfg.online.vale(), venceu = p.pos === 1 && !nula; premiar(p.pos, venceu);
     if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = p; return; }
-    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${nula ? 'Partida sem prêmio' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
+    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${nula ? 'Partida sem prêmio' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.mundo.cfg.ondas ? `Você chegou até a onda ${1 + Math.floor((p.tm || P.mundo.t) / P.mundo.cfg.ondas.dura)}. ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
   }
   function verResultado() {
     if (P.acabou) return; const m = P.mundo, h = P.hum;
@@ -137,8 +137,9 @@
       if (P.espera > 0 && (P.espera -= dt) <= 0) { P.cena.atualizar(0); return festejar(); }
     }
     P.cena.atualizar(dt);
-    const rl = $('#rel'), v = $('#viv'), tt = m.tempo === Infinity ? fmt(Math.floor(m.t)) : fmt(m.tempo - m.t); // no Endless o relógio conta para cima
-     if (rl.textContent !== tt) rl.textContent = tt; const vv = m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
+    const rl = $('#rel'), v = $('#viv'), tt = m.cfg.ondas ? `Onda ${m.onda}` : fmt(m.tempo - m.t);
+    if (m.cfg.ondas && P.conta <= 0 && P.onda !== m.onda && !P.acabou) { P.onda = m.onda; const e = document.createElement('div'); e.className = 'conte onda'; e.textContent = tt; $('#partida').append(e); setTimeout(() => e.remove(), 1600); if (P.onda > 1) SO.som('ja'); }
+    if (rl.textContent !== tt) rl.textContent = tt; const vv = m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
     P.hum.forEach((p, i) => { const m = document.querySelectorAll('.meia')[i]; if (m) m.querySelectorAll('.emo').forEach(e => e.classList.toggle('espera', p.cd > 0)); });
     P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) p = m.jog.find(q => q.vivo && !q.chegou && !(q.volta > 0)) || p; /* assiste quem sobrou, gente primeiro */ o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
   }
