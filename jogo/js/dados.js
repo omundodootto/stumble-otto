@@ -331,6 +331,10 @@ SO.MAPAS = [
   { id: 'honey', nome: 'Honey Drop', venda: 'Favo Falso', tipo: 'arena', sub: 'mel', tema: 'mel', txt: 'O favo some depois da pisada.' },
   { id: 'bomb', nome: 'Bombardment', venda: 'Bombas ao Mar', tipo: 'arena', sub: 'bomba', tema: 'praia', txt: 'Fuja das bombas.' }
 ];
+/* ZERAR BLOCK DASH: modo para uma pessoa só, sem bots, habilidades nem prêmio de PO. Vale em todos os mapas de tipo bloco.
+   contagem = segundo em que começa a contagem regressiva; fim = segundo em que a pessoa zera; gemas = prêmio cada vez que zera.
+   velMax = a velocidade para de subir aqui (blocos por segundo), senão os 6 minutos ficam rápidos demais para dar tempo de reagir; velPadrao = para mapas fora da lista. */
+SO.ZERAR = { contagem: 300, fim: 360, gemas: 100, velMax: { block: 5, blockl: 5.8, blocke: 6.3 }, velPadrao: 5.5 };
 SO.MAPAS_EM_BREVE = [['Stumble Soccer', 'Futebolada'], ['Rocket Rumble', 'Briga de Foguetes'], ['Capture the Flag', 'Rouba Bandeira']];
 
 SO.NOMES_BOTS = ('Pipoca,Tubarão07,LuaCheia,Zeca Turbo,Bia Ninja,Guga10,Paçoca,MestreYuri,Duda Flash,Capivara,Nando,RaioAzul,Tico,Belinha,Panqueca,ReiDoDash,Kauã BR,Mel,Trovão,Coxinha,' +
