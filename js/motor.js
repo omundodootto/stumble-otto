@@ -282,6 +282,8 @@
       const n = this.jog.length;
       this.W = this.cfg.largura || (n > 16 ? A.larguraEvento : A.largura); this.L = this.cfg.comprimento || A.comprimento; const beira = this.cfg.semLaser ? 0 : 0.6;
       this.piso = { x0: -beira, x1: this.W + beira, y0: -1, y1: 0, z0: -0.5, z1: this.L }; this.solidos.push(this.piso);
+      if (this.cfg.piso) this.zonas.push({ x0: 0, x1: this.W, z0: A.espumaBlocos, z1: this.L, y: 0, t: this.cfg.piso });
+      if (this.cfg.mare) this.zonas.push(this.onda0 = { x0: 0, x1: this.W, z0: A.espumaBlocos, z1: this.L, y: 0, t: 'mare', vx: 0 });
       this.ondas = []; this.prox = 0.6; this.nOnda = 0; this.turbo = (this.cfg.turbo || 1) * (this.cfg.vel || 1);
       sortearBots(this.jog.filter(p => p.bot), this.cfg);
     }
@@ -295,7 +297,7 @@
     criarOnda() {
       const W = this.W, t = this.t, dif = Math.min(1, t / 90), linhas = [[], [], []], n = this.nOnda++;
       for (let c = 0; c < W; c++) for (const l of linhas) l.push({ h: 0 });
-      const rnd = this.rnd, tipos = n < 1 ? ['baixo'] : n < 3 ? ['baixo', 'vao', 'vao'] : ['baixo', 'vao', 'vao', 'escada', 'escada', 'rachado', 'rachado', 'misto', 'misto'];
+      const rnd = this.rnd, tipos = n < 1 ? ['baixo'] : n < 3 ? ['baixo', 'vao', 'vao'] : ['baixo', 'vao', 'vao', 'escada', 'escada', 'rachado', 'rachado', 'misto', 'misto']; if (this.cfg.rachas && n >= 3) tipos.push('rachado', 'rachado', 'rachado', 'rachado', 'rachado');
       const T = tipos[rnd() * tipos.length | 0];
       for (let b = 0; b < W; b += 4) {
         const fim = Math.min(W, b + 4), larg = rnd() < dif ? 1 : 2, g = b + (rnd() * (fim - b - larg + 1) | 0);
@@ -316,6 +318,7 @@
       this.ondas.push(o);
     }
     atualizar(dt) {
+      if (this.onda0) this.onda0.vx = Math.sin(this.t * 0.7) * this.cfg.mare;
       const v = this.vel(), esp = lim(A.espacoInicial - (A.espacoInicial - A.espacoFinal) * this.t / 120, A.espacoFinal, 99);
       this.prox -= dt; if (this.prox <= 0) { this.criarOnda(); this.prox = esp / v; }
       for (const o of this.ondas) {
