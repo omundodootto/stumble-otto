@@ -1,8 +1,8 @@
 /* Presente de boas-vindas: jogador novo, quem já jogava, quem já tinha a camisa e quem chega por link de sala. */
-const {chromium,devices}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium,devices}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 (async()=>{
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),erros=[];
- const abre=async(salvo,tela,url='')=>{const c=await br.newContext({...devices[tela||'iPhone 13 landscape'],defaultBrowserType:undefined});await c.addInitScript(s=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(s&&!localStorage.getItem('stumbleOtto.v1'))localStorage.setItem('stumbleOtto.v1',JSON.stringify(s))},salvo);const p=await c.newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>erros.push(e.message));await p.goto('http://localhost:9000/'+url);await p.waitForFunction(()=>!document.querySelector('#carregando'));return p};
+ const abre=async(salvo,tela,url='')=>{const c=await br.newContext({...devices[tela||'iPhone 13 landscape'],defaultBrowserType:undefined});await c.addInitScript(s=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(s&&!localStorage.getItem('stumbleOtto.v1'))localStorage.setItem('stumbleOtto.v1',JSON.stringify(s))},salvo);const p=await(await comTime(c)).newPage();p.setDefaultTimeout(8000);p.on('pageerror',e=>erros.push(e.message));await p.goto('http://localhost:9000/'+url);await p.waitForFunction(()=>!document.querySelector('#carregando'));return p};
  const st=p=>p.evaluate(()=>({c:SO.S().skins.filter(x=>x==='criciuma').length,eq:SO.S().eq.skin,g:SO.S().gemas,n:SO.S().skins.length}));
  const nome=async(p,n)=>{await p.fill('#meuNome',n);await p.tap('[data-a=salvarNome]')};
  const A=await abre();ok((await st(A)).c===0,'antes do nome ainda não ganhou');await nome(A,'Novo');await A.waitForSelector('[data-a=vestirPresente]');let s=await st(A);ok(s.c===1&&s.eq==='mrotto'&&s.g===10,'novo ganhou, segue com o Mr. Otto e 10 gemas');

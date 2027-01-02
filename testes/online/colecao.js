@@ -1,9 +1,9 @@
 /* Coleção Novos times: trancada, abre ao completar a Loja, compra, Clássico e como outro jogador vê a camisa. Fotos c1.png a c6.png na pasta atual.
    ANTIGO=http://... (opcional): endereço de uma versão antiga do jogo, para conferir o que ela mostra. */
-const {chromium,devices}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium,devices}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 (async()=>{
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),erros=[];
- const abre=async(salvo,tela='iPhone 13 landscape',url='http://localhost:9000/')=>{const c=await br.newContext({...devices[tela],defaultBrowserType:undefined});await c.addInitScript(s=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(!localStorage.getItem('stumbleOtto.v1'))localStorage.setItem('stumbleOtto.v1',JSON.stringify(s))},{boasVindas:'criciuma',gemas:500,ts:5,...salvo});const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>erros.push(e.message));await p.goto(url);await p.waitForFunction(()=>!document.querySelector('#carregando'));return p};
+ const abre=async(salvo,tela='iPhone 13 landscape',url='http://localhost:9000/')=>{const c=await br.newContext({...devices[tela],defaultBrowserType:undefined});await c.addInitScript(s=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(!localStorage.getItem('stumbleOtto.v1'))localStorage.setItem('stumbleOtto.v1',JSON.stringify(s))},{boasVindas:'criciuma',gemas:500,ts:5,...salvo});const p=await(await comTime(c)).newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>erros.push(e.message));await p.goto(url);await p.waitForFunction(()=>!document.querySelector('#carregando'));return p};
  const fotos=p=>p.waitForFunction(()=>!document.querySelector('#painel img[data-m]'),null,{timeout:40000});
  const so=process.argv[2]; // sem número: tudo; 1 = Loja, 2 = online
  if(so!=='2'){

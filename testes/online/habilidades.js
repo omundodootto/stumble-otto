@@ -1,7 +1,7 @@
 // Habilidades entre dois celulares: nome, nível e a Mochila aparecem do outro lado
-const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 (async()=>{const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
- const abre=async(nome,url='http://localhost:9000/')=>{const c=await br.newContext({viewport:{width:640,height:340},hasTouch:true,isMobile:true});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/']});const p=await c.newPage();p.erros=[];p.on('pageerror',e=>p.erros.push(e.message));await p.goto(url);await p.fill('#meuNome',nome);await p.evaluate(()=>{SO.ACOES.salvarNome();SO.fecharPainel()});return p};
+ const abre=async(nome,url='http://localhost:9000/')=>{const c=await br.newContext({viewport:{width:640,height:340},hasTouch:true,isMobile:true});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/']});const p=await(await comTime(c)).newPage();p.erros=[];p.on('pageerror',e=>p.erros.push(e.message));await p.goto(url);await p.fill('#meuNome',nome);await p.evaluate(()=>{SO.ACOES.salvarNome();SO.fecharPainel()});return p};
  const J=await abre('Cadotto');
  // evoluir: só o que é meu, cobra o preço certo e para no máximo
  const e=await J.evaluate(()=>{const s=SO.S();s.gemas=205;s.emotes=['soco'];const r=[SO.evoluir('chute')];for(let i=0;i<5;i++)r.push(SO.evoluir('soco'));return[r.join('|'),s.gemas,SO.nivelDe('soco'),SO.nivelDe('chute'),JSON.parse(localStorage['stumbleOtto.v1']).niveis.soco]});ok(String(e)=='nao|||||nao,5,5,1,5','evoluir cobra 200 gemas até o nível 5: '+e);

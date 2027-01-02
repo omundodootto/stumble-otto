@@ -1,5 +1,5 @@
 /* Roleta do Otto: giro, prêmio, repetida, fechar no meio, virada do dia e quem já girou. Fotos r1.png a r6.png na pasta atual. */
-const {chromium,devices}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium,devices}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 const TIMES=['atleticomg','cuiaba','atleticogo','santos','saopaulo','gremio','palmeiras','flamengo'],base={nome:'Teste',boasVindas:'criciuma',gemas:10,ts:5};
 (async()=>{
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),erros=[];let hora=Date.parse('2027-01-05T23:58:00-03:00');
@@ -7,7 +7,7 @@ const TIMES=['atleticomg','cuiaba','atleticogo','santos','saopaulo','gremio','pa
  const abre=async(salvo,tela='iPhone 13 landscape')=>{const c=await br.newContext({...devices[tela],defaultBrowserType:undefined});
   await c.route('**/versao.json*',async r=>{const a=await r.fetch();r.fulfill({response:a,headers:{...a.headers(),date:new Date(hora).toUTCString()}})}); // a hora que vale é a do site
   await c.addInitScript(s=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(!localStorage.getItem('stumbleOtto.v1'))localStorage.setItem('stumbleOtto.v1',JSON.stringify(s))},{...base,...salvo});
-  const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>erros.push(e.message));await p.goto('http://localhost:9000/');await carregou(p);return p};
+  const p=await(await comTime(c)).newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>erros.push(e.message));await p.goto('http://localhost:9000/');await carregou(p);return p};
  const st=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('stumbleOtto.v1')));
  const A=await abre({});await A.waitForSelector('.btroleta small');await A.screenshot({path:'r1.png'});
  await A.tap('.btroleta');await A.waitForSelector('[data-a=girar]');await A.waitForTimeout(1500);await A.screenshot({path:'r2.png'});

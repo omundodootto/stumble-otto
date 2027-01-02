@@ -24,6 +24,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Coleção "Novos times" (abre para quem tem todas as camisas da Loja) | `SO.COLECAO`, no `dados.js` |
 | Camisa que todo jogador ganha ao começar | `SO.PRESENTE_INICIAL`, no `dados.js` |
 | Time contra Time: times que já vêm escolhidos e jogadores por time | `SO.TIMES`, no `dados.js` |
+| "Qual é seu time?": nomes que já encontram a resposta pronta | `SO.MEU_TIME`, no `dados.js` |
 | Cores e tamanhos dos botões | `jogo/css/estilo.css` |
 
 ## Versão para vender
@@ -42,6 +43,8 @@ Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js` (tela de vitória) e `times.js` em `testes/online/`, com o mesmo servidor.
 
 Níveis das habilidades: `node testes/niveis.js`, sem tela.
+
+Qual é seu time?: `meutime.js`, com o mesmo servidor. Os outros testes já começam com um time escolhido (`ajuda.js`).
 
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
 
@@ -64,6 +67,8 @@ A pasta já tem a configuração do Capacitor, que ainda não foi montada nem te
 3. `npx cap sync` e depois `npx cap open ios` (precisa de Mac com Xcode) ou `npx cap open android` (Android Studio)
 
 ## Como o online funciona
+Time do coração: fica em `S.time` e vai para a sala em `tc`. No Time contra Time do Ranqueado, amigos do mesmo lado se revezam entre os times deles (`revezar` em `rede.js`, contagem em `S.vezT` no celular do dono). O time de cada jogador do computador sai do nome (`SO.timeBot`).
+
 Time contra Time: a sala guarda `sala.tm` (duas camisas e jogadores por time) e cada pessoa tem um `lado`. Na partida, `cfg.times` e `jogador.time` ligam o modo; quem decide o vencedor é `vencedor()` em `motor.js`. A camisa é só da partida: nada é gravado em `S.skins`. Exige `r1` 8. No Ranqueado ele é mais uma opção do sorteio (`SO.sortearRanq`, `emTimes`), com `SO.TIMES.noRanqueado` por time e pontos em `SO.PO_TIMES`; teste em `testes/online/ranqtimes.js`.
 
 Ranqueado com amigos: a sala tem o modo "Ranqueado" (`sala.rq`). O dono escolhe os bots e todos usam os mesmos; eles completam até `SO.RANQ_VAGAS` e jogam no nível da média das patentes, arredondada para cima. Cada celular soma os próprios PO uma vez por partida. Quem sai vivo não ganha e quem perde a conexão não pontua (ver `vale()` em `rede.js`). Habilidades liberadas: `SO.RANQ_EMOTES`. Arena: `SO.RANQ_ARENA` (com laser nas bordas; `semLaser` troca por queda) e mapa sorteado entre os de tipo `bloco`. Ao mudar a arena ou o prêmio, aumente `r1` e `REGRAS` em `rede.js`, para versões diferentes não caírem na mesma partida. Os Eventos funcionam do mesmo jeito (`sala.rq` = 2), com `SO.EVENTO_EMOTES` e sempre `SO.EVENTO_BOTS` bots, além dos amigos. Testes: `testes/online/ranqueado.js` e `evento.js`.
