@@ -18,6 +18,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
 | Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
+| Zerar Block Dash (sozinho): minutos, gemas e velocidade máxima de cada mapa | `SO.ZERAR`, no `dados.js` |
 | Conversa por voz entre amigos da sala | `jogo/js/voz.js` |
 | Stumble Pass: níveis, duração, Estrelas por nível, gemas, skins e comemorações | `SO.PASSE`, no `dados.js` |
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
@@ -47,6 +48,8 @@ Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js
 Níveis das habilidades: `node testes/niveis.js`, sem tela.
 
 Qual é seu time?: `meutime.js`, com o mesmo servidor. Os outros testes já começam com um time escolhido (`ajuda.js`).
+
+Zerar Block Dash: `zerar.js`, com o mesmo servidor, e `node testes/zerar.js [mapa]`, sem tela, que procura um caminho até os 6 minutos com a física do jogo.
 
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
 
