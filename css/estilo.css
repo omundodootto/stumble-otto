@@ -101,6 +101,7 @@ button.item{cursor:pointer;color:inherit}button.item b{padding-bottom:8px}
 .premio{display:flex;align-items:center;gap:12px;background:#fff;border-radius:14px;padding:8px 12px;margin-bottom:7px;min-height:72px}.premio>div{flex:1;min-width:0}.premio small{display:block;font:700 13px Nunito,sans-serif;color:#3c5186}.premio .foto{flex:0 0 auto;min-width:56px;height:56px;display:flex;align-items:center;justify-content:center}.premio .foto img{width:56px;height:56px;object-fit:contain}.premio .foto .ic{width:34px;height:34px}.premio.ok{background:#ffe7a6}.premio.tem{opacity:.7}.premio .bt{font-size:15px;min-height:44px}
 @media(max-width:480px){.premio{flex-wrap:wrap}.premio>div{flex:1 1 150px}.premio .foto img{width:46px}.premio>.bt{flex:1 1 100%}}
 button.linha{width:100%;border:0;text-align:left;font:inherit;color:inherit;cursor:pointer}button.linha:active{filter:brightness(.94)}.resumo .patente,.linha .patente{font-size:16px}
+.ao{font-style:normal;font-weight:800;color:#0b7a3b}.ao::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:#1fbf62;margin-right:5px}.novas{background:#fff;border-radius:13px;padding:8px 12px;margin-bottom:10px;font-size:15px}.novas p{display:flex;align-items:center;gap:8px;margin:0;padding:4px 0}.novas .ao::before{flex:none}.novas .cara{width:24px;height:24px;flex:none}.novas small{color:#3c5186;white-space:nowrap}
 /* doar gemas */
 .doacao{display:grid;grid-template-columns:3fr 2fr;gap:10px}.doacao .campo{margin-bottom:8px}
 /* roleta do otto */

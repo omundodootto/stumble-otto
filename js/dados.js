@@ -75,8 +75,10 @@ SO.CODIGOS = []; // vazio: nenhum código vale e o botão some. Modelo: { h: 're
 
 /* Temporada do Ranqueado: a cada 7 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
    posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador.
+   partidas = quantas partidas um bot joga sozinho por temporada: o que menos joga e quanto o mais dedicado joga a mais. Os horários e resultados são sorteados, iguais em todos os celulares.
+   agenda = quando isso começou a valer, no meio da 1ª temporada; não mude.
    bonusBot = o máximo que cada um deles soma na temporada por pontos ganhos em partidas contra pessoas (além do que ganha jogando sozinho com o tempo). */
-SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 7, posicoes: 100, maxPO: 40000, bonusBot: 1500 };
+SO.TEMPORADA = { inicio: '2027-01-01T00:00:00-03:00', dias: 7, posicoes: 100, maxPO: 40000, bonusBot: 1500, partidas: [30, 150], agenda: '2027-01-02T16:00:00-03:00' };
 
 SO.PRECOS = { comum: 10, rara: 15, incomum: 20, epica: 30, lendaria: 40, mitica: 50, especial: 60 };
 SO.RARIDADES = {

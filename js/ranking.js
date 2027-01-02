@@ -69,13 +69,38 @@
     const cheio = SO.semente('temporada' + t), nomes = NOMES.map(n => [cheio(), n]).sort((a, b) => a[0] - b[0]).slice(0, C.posicoes);
     return nomes.map(([, n]) => ({ n, po: R.poBot(n, t, f), bot: 1, v: 'b:' + n }));
   }
-  /* uns jogam pouco e outros muito, e mais no começo da temporada: assim aparecem todas as patentes, de Bronze a Lenda Otto */
+  /* cada bot tem uma agenda de partidas sorteada pelo nome e pela temporada, então é a mesma em todos os celulares: joga em sessões, quase sempre de dia,
+     e só ganha os pontos quando a partida termina. Uns jogam pouco e outros muito, e quem joga mais também vence mais: aparecem todas as patentes. */
+  const MIN = 6e4, H = 60 * MIN, VIRA = Date.parse(C.agenda), DIAS = [1.15, 1.1, 1, 1, .95, .9, .9], agendas = new Map();
+  const antiga = (n, t, f) => { const r = SO.semente(n + t), g = Math.pow(r(), 2.2), jogou = Math.floor((4 + g * 220) * Math.pow(f, .4) + g * 20 * f); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return po; }; // conta usada até C.agenda: cada bot continua de onde estava, sem pulo de pontos
+  function agenda(n, t) {
+    const k = n + t; let a = agendas.get(k); if (a) return a; const r = SO.semente(k), g = Math.pow(r(), 2.2), q = SO.semente('agenda' + k), ini = INI + (t - 1) * DUR, fim = ini + DUR, v = .16 + .42 * Math.sqrt(g);
+    const total = (C.partidas[0] + g * C.partidas[1]) * (t === 1 ? .8 : 1), base = t === 1 ? antiga(n, 1, (VIRA - ini) / DUR) : 0; let po = base, livre = t === 1 ? VIRA : ini; a = { base, i: [], f: [], l: [], po: [] };
+    for (let d = 0; d < C.dias; d++) {
+      let falta = Math.round(total / C.dias * (DIAS[d] || 1) * (.7 + q() * .6)); const ses = [];
+      while (falta > 0) { const x = Math.min(falta, 3 + (q() * 6 | 0)); falta -= x; ses.push([ini + d * 864e5 + (q() < .07 ? q() * 8 : 8 + Math.pow(q(), .8) * 15) * H, x]); }
+      for (const [h, x] of ses.sort((a, b) => a[0] - b[0])) {
+        let c = Math.max(h, livre); if (t === 1 && h < VIRA) continue;
+        for (let j = 0; j < x; j++) { const e = c + (4 + q() * 4) * MIN, s = q(), l = s < v ? 0 : s < v + (1 - v) * .4 ? 1 : s < v + (1 - v) * .75 ? 2 : 3; if (e >= fim) break; po += SO.PO[l]; a.i.push(c); a.f.push(e); a.l.push(l); a.po.push(po); c = e + (.5 + q() * 1.5) * MIN; }
+        livre = c + 10 * MIN;
+      }
+    }
+    if (agendas.size > 1500) agendas.clear(); agendas.set(k, a); return a;
+  }
+  const feitas = (a, h) => { let x = 0, y = a.f.length; while (x < y) { const m = x + y >> 1; if (a.f[m] <= h) x = m + 1; else y = m; } return x; }; // quantas partidas já terminaram
+  R.partidas = (n, q = 5, h = T.agora()) => { // as últimas de um bot, a mais nova primeiro: [há quantos minutos, lugar, pontos ganhos, total depois]; e se está jogando agora
+    const a = agenda(n, T.numero()), k = feitas(a, h), b = bonus(n); return { agora: k < a.i.length && (a.i[k] <= h || k > 0 && a.i[k] - a.f[k - 1] < 3 * MIN), l: Array.from({ length: Math.min(q, k) }, (_, j) => k - 1 - j).map(i => [Math.floor((h - a.f[i]) / MIN), a.l[i] + 1, SO.PO[a.l[i]], a.po[i] + b]) };
+  };
+  R.noticias = (q = 4) => { // o que os bots fizeram agora há pouco, para o alto da Classificação Global
+    const s = S(), l = []; let agora = 0; for (const b of bots()) if (!s.bloq.includes(b.n)) { const p = R.partidas(b.n, 2); if (p.agora) agora++; for (const [ha, lugar, pts, po] of p.l) { const sobe = SO.nivelPatente(po) > SO.nivelPatente(po - pts); l.push({ n: b.n, v: b.v, ha, lugar, pts, po, sobe, passou: s.po > 0 && po > s.po && po - pts <= s.po }); } }
+    return { agora, l: l.filter(x => x.ha < 180).sort((a, b) => a.ha - b.ha || b.pts - a.pts || a.n.localeCompare(b.n)).slice(0, q) };
+  };
   /* além disso, cada bot soma os pontos que ganhou nas partidas ranqueadas contra pessoas. Cada celular conta as suas em s.botsPO e manda no bilhete; a soma de todos os bilhetes dá igual para todo mundo */
   const bonus = n => { if (!R.bon) { const m = R.bon = {}; for (const b of [S().botsPO || {}, ...[...R.l.values()].map(r => r.b || {})]) for (const k in b) m[REAIS[k]] = (m[REAIS[k]] || 0) + b[k]; } return Math.min(C.bonusBot, R.bon[n] || 0); };
   R.poAgora = n => R.poBot(n) + bonus(n);
   R.hoje = n => R.poBot(n) - R.poBot(n, T.numero(), Math.max(0, parte() - 1 / C.dias)); // o que subiu sozinho nas últimas 24 horas
   R.botsGanham = l => { const s = S(), b = s.botsPO = s.botsPO || {}; for (const [n, v] of l) { const k = REAIS.indexOf(n); if (k >= 0 && v > 0) b[k] = (b[k] || 0) + v; } R.bon = null; };
-  R.poBot = (n, t = T.numero(), f = parte()) => { const r = SO.semente(n + t), g = Math.pow(r(), 2.2), jogou = Math.floor((4 + g * 220) * Math.pow(f, .4) + g * 20 * f); let po = 0; for (let i = 0; i < jogou; i++) po += SO.PO[r() * 4 | 0]; return po; };
+  R.poBot = (n, t = T.numero(), f = parte()) => { const h = INI + (t - 1 + f) * DUR; if (h < VIRA) return antiga(n, t, f); const a = agenda(n, t), k = feitas(a, h); return k ? a.po[k - 1] : a.base; };
   R.lista = () => {
     const s = S(), N = SO.rede, l = bots().filter(b => !s.bloq.includes(b.n)); for (const b of l) b.po += bonus(b.n); for (const r of R.l.values()) if (!s.bloqR.some(b => b.id === r.de)) l.push({ id: r.de, v: r.de, n: r.n, po: r.po, amigo: N.amigo(r.de) });
     l.push({ n: SO.meuNome(), po: s.po, eu: 1, v: 'eu' }); return l.sort((a, b) => b.po - a.po || (a.bot || 0) - (b.bot || 0) || a.n.localeCompare(b.n));
