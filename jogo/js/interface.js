@@ -25,7 +25,7 @@
     try {
       const u = await window.claude?.use?.('user'), db = await window.claude?.use?.('db'); if (!u || !db) return; const id = await u.id(); if (!id) return;
       nuvem = db.doc('data/users/' + id + '/progresso'); const r = await nuvem.get(); if (r.metadata && r.metadata.fromCache && !r.exists) return;
-      pronto = true; if (r.exists && r.data().ts > S.ts) { S = arrumar(Object.assign(novo(), JSON.parse(r.data().dados))); try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) { } if (SO.estado === 'lobby') { lobby(); SO.vestirLobby(); } } else if (S.ts) gravar();
+      pronto = true; if (r.exists && r.data().ts > S.ts) { S = arrumar(Object.assign(novo(), JSON.parse(r.data().dados))); try { localStorage.setItem(CH, JSON.stringify(S)); } catch (e) { } if (SO.estado === 'lobby') { lobby(); SO.vestirLobby(); } } else if (S.ts) gravar(); SO.boasVindas();
     } catch (e) { }
   })();
 
@@ -106,6 +106,11 @@
       painel(j.n, `<p class="dica" style="margin-bottom:10px">${j.r.eu ? 'Você' : j.r.amigo ? 'Seu amigo' : j.r.bot ? 'Computador' : 'Jogador'}</p><div class="resumo"><div>Melhor posição<b class="n">${j.mp ? `${j.mp}º${j.mp <= SO.TEMPORADA.posicoes ? ` (Top ${[1, 3, 10, 50, 100].find(x => j.mp <= x)})` : ''}` : 'Ainda não tem'}</b></div><div>Melhor patente<b class="n">${sel(j.mo)}</b>${j.mo} PO</div></div>
         <h3>Temporada atual</h3><div class="linha"><span class="n">${j.pos}º lugar agora</span>${sel(j.po)}<b>${j.po} PO</b></div>
         <h3>Temporadas passadas</h3>${j.t.map(t => `<div class="linha"><span class="n">Temporada ${t[0]}<small>${t[2] ? `Melhor posição: ${t[2]}º` : 'Sem posição anotada'}</small></span>${sel(t[1])}<b>${t[1]} PO</b></div>`).join('') || vaz('As classificações aparecem aqui quando uma temporada termina.')}${j.mp ? '' : '<p class="dica" style="margin-top:8px">A melhor posição começa a contar 12 horas depois do início da temporada, para quem já fez pontos.</p>'}`, { volta: 'voltarRanking' });
+    },
+    boasVindas() {
+      const s = SO.skinDe(SO.PRESENTE_INICIAL);
+      painel('Você ganhou um presente!', `<div class="dupla"><div><div class="previa" style="position:static"></div></div><div><p style="margin-bottom:12px">A camisa <b>${esc(nm(s))}</b> é sua para sempre. Ela fica guardada em Personalizar.</p><button class="bt laranja grande largo" data-a="vestirPresente">Vestir agora</button><button class="bt branco largo" style="margin-top:8px" data-a="fechar">Deixar para depois</button></div></div>`);
+      previa(() => ({ skin: s, pose: 'parado' }));
     },
     fimTemporada() { const f = S.tempFim; painel(`A temporada ${f.t} acabou`, `<p style="margin-bottom:10px">Você terminou com <b>${f.po} PO</b>, na patente <b>${patente(f.po)[0]}</b>.</p>${f.pr ? '<p style="margin-bottom:10px">Os prêmios que faltava coletar já foram entregues.</p>' : ''}<p class="dica" style="margin-bottom:12px">Começou a temporada ${S.temp}: todo mundo volta para 0 PO. Suas gemas, skins, troféus, coroas e estrelas continuam com você.</p><button class="bt laranja grande largo" data-a="novaTemporada">Vamos lá!</button>`, { peq: 1, volta: 'novaTemporada' }); },
     loja() {
@@ -227,6 +232,12 @@
   };
   function encher() { const v = $('#vivo'); if (!v || !VIVO[atual]) return; const h = VIVO[atual](); if (v._h !== h) { v._h = h; v.innerHTML = h; } }
   SO.encher = encher; SO.fimTemporada = () => { if (SO.estado === 'lobby' && S.nome && !atual && $('#painel').hidden) abrir('fimTemporada'); };
+  /* presente de boas-vindas: uma vez por jogador, também para quem já jogava. No Claude espera o progresso da conta chegar, para não gravar por cima dele */
+  SO.boasVindas = () => {
+    const id = SO.PRESENTE_INICIAL; if (!id || S.boasVindas || (window.SO_VERSAO ? !S.nome : !pronto)) return;
+    const novo = !S.skins.includes(id); S.boasVindas = id; if (novo) S.skins.push(id); gravar(); if (!novo) return;
+    if (SO.estado === 'lobby' && !atual && !salaLink) { abrir('boasVindas'); $('#avisos').replaceChildren(); } else aviso(`Presente! Você ganhou a camisa ${nm(SO.skinDe(id))}`, 'bom');
+  };
   SO.redeMudou = () => { if (SO.estado !== 'lobby') return; if (atual === 'sala' && !SO.rede.sala) return fechar(); encher(); const k = SO.rede.sala ? SO.rede.sala.jog.length : -1, p = S.convites.length; if (k + ':' + p !== SO.redeMudou.k) { SO.redeMudou.k = k + ':' + p; lobby(); } };
   SO.mostrarConvite = () => { const e = $('#convite'), c = SO.rede.convite; if (!c || SO.estado !== 'lobby' || Date.now() > c.ate) { e.hidden = true; return; } e.innerHTML = `<b>${esc(c.n)} te chamou para jogar!</b><div><button class="bt branco" data-a="conviteNao">Agora não</button><button class="bt verde" data-a="conviteSim">Entrar</button></div>`; e.hidden = false; };
   SO.gemasMudaram = () => { document.querySelectorAll('.gm').forEach(e => e.textContent = S.gemas); encher(); SO.verPresentes(); };
@@ -251,7 +262,8 @@
 
   const ACOES = SO.ACOES = {
     nome: () => abrir('nome'),
-    salvarNome() { const n = $('#meuNome').value.replace(/\s+/g, ' ').trim(); if (!n) return aviso('Escreva um nome primeiro', 'ruim'); S.nome = n; gravar(); fechar(); aviso(`Bom jogo, ${n}!`, 'bom'); SO.rede.ligar(); SO.ranking.mandar(); SO.rede.presenca(); entrarPeloLink(); },
+    salvarNome() { const n = $('#meuNome').value.replace(/\s+/g, ' ').trim(); if (!n) return aviso('Escreva um nome primeiro', 'ruim'); S.nome = n; gravar(); fechar(); aviso(`Bom jogo, ${n}!`, 'bom'); SO.rede.ligar(); SO.ranking.mandar(); SO.rede.presenca(); SO.boasVindas(); entrarPeloLink(); },
+    vestirPresente() { S.eq.skin = SO.PRESENTE_INICIAL; gravar(); SO.vestirLobby(); fechar(); },
     fechar, perfil: () => abrir('perfil'), ranking: () => abrir('ranking'), jogador(d) { rolou = $('#painel .rolar').scrollTop; abrir('jogador', d.v); }, voltarRanking() { abrir('ranking'); $('#painel .rolar').scrollTop = rolou; }, novaTemporada() { S.tempFim = null; gravar(); fechar(); }, personalizar: () => abrir('personalizar'), loja: () => abrir('loja'), amigos: () => abrir('amigos'), passe: () => abrir('passe'), classico: () => abrir('classico'), ranqueado: () => abrir('ranqueado'), eventos: () => abrir('eventos'), personalizado: () => abrir('personalizado'),
     som() { S.som = !S.som; gravar(); abrir('perfil'); },
     cheia() { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; const nao = () => aviso('Este aparelho não deixa abrir em tela cheia por aqui'); if (f) { const p = f.call(e); if (p && p.catch) p.catch(nao); } else nao(); } },

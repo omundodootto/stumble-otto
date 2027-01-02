@@ -2,7 +2,7 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
 (async()=>{
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const erros=[];let site=0;
  const ctx=async()=>{const c=await br.newContext({viewport:{width:640,height:340},hasTouch:true,isMobile:true});await c.route('**/versao.json*',async r=>{const v=(await(await r.fetch()).json()).v;r.fulfill({json:{v},headers:{date:new Date(Date.now()+site).toUTCString()}})});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/']});return c};
- const pag=async(c,nome)=>{const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>erros.push(e.message));await p.goto('http://localhost:9000/');if(nome){await p.fill('#meuNome',nome);await p.tap('[data-a=salvarNome]')}await p.waitForFunction(()=>SO.rede.conectada()&&SO.temporada.certo());return p};
+ const pag=async(c,nome)=>{const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>erros.push(e.message));await p.goto('http://localhost:9000/');if(nome){await p.fill('#meuNome',nome);await p.tap('[data-a=salvarNome]');await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel())}await p.waitForFunction(()=>SO.rede.conectada()&&SO.temporada.certo());return p};
  const gm=p=>p.evaluate(()=>SO.S().gemas),doa=(p,id,q)=>p.evaluate(([id,q])=>SO.doar.enviar(id,'Vi',q),[id,q]);
  const cJ=await ctx(),cV=await ctx();let J=await pag(cJ,'Cadotto'),V=await pag(cV,'Vi');await J.evaluate(()=>{SO.S().gemas=100;SO.gravar();SO.lobby()});await V.screenshot({path:'d0.png'});
  const idV=await V.evaluate(()=>SO.rede.id),idJ=await J.evaluate(()=>SO.rede.id);
