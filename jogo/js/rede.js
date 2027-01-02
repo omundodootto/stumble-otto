@@ -143,9 +143,12 @@
 
   /* ---------- sala: quem criou (dono) guarda a lista; os outros avisam que estão lá a cada 2 s ---------- */
   const corOk = c => eTexto(c) && /^#[0-9a-f]{6}$/i.test(c);
-  const skinPub = () => { const k = SO.skinDe(S().eq.skin); return k.r === 'criada' ? { d: k.d, c: k.c, g: k.g, s: k.s, m: k.m } : k.id; };
+  // camisa da coleção vai com o id e também com as cores, para quem ainda está com o jogo antigo ver parecida (ele não conhece o id nem os desenhos novos)
+  const ANTIGO = { banda: 'h', xadrez: 'h', golav: 'peito', diagonal2: 'diagonal' };
+  const pub = k => { if (k.r === 'criada') return { d: k.d, c: k.c, g: k.g, s: k.s, m: k.m }; if (!SO.NOVAS.includes(k)) return k.id; const d = ANTIGO[k.d] || k.d, r = d === 'v' || d === 'h' ? k.c[0] : k.c[1] || k.c[0]; return { id: k.id, d, c: [k.c[0], k.c[1] || r, k.c[2] || r], g: k.g, s: k.s, m: k.m }; };
+  const skinPub = () => pub(SO.skinDe(S().eq.skin));
   const animPub = () => { const a = SO.animDe(S().eq.anim); return a.passos || a.id; };
-  N.skinD = k => { if (eTexto(k)) return SO.SKINS.find(x => x.id === k) || SO.SKINS[0]; if (k && ['liso', 'degrade', 'v', 'h', 'faixa', 'diagonal', 'peito'].includes(k.d) && Array.isArray(k.c) && k.c.length === 3 && [...k.c, k.g, k.s, k.m].every(corOk)) return { id: 'outro', r: 'criada', d: k.d, c: k.c, g: k.g, s: k.s, m: k.m }; return SO.SKINS[0]; };
+  N.skinD = k => { if (eTexto(k)) return SO.CAMISAS.find(x => x.id === k) || SO.SKINS[0]; const nova = k && eTexto(k.id) && SO.NOVAS.find(x => x.id === k.id); if (nova) return nova; if (k && ['liso', 'degrade', 'v', 'h', 'faixa', 'diagonal', 'peito'].includes(k.d) && Array.isArray(k.c) && k.c.length === 3 && [...k.c, k.g, k.s, k.m].every(corOk)) return { id: 'outro', r: 'criada', d: k.d, c: k.c, g: k.g, s: k.s, m: k.m }; return SO.SKINS[0]; };
   N.animD = a => { if (a && typeof a === 'object') { const p = {}; for (const k of ['bracos', 'pernas', 'corpo']) p[k] = num(a[k] | 0, 0, SO.MOVS[k].length - 1, 0); p.vel = num(a.vel, 1, 6, 3); p.pulo = num(a.pulo, 0, 4, 1); return { id: 'danca' + JSON.stringify(p), passos: p }; } return SO.ANIMS.find(x => x.id === a) || SO.ANIMS[0]; };
   const mapaPub = m => m.meu ? { nome: m.nome, tema: m.tema, tipo: m.tipo, sub: m.sub, p: m.p, vel: m.vel, grav: m.grav, id: m.id } : m.id;
   const mapaOk = N.mapaOk = m => {
@@ -186,7 +189,7 @@
     if (s.sou) {
       if (o.t === 'entra') {
         let p = s.jog.find(p => p.id === o.de); const novo = !p; if (novo) { if (s.jog.length >= MAX) return falar(`s/${s.cod}/j`, { t: 'cheia', para: o.de }); p = { id: o.de }; s.jog.push(p); SO.som('moeda'); SO.aviso(`${o.n} entrou na sala`, 'bom'); }
-        Object.assign(p, { n: o.n, k: N.skinD(o.k).id === 'outro' ? o.k : N.skinD(o.k).id, a: o.a && typeof o.a === 'object' ? N.animD(o.a).passos : N.animD(o.a).id, c: chaveOk(o.c), po: poOk(o.po), j: o.j ? 1 : 0, r1: Math.round(num(o.r1, 0, 9, 0)), v: a });
+        Object.assign(p, { n: o.n, k: pub(N.skinD(o.k)), a: o.a && typeof o.a === 'object' ? N.animD(o.a).passos : N.animD(o.a).id, c: chaveOk(o.c), po: poOk(o.po), j: o.j ? 1 : 0, r1: Math.round(num(o.r1, 0, 9, 0)), v: a });
         falar(`s/${s.cod}/j`, { t: 'pong', para: o.de, a0: o.a0 }); if (novo) { mandaSala(); N.mudou(); }
       }
       if (o.t === 'sai') { const n = s.jog.length; s.jog = s.jog.filter(p => p.id !== o.de); if (n !== s.jog.length) { SO.aviso(`${o.n} saiu da sala`); mandaSala(); N.mudou(); } }

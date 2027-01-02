@@ -29,10 +29,13 @@
     } catch (e) { }
   })();
 
-  const todasSkins = () => SO.SKINS.concat(S.skinsC), todasAnims = () => SO.ANIMS.concat(S.animsC);
+  const todasSkins = () => SO.CAMISAS.concat(S.skinsC), todasAnims = () => SO.ANIMS.concat(S.animsC);
   SO.skinDe = id => todasSkins().find(s => s.id === id) || SO.SKINS[0]; SO.animDe = id => todasAnims().find(a => a.id === id) || SO.ANIMS[0];
   const minhasSkins = () => todasSkins().filter(s => s.r === 'inicial' || s.r === 'criada' || S.skins.includes(s.id)), minhasAnims = () => todasAnims().filter(a => a.r === 'inicial' || a.r === 'criada' || S.anims.includes(a.id)), meusEmotes = () => SO.EMOTES.filter(e => S.emotes.includes(e.id));
   SO.meusEmotes = meusEmotes;
+  /* coleção secreta (SO.COLECAO): abre quando a pessoa tem todas as camisas da Loja, compradas ou ganhas. S.colecao: 1 = aberta, falta avisar; 2 = já avisou */
+  const daLoja = SO.SKINS.filter(s => s.r !== 'inicial'), faltam = () => daLoja.filter(s => !S.skins.includes(s.id)).length;
+  const abriu = () => { if (!S.colecao && !faltam()) { S.colecao = 1; gravar(); } return !!S.colecao; };
   const patente = SO.patente;
   SO.aviso = (t, c = '') => { const d = document.createElement('div'); d.textContent = t; d.className = c; $('#avisos').replaceChildren(d); setTimeout(() => d.remove(), 3200); };
   const aviso = SO.aviso;
@@ -88,10 +91,10 @@
   const ORD = ['especial', 'mitica', 'lendaria', 'epica', 'incomum', 'rara', 'comum'];
   let abaLoja = 'skins', abaPers = 'skins';
   const abas = (l, at, ac) => `<div class="abas">${l.map(([i, n]) => `<button class="bt ${i === at ? 'sel' : ''}" data-a="${ac}" data-v="${i}">${n}</button>`).join('')}</div>`;
-  const TIPOS = [['skins', 'Camisas'], ['emotes', 'Emotes'], ['anims', 'Animações de Vitória']];
+  const TIPOS = [['skins', 'Camisas'], ['novas', 'Novos times'], ['emotes', 'Emotes'], ['anims', 'Animações de Vitória']];
   const LISTA = { skins: SO.SKINS, emotes: SO.EMOTES, anims: SO.ANIMS }, PRE = { skins: 's:', emotes: 'e:', anims: 'a:' }, EQ = { skins: 'skin', emotes: 'emote', anims: 'anim' };
   const opMapas = sel => SO.MAPAS.concat(S.mapas).map(m => `<option value="${esc(m.id)}" ${m.id === sel ? 'selected' : ''}>${esc(nm(m))}</option>`).join('');
-  const filaEsc = (tipo, sel, campo) => `<div class="fila">${(tipo === 's' ? todasSkins() : todasAnims()).map(x => `<button class="item ${x.id === sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[x.r].cor}" data-a="escolhe" data-c="${campo}" data-v="${x.id}"><span class="foto">${mini(tipo + ':' + x.id)}</span><b>${esc(nm(x))}</b></button>`).join('')}</div>`;
+  const filaEsc = (tipo, sel, campo) => `<div class="fila">${(tipo === 's' ? todasSkins().filter(s => abriu() || !SO.NOVAS.includes(s)) : todasAnims()).map(x => `<button class="item ${x.id === sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[x.r].cor}" data-a="escolhe" data-c="${campo}" data-v="${x.id}"><span class="foto">${mini(tipo + ':' + x.id)}</span><b>${esc(nm(x))}</b></button>`).join('')}</div>`;
   let rolou = 0, prep = null, rasc = null, busca = '';
 
   const liberados = l => l.map(e => nm(SO.EMOTES.find(x => x.id === e))).join(', ').replace(/, ([^,]*)$/, ' e $1');
@@ -113,8 +116,17 @@
       painel('Você ganhou um presente!', `<div class="dupla"><div><div class="previa" style="position:static"></div></div><div><p style="margin-bottom:12px">A camisa <b>${esc(nm(s))}</b> é sua para sempre. Ela fica guardada em Personalizar.</p><button class="bt laranja grande largo" data-a="vestirPresente">Vestir agora</button><button class="bt branco largo" style="margin-top:8px" data-a="fechar">Deixar para depois</button></div></div>`);
       previa(() => ({ skin: s, pose: 'parado' }));
     },
+    colecaoAbriu() {
+      painel('Você completou a Loja!', `<div class="dupla"><div><div class="previa" style="position:static"></div></div><div><p style="margin-bottom:12px">Você tem todas as camisas da Loja, então abriu <b>${SO.NOVAS.length} times e países novos</b>. Eles ficam na Loja, em Novos times.</p><button class="bt laranja grande largo" data-a="verNovas">Ver os novos times</button><button class="bt branco largo" style="margin-top:8px" data-a="fechar">Deixar para depois</button></div></div>`);
+      previa(() => ({ skin: SO.NOVAS[Math.floor(performance.now() / 1200) % SO.NOVAS.length], pose: 'hype', longe: true }));
+    },
     fimTemporada() { const f = S.tempFim; painel(`A temporada ${f.t} acabou`, `<p style="margin-bottom:10px">Você terminou com <b>${f.po} PO</b>, na patente <b>${patente(f.po)[0]}</b>.</p>${f.pr ? '<p style="margin-bottom:10px">Os prêmios que faltava coletar já foram entregues.</p>' : ''}<p class="dica" style="margin-bottom:12px">Começou a temporada ${S.temp}: todo mundo volta para 0 PO. Suas gemas, skins, troféus, coroas e estrelas continuam com você.</p><button class="bt laranja grande largo" data-a="novaTemporada">Vamos lá!</button>`, { peq: 1, volta: 'novaTemporada' }); },
     loja() {
+      if (abaLoja === 'novas') {
+        const ab = abriu(), n = daLoja.length, f = faltam();
+        return painel('Loja', (ab ? '' : `<div class="trancada"><b>Coleção trancada</b><p>Tenha todas as ${n} camisas da Loja para abrir estes ${SO.NOVAS.length} times e países. Valem as compradas e as que você ganhar.</p><div class="barra"><i style="width:${(n - f) / n * 100}%"></i></div><p>Você tem ${n - f} de ${n}. ${f === 1 ? 'Falta 1 camisa' : `Faltam ${f} camisas`}.</p></div>`) +
+          SO.COLECAO.map(([t, l]) => `<h3>${t}</h3><div class="grade ${ab ? '' : 'presa'}">${l.map(x => cartao('s:' + x.id, nm(x), x.r, S.skins.includes(x.id) ? '<button class="bt cinza" disabled>Comprado</button>' : ab ? `<button class="bt laranja" data-a="comprar" data-t="skins" data-v="${x.id}">${I.gema}${SO.PRECOS[x.r]}</button>` : `<button class="bt cinza" disabled>${I.gema}${SO.PRECOS[x.r]}</button>`)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
+      }
       const L = LISTA[abaLoja]; const meu = { skins: S.skins, emotes: S.emotes, anims: S.anims }[abaLoja];
       painel('Loja', ORD.filter(r => L.some(x => x.r === r)).map(r => `<h3 style="color:${SO.RARIDADES[r].cor}">${SO.RARIDADES[r].nome}: ${SO.PRECOS[r]} gemas</h3><div class="grade">${L.filter(x => x.r === r).map(x => cartao(PRE[abaLoja] + x.id, nm(x), r, `${abaLoja !== 'skins' ? `<button class="bt branco" data-a="testar" data-t="${abaLoja}" data-v="${x.id}">Testar</button>` : SO.temHino(x.id) ? `<button class="bt branco" data-a="ouvir" data-v="${x.id}">Ouvir</button>` : ''}${meu.includes(x.id) ? `<button class="bt cinza" disabled>Comprado</button>` : `<button class="bt laranja" data-a="comprar" data-t="${abaLoja}" data-v="${x.id}">${I.gema}${SO.PRECOS[r]}</button>`}`, x.txt)).join('')}</div>`).join(''), { gemas: 1, abas: abas(TIPOS, abaLoja, 'abaLoja') });
     },
@@ -248,7 +260,8 @@
   SO.mostrarConvite = () => { const e = $('#convite'), c = SO.rede.convite; if (!c || SO.estado !== 'lobby' || Date.now() > c.ate) { e.hidden = true; return; } e.innerHTML = `<b>${esc(c.n)} te chamou para jogar${c.rq === 2 ? ' o Evento' : c.rq ? ' o Ranqueado' : ''}!</b><div><button class="bt branco" data-a="conviteNao">Agora não</button><button class="bt verde" data-a="conviteSim">Entrar</button></div>`; e.hidden = false; };
   SO.gemasMudaram = () => { document.querySelectorAll('.gm').forEach(e => e.textContent = S.gemas); encher(); SO.verPresentes(); };
   SO.verPresentes = () => { let l = S.presentes; const ja = atual === 'presentes'; if (!l || !l.length || SO.estado !== 'lobby' || SO.testando || !S.nome || (!ja && (atual || !$('#painel').hidden))) return; if (ja) { l = l.slice(); for (const p of args) { const j = l.find(x => x.id === p.id); if (j) j.q += p.q; else l.push(p); } } S.presentes = []; gravar(); SO.som('moeda'); lobby(); abrir('presentes', l); }; // espera acabar a partida ou fechar o menu
-  setInterval(() => { if (SO.rede && SO.rede.convite) SO.mostrarConvite(); encher(); SO.verPresentes(); }, 3000);
+  const verColecao = () => { if (!abriu() || S.colecao !== 1 || SO.estado !== 'lobby' || SO.testando || !S.nome || atual || !$('#painel').hidden) return; S.colecao = 2; gravar(); SO.som('moeda'); abrir('colecaoAbriu'); }; // espera o menu ficar livre
+  setInterval(() => { if (SO.rede && SO.rede.convite) SO.mostrarConvite(); encher(); SO.verPresentes(); verColecao(); }, 3000);
   /* link com ?sala=CODIGO: guarda o código e entra assim que a pessoa tiver um nome */
   let salaLink = new URL(location.href).searchParams.get('sala'); if (salaLink) { const u = new URL(location.href); u.searchParams.delete('sala'); history.replaceState(null, '', u); }
   const entrarPeloLink = SO.entrarPeloLink = () => { if (!salaLink || !S.nome || !window.SO_VERSAO) return; const c = salaLink; salaLink = null; if (SO.rede.entrarSala(c)) abrir('sala'); else aviso('Esse link de sala não é válido', 'ruim'); };
@@ -259,7 +272,7 @@
     return `<svg viewBox="0 0 150 118" width="100%" height="118" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${e}</svg>`;
   }
   const dist = (a, b) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), x = p(a), y = p(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
-  SO.copiaTime = s => SO.SKINS.find(t => { // mesmo desenho e mesmas cores de um time da loja
+  SO.copiaTime = s => SO.CAMISAS.find(t => { // mesmo desenho e mesmas cores de um time da loja
     if (t.d === 'degrade' || t.d !== s.d) return false; const igual = (a, b) => dist(a, b) < 75;
     if (s.d === 'liso') return igual(s.c[0], t.c[0]) && igual(s.s, t.s) && igual(s.g, t.g);
     const ts = [...new Set(t.c)], ss = s.c.slice(0, t.c.length); return ts.every(c => ss.some(k => igual(c, k))) && ss.every(c => ts.some(k => igual(c, k)));
@@ -269,12 +282,13 @@
   const ACOES = SO.ACOES = {
     nome: () => abrir('nome'),
     salvarNome() { const n = $('#meuNome').value.replace(/\s+/g, ' ').trim(); if (!n) return aviso('Escreva um nome primeiro', 'ruim'); S.nome = n; gravar(); fechar(); aviso(`Bom jogo, ${n}!`, 'bom'); SO.rede.ligar(); SO.ranking.mandar(); SO.rede.presenca(); SO.boasVindas(); entrarPeloLink(); },
+    verNovas() { abaLoja = 'novas'; abrir('loja'); $('#painel .rolar').scrollTop = 0; },
     vestirPresente() { S.eq.skin = SO.PRESENTE_INICIAL; gravar(); SO.vestirLobby(); fechar(); },
     fechar, perfil: () => abrir('perfil'), ranking: () => abrir('ranking'), jogador(d) { rolou = $('#painel .rolar').scrollTop; abrir('jogador', d.v); }, voltarRanking() { abrir('ranking'); $('#painel .rolar').scrollTop = rolou; }, novaTemporada() { S.tempFim = null; gravar(); fechar(); }, personalizar: () => abrir('personalizar'), loja: () => abrir('loja'), amigos: () => abrir('amigos'), passe: () => abrir('passe'), classico: () => abrir('classico'), ranqueado: () => abrir('ranqueado'), eventos: () => abrir('eventos'), personalizado: () => abrir('personalizado'),
     som() { S.som = !S.som; gravar(); abrir('perfil'); },
     cheia() { const d = document, e = d.documentElement; if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d); else { const f = e.requestFullscreen || e.webkitRequestFullscreen; const nao = () => aviso('Este aparelho não deixa abrir em tela cheia por aqui'); if (f) { const p = f.call(e); if (p && p.catch) p.catch(nao); } else nao(); } },
     abaLoja(d) { abaLoja = d.v; abrir('loja'); $('#painel .rolar').scrollTop = 0; }, abaPers(d) { abaPers = d.v; abrir('personalizar'); $('#painel .rolar').scrollTop = 0; },
-    comprar(d) { const x = LISTA[d.t].find(x => x.id === d.v), p = SO.PRECOS[x.r]; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); abrir('loja'); },
+    comprar(d) { const x = (d.t === 'skins' ? SO.CAMISAS : LISTA[d.t]).find(x => x.id === d.v), p = SO.PRECOS[x.r]; if (SO.NOVAS.includes(x) && !abriu()) return; if (S.gemas < p) return semGemas(); if (S[d.t].includes(x.id)) return; S.gemas -= p; S[d.t].push(x.id); S.eq[EQ[d.t]] = x.id; gravar(); SO.vestirLobby(); SO.som('moeda'); aviso(nm(x) + ' é seu e já está equipado', 'bom'); if (abriu() && S.colecao === 1) { S.colecao = 2; gravar(); return abrir('colecaoAbriu'); } abrir('loja'); },
     equipar(d) { S.eq[EQ[abaPers]] = d.v; gravar(); SO.vestirLobby(); abrir('personalizar'); },
     ouvir(d) { if (!S.som) return aviso('O som está desligado. Ligue tocando no seu nome.'); SO.hino(d.v); },
     testar(d) { SO.testando = { id: d.v, emote: d.t === 'emotes' }; fechar(); }, pararTeste() { SO.testando = null; lobby(); abrir('loja'); },
