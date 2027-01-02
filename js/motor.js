@@ -12,7 +12,7 @@
     constructor(o) {
       Object.assign(this, { nome: '?', skin: 'mrotto', anim: 'acenar', bot: true, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, dir: Math.PI, chao: false, ref: null,
         coiote: 0, buf: 0, dashT: 0, dashou: false, dax: 0, daz: 0, stun: 0, preso: 0, lanca: 0, imune: 0, cd: 0, vivo: true, chegou: 0, pos: 0,
-        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, achatado: 0, lento: 0, turbo: 0, gelo: 0, escudo: 0, cdm: 0, tm: 0, nv: null, remoto: false, time: null, ox: 0, oy: 0, oz: 0 }, o);
+        ent: { x: 0, z: 0, pulo: false }, acao: null, acaoT: 0, ia: {}, chk: null, volta: 0, caido: 0, achatado: 0, lento: 0, lentoV: 0.5, liso: 0, turbo: 0, gelo: 0, escudo: 0, cdm: 0, tm: 0, nv: null, remoto: false, time: null, ox: 0, oy: 0, oz: 0 }, o);
     }
   }
 
@@ -108,7 +108,7 @@
     quebrar(s, longe) { s.off = true; this.ev.push({ t: 'quebra', s, longe, x: (s.x0 + s.x1) / 2, y: (s.y0 + s.y1) / 2, z: (s.z0 + s.z1) / 2 }); }
 
     mover(p, dt) {
-      for (const c of ['stun', 'preso', 'imune', 'cd', 'coiote', 'buf', 'caido', 'acaoT', 'achatado', 'lento', 'turbo', 'gelo', 'escudo', 'cdm']) if (p[c] > 0) p[c] -= dt;
+      for (const c of ['stun', 'preso', 'imune', 'cd', 'coiote', 'buf', 'caido', 'acaoT', 'achatado', 'lento', 'liso', 'turbo', 'gelo', 'escudo', 'cdm']) if (p[c] > 0) p[c] -= dt;
       if (p.acaoT <= 0) p.acao = null;
       const livre = !(p.stun > 0) && !(p.preso > 0) && !(p.lanca > 0);
       let ix = p.ent.x, iz = p.ent.z; const m = Math.hypot(ix, iz);
@@ -118,7 +118,7 @@
       let z = null; if (p.chao) for (const q of this.zonas) if (p.x > q.x0 && p.x < q.x1 && p.z > q.z0 && p.z < q.z1 && Math.abs(p.y - q.y) < 0.3) z = q;
       if (p.buf > 0 && livre) {
         if (p.chao || p.coiote > 0) { p.vy = this.vpulo; p.chao = false; p.coiote = 0; p.buf = 0; p.dashou = false; this.ev.push({ t: 'pulo', p }); }
-        else if (!p.dashou && p.novo && !(p.achatado > 0)) {
+        else if (!p.dashou && p.novo && !(p.achatado > 0) && !(p.liso > 0)) {
           const l = Math.hypot(ix, iz);
           p.dax = l > 0.2 ? ix / l : Math.sin(p.dir); p.daz = l > 0.2 ? iz / l : Math.cos(p.dir);
           p.dashT = F.dashTempo; p.dashou = true; p.buf = 0; this.ev.push({ t: 'dash', p });
@@ -128,8 +128,8 @@
       if (p.lanca > 0) { p.lanca -= dt; if (p.lanca <= 0) { p.vx *= 0.3; p.vz *= 0.3; } }
       else if (p.dashT > 0) { p.dashT -= dt; p.vx = p.dax * F.dashVel; p.vz = p.daz * F.dashVel; p.vy = 0; }
       else {
-        const sp = F.velocidade * (z && z.t === 'tinta' ? 0.42 : 1) * (p.achatado > 0 ? SO.MOCHILA.lento : 1) * (p.lento > 0 ? 0.5 : 1) * (p.turbo > 0 ? 1.3 : 1);
-        const a = p.stun > 0 ? 5 : p.chao ? (z && z.t === 'gelo' ? 7 : 45) : 24;
+        const sp = F.velocidade * (z && z.t === 'tinta' ? 0.42 : 1) * (p.achatado > 0 ? SO.MOCHILA.lento : 1) * (p.lento > 0 ? p.lentoV : 1) * (p.turbo > 0 ? 1.3 : 1);
+        const a = p.stun > 0 ? 5 : p.chao ? (p.liso > 0 ? 5 : z && z.t === 'gelo' ? 7 : 45) : 24;
         const tx = ix * sp, tz = iz * sp, ex = tx - p.vx, ez = tz - p.vz, e = Math.hypot(ex, ez), q = a * dt;
         if (e <= q) { p.vx = tx; p.vz = tz; } else { p.vx += ex / e * q; p.vz += ez / e * q; }
         if (m > 0.15 && livre) p.dir = Math.atan2(ix, iz);
@@ -170,7 +170,7 @@
     bater(p, vx, vz, vy = 4, t = 0.5) { if (p.stun > 0.25 || !this.atordoar(p, t)) return; p.vx = vx; p.vz = vz; p.vy = vy; p.chao = false; this.ev.push({ t: 'batida', p }); }
     cair(p, como) { // elimina (nas corridas, volta ao último ponto)
       if (p.remoto) return;
-      p.stun = p.preso = p.lanca = p.dashT = p.achatado = p.lento = p.turbo = p.gelo = p.escudo = 0;
+      p.stun = p.preso = p.lanca = p.dashT = p.achatado = p.lento = p.liso = p.turbo = p.gelo = p.escudo = 0;
       this.ev.push({ t: 'elim', p, como, x: p.x, y: p.y, z: p.z });
       if (this.corrida) { p.volta = 0.9; return; }
       p.pos = this.vivos + (this.cfg.zerar ? 1 : 0); /* sozinho, cair não é ficar em 1º */ p.vivo = false; p.tm = this.t; this.ordem.push(p);
@@ -220,7 +220,7 @@
       this.efeito(p, id, q, n); return true;
     }
     nivel(p, id) { return p.nv && p.nv[id] || 1; }
-    mirado(p, id) { const h = p.habs && p.habs[id]; if (h) { const a = SO.CRIAR_HAB.efeitos[h.e].alc; return a ? this.alvo(p, a + SO.CRIAR_HAB.jeitos[h.j].alc, 1) : null; }
+    mirado(p, id) { const h = p.habs && p.habs[id]; if (h) { const a = SO.habNum(h).alc; return a ? this.alvo(p, a, 1) : null; }
       const em = { soco: [2, 0], rasteira: [2.4, 0], chute: [2, 0], abraco: [2.6, 0], raio: [5, 1], mochila: [SO.MOCHILA.alcance + SO.MOCHILA.porNivel * (this.nivel(p, 'mochila') - 1), 1] }[id]; return em && this.alvo(p, em[0], em[1]); }
     emoteLonge(p, id, q, n, h) { // emote de quem joga em outro celular: só mexe em quem é daqui
       if (!p.vivo) return; p.acao = id; p.acaoT = duracao(id); if (id === 'criada') { p.hab = h; this.ev.push({ t: 'emote', p, id, q, h, longe: true }); return this.criada(p, h, q); } n = Number.isInteger(n) ? lim(n, 1, SO.NIVEIS.maximo) : 1; this.ev.push({ t: 'emote', p, id, q, n, longe: true }); this.efeito(p, id, q, n);
@@ -240,12 +240,13 @@
       if (e.dash > 0) { const l = Math.hypot(e.vx, e.vz) || 1; p.dashT = e.dash; p.dax = e.vx / l; p.daz = e.vz / l; } else p.dashT = 0;
     }
     criada(p, h, q) { // habilidade criada por um jogador (SO.CRIAR_HAB)
-      const k = SO.CRIAR_HAB.efeitos[h.e], v = k.v * SO.CRIAR_HAB.jeitos[h.j].f; if (h.e === 5) { p.imune = p.escudo = v; return; } if (h.e === 6) { p.turbo = v; return; } if (!q) return;
+      const { v, vel } = SO.habNum(h); if (h.e === 5) { p.imune = p.escudo = v; return; } if (h.e === 6) { p.turbo = v; return; } if (!q) return;
       const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz) || 1; p.dir = Math.atan2(dx, dz);
       if (h.e === 0) this.bater(q, dx / d * v, dz / d * v, 3, 0.55);
       if (h.e === 1 && this.prender(q, v) && this.atordoar(q, v)) q.caido = v;
       if (h.e === 2) { q.gelo = v; if (this.prender(q, v)) { q.preso = v; q.dashT = 0; } }
-      if (h.e === 3 && (q.remoto || this.prender(q, v))) q.lento = v;
+      if (h.e === 3 && (q.remoto || this.prender(q, v))) { q.lento = v; q.lentoV = vel; }
+      if (h.e === 7 && (q.remoto || this.prender(q, v))) { q.liso = v; if (!q.remoto) { q.dashT = 0; const s = Math.hypot(q.vx, q.vz), m = s > 1; q.vx = (m ? q.vx / s : dx / d) * 5; q.vz = (m ? q.vz / s : dz / d) * 5; } }
       if (h.e === 4) { const f = Math.min(v, Math.max(0, d - 0.9) * 2); this.bater(q, -dx / d * f, -dz / d * f, 3, 0.45); }
     }
     efeito(p, id, q, nv) {

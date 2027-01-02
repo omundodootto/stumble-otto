@@ -384,12 +384,13 @@ SO.PRECO_HAB = 100;
 SO.CRIAR_HAB = { maximo: 18,
   efeitos: [
     { nome: 'Empurrar', alc: 2, v: 8, txt: 'Empurra quem está na frente.', pal: 'empurr|jog|arremess|lanc|bat|soc|explo|longe de mim' },
-    { nome: 'Derrubar', alc: 2.4, v: 1, txt: 'Derruba quem está na frente por um instante.', pal: 'derrub|cair|caia|tropec|escorreg|rasteir|chao' },
+    { nome: 'Derrubar', alc: 2.4, v: 1, txt: 'Derruba quem está na frente por um instante.', pal: 'derrub|cair|caia|tropec|rasteir|chao' },
     { nome: 'Congelar', alc: 3, v: 1.1, txt: 'Prende a pessoa no gelo por um instante.', pal: 'congel|gelo|gelad|frio|neve|paralis|trav|prend|par[ae]' },
-    { nome: 'Deixar lento', alc: 4, v: 2.5, txt: 'A pessoa anda na metade da velocidade.', pal: 'lent|devagar|cansa|tartaruga|pesad|grud|sono|dorm' },
+    { nome: 'Deixar lento', alc: 4, v: 2.5, txt: 'A pessoa fica mais lenta.', pal: 'lent|devagar|cansa|tartaruga|pesad|grud|sono|dorm' },
     { nome: 'Puxar', alc: 5, v: 7, txt: 'Puxa a pessoa para perto de você.', pal: 'pux|ima\\b|atra|trazer|traz|corda|gancho' },
     { nome: 'Escudo', alc: 0, v: 1.5, txt: 'Ninguém acerta você por um instante.', pal: 'escudo|proteg|protec|defes|defend|imortal|invenc' },
-    { nome: 'Turbo', alc: 0, v: 2, txt: 'Você corre mais rápido por um instante.', pal: 'turbo|corr|veloc|acelera|flash' }
+    { nome: 'Turbo', alc: 0, v: 2, txt: 'Você corre mais rápido por um instante.', pal: 'turbo|corr|veloc|acelera|flash' },
+    { nome: 'Escorregar', alc: 3, v: 1.3, txt: 'A pessoa escorrega como se o chão fosse sabão, sem conseguir dar dash.', pal: 'escorreg|desliz|sabao|oleo|lisa|liso|patin' }
   ],
   jeitos: [
     { nome: 'Mais forte', f: 1.25, alc: 0, cd: 6, pal: 'fort|poder|potent|gigant|grand' },
@@ -404,6 +405,9 @@ SO.CRIAR_HAB = { maximo: 18,
   ],
   cores: [['#ff3b30', 'vermelh|fogo|sangue'], ['#ff8a1f', 'laranja'], ['#ffd21f', 'amarel|dourad|ouro|sol\\b'], ['#2fc452', 'verd'], ['#35c8ff', 'azul claro|gelo|congel|neve'], ['#1c6bff', 'azul'], ['#9a4cf0', 'rox|lilas'], ['#ff5fb0', 'rosa|amor'], ['#ffffff', 'branc'], ['#30343f', 'pret']]
 };
+/* O que uma habilidade criada faz no nível dela (h.nv). Evoluir custa o mesmo das outras (SO.NIVEIS.precos) e melhora só o efeito, 25% por nível; a recarga não muda, para ninguém ficar preso sem parar.
+   alc = alcance, v = força ou segundos, vel = velocidade de quem ficou lento. Puxar também busca mais longe; Deixar lento deixa mais devagar pelo mesmo tempo. */
+SO.habNum = h => { const k = SO.CRIAR_HAB.efeitos[h.e], j = SO.CRIAR_HAB.jeitos[h.j], f = 1 + SO.NIVEIS.forca * ((h.nv || 1) - 1); return { f, alc: k.alc && k.alc * (h.e === 4 ? f : 1) + j.alc, v: k.v * j.f * (h.e === 3 ? 1 : f), vel: 0.5 / f }; };
 // preco: quando o item custa diferente da raridade dele
 SO.EMOTES = [
   { id: 'soco', nome: 'Soquinho Imortal', r: 'especial', txt: 'Uma luva de boxe com o seu nome empurra quem está perto, e ninguém te derruba por 1 segundo.' },
