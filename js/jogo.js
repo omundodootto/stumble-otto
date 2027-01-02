@@ -28,7 +28,8 @@
   /* ---------- partida ---------- */
   let P = null;
   const fixo = c => c.modo === 'ranqueado' || c.modo === 'evento'; // modos com habilidades liberadas iguais para todos, um botão para cada, e prêmio que só vale com conexão
-  SO.sortearRanq = () => { const l = SO.ranqMapas(); return l[Math.random() * l.length | 0]; };
+  // cada Block Dash tem a mesma chance, e o Time contra Time é mais uma opção do sorteio (em um dos Block Dash)
+  SO.sortearRanq = () => { const l = SO.ranqMapas(), um = () => l[Math.random() * l.length | 0]; return Math.random() * (l.length + 1) < 1 ? Object.assign({}, um(), { emTimes: true }) : um(); };
   SO.botsSorteio = () => { const b = S().bloq; return [...new Set(SO.NOMES_BOTS)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => [x[1], SO.poBot(x[1])]); };
   /* bots do Ranqueado: nomes com patente perto do nível pedido, [nome, pontos] */
   SO.botsPerto = (nv, l = SO.NOMES_BOTS) => { const b = S().bloq; return [...new Set(l)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => { const po = SO.poBot(x); return [Math.abs(SO.nivelPatente(po) - nv) + Math.random() * 1.6, x, po]; }).sort((a, b) => a[0] - b[0]).map(x => [x[1], x[2]]); };
@@ -51,7 +52,7 @@
     const mundo = SO.criarMundo(Object.assign({}, mapa, { times: cfg.times, facil: cfg.facil, parelho: cfg.modo === 'ranqueado', ...(cfg.modo === 'ranqueado' ? SO.RANQ_ARENA : {}), semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, ...(cfg.modo === 'evento' ? { largura: SO.ARENA.larguraEvento } : {}), emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
-    if (on) on.ligar(mundo);
+    if (on) on.ligar(mundo); if (cfg.times && fixo(cfg)) SO.aviso(`Sorteou Time contra Time! Você é ${timeNome(hum[0].time)}`, 'bom');
     SO.estado = 'jogo'; SO.P = P; SO.mostrarConvite(); $('#lobby').hidden = true; $('#partida').hidden = false; montarHud(); tam();
   };
   function montarHud() {
@@ -91,7 +92,7 @@
   function premiar(pos, venceu) { // recompensas
     const s = S(), m = P.cfg.modo, on = P.cfg.online; let t = ''; if (P.pago) return P.premio; P.pago = true; // uma vez por partida
     if (on && fixo(P.cfg) && !on.vale()) return P.premio = 'Sua conexão caiu, então esta partida não valeu prêmio.';
-    if (m === 'ranqueado') { SO.temporada.conferir(); const v = SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; if (pos === 1) { s.estrelas += SO.RANQ_ESTRELAS; t += ` e +${SO.RANQ_ESTRELAS} Estrelas`; } const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
+    if (m === 'ranqueado') { SO.temporada.conferir(); const tt = P.cfg.times, v = tt ? SO.PO_TIMES[venceu ? 0 : 1] : SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; if (tt ? venceu : pos === 1) { s.estrelas += SO.RANQ_ESTRELAS; t += ` e +${SO.RANQ_ESTRELAS} Estrelas`; } const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
     else if (m === 'evento') { const v = SO.ESTRELAS[pos - 1] || 0; s.estrelas += v; if (pos === 1) s.coroas++; t = v ? `+${v} Estrelas${pos === 1 ? ' e +1 Coroa Campeão' : ''}` : 'O Top 10 ganha Estrelas'; }
     else if (venceu) { s.trofeus++;  t = '+1 Troféu Normal'; }
     SO.gravar(); if (m === 'ranqueado') SO.ranking.mandar(); P.premio = t; return t;
@@ -108,9 +109,9 @@
   function fimTimes() { // Time contra Time: o resultado é do time, mesmo para quem já tinha caído
     const m = P.mundo, eu = P.hum[0].time; if (!m.fim) return;
     if (P.cfg.online) { P.tFim = P.tFim || SO.agora; if (SO.agora - P.tFim < 1.5) return; } // espera as últimas notícias dos outros celulares
-    const g = m.ganhou = m.vencedor(), venceu = g === eu; P.acabou = true; premiar(0, venceu);
+    const g = m.ganhou = m.vencedor(), nula = P.cfg.online && fixo(P.cfg) && !P.cfg.online.vale(), venceu = g === eu && !nula; P.acabou = true; premiar(0, venceu);
     if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = P.hum[0]; return; }
-    painelFim(g < 0 ? 'Empate!' : `${SO.esc(timeNome(g))} venceu`, g < 0 ? 'Os dois times saíram juntos.' : m.corrida ? `O primeiro a chegar foi do ${SO.esc(timeNome(g))}.` : `O último de pé foi do ${SO.esc(timeNome(g))}.`);
+    painelFim(nula ? 'Partida sem prêmio' : g < 0 ? 'Empate!' : `${SO.esc(timeNome(g))} venceu`, (g < 0 ? 'Os dois times saíram juntos.' : m.corrida ? `O primeiro a chegar foi do ${SO.esc(timeNome(g))}.` : `O último de pé foi do ${SO.esc(timeNome(g))}.`) + (P.premio ? ' ' + P.premio : ''));
   }
   function verResultado() {
     if (P.acabou) return; const m = P.mundo, h = P.hum; if (P.cfg.times) return fimTimes();
@@ -123,8 +124,8 @@
   }
   function largar() { if (P) { if (P.cfg.online) P.cfg.online.fechar(); P.cena.destruir(); P = SO.P = null; } $('#partida').hidden = true; $('#partida').innerHTML = ''; }
   function sairAntes() { // no Ranqueado e nos Eventos com amigos: quem já tinha caído leva o prêmio do seu lugar; quem sai vivo não ganha nada
-    if (!P || P.acabou || !P.cfg.online || !fixo(P.cfg)) return; const h = P.hum[0]; P.acabou = true;
-    if (h.tm && !h.fora && P.mundo.t > 0) SO.aviso(premiar(P.cfg.online.lugar()), 'bom'); else SO.aviso(`Você saiu antes do fim e não ganhou ${P.cfg.modo === 'evento' ? 'Estrelas' : 'PO'}`);
+    if (!P || P.acabou || !fixo(P.cfg) || !(P.cfg.online || P.cfg.times)) return; const h = P.hum[0]; P.acabou = true; // nos times, quem cai e sai sem esperar o resultado leva os pontos de quem perde
+    if (h.tm && !h.fora && P.mundo.t > 0) SO.aviso(premiar(P.cfg.times ? 2 : P.cfg.online.lugar(), false), 'bom'); else SO.aviso(`Você saiu antes do fim e não ganhou ${P.cfg.modo === 'evento' ? 'Estrelas' : 'PO'}`);
   }
   Object.assign(SO.ACOES, {
     sairPartida() { sairAntes(); largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); SO.mostrarConvite(); if (SO.rede.sala) SO.ACOES.sala(); },

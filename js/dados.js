@@ -46,7 +46,7 @@ SO.RANQ_ESTRELAS = 5; // Estrelas do Stumble Pass para quem vence uma partida do
 SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liberadas para todos nos Eventos (até 4, uma por botão). Para trocar, use os ids de SO.EMOTES
 /* Time contra Time (Clássico e salas com amigos): camisas que já vêm escolhidas, jogadores por time e o máximo por time.
    A camisa é emprestada só durante a partida, mesmo para quem não comprou. Com mais amigos de um lado, os times crescem. */
-SO.TIMES = { padrao: ['gremio', 'flamengo'], porTime: 3, maximo: 5 };
+SO.TIMES = { padrao: ['gremio', 'flamengo'], porTime: 3, maximo: 5, noRanqueado: 2 }; // noRanqueado = jogadores por time quando o sorteio do Ranqueado dá Time contra Time
 SO.EVENTO_VAGAS = 32; // jogadores em um Evento; os bots completam
 SO.BOTS = {
   normal: 0.5, facil: 0.42, evento: 0.45,
@@ -79,6 +79,7 @@ SO.RARIDADES = {
 SO.PRECO_CRIAR = 67;
 SO.PASSE = { estrelasPorNivel: 100, gemasPorNivel: 10, niveis: 50 };
 SO.PO = [100, 50, 20, 1];
+SO.PO_TIMES = [100, 20]; // Time contra Time no Ranqueado: cada um do time que ganha, cada um do time que perde (pedido do Julio)
 SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
 /* nome, pontos para chegar, cor de cima e cor de baixo da carinha (js/patente.js) */
 SO.PATENTES = [['Bronze', 0, '#ff8f2e', '#dd620c'], ['Prata', 500, '#d5dbe2', '#8f9aa7'], ['Ouro', 1200, '#ffdc2e', '#eaab00'], ['Platina', 2200, '#86d8ff', '#43aef2'],
