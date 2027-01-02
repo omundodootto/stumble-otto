@@ -17,8 +17,9 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  ok(f.every(x=>x.m=='evento'&&x.l==20&&JSON.stringify(x.j)==JSON.stringify(f[0].j))&&f[0].j.length==32&&new Set(f[0].j.map(x=>x[0])).size==32,'mesmos 32 jogadores em todos');ok(f.every(x=>x.e.join()==x.o.join()&&x.e.join()=='soco,rasteira,chute,banana'),'quatro habilidades: '+f[0].e);
  const [er,ej]=await Promise.all([V,J].map(p=>p.evaluate(()=>SO.P.mundo.jog.map(q=>[q.x,q.z]))));const di=er.map((q,i)=>Math.hypot(q[0]-ej[i][0],q[1]-ej[i][1]));di.sort((a,b)=>a-b);ok(di[16]<.5&&di[31]<3,`32 jogadores no mesmo lugar: diferença do meio ${di[16].toFixed(2)}, maior ${di[31].toFixed(2)}`);
  await J.screenshot({path:'v2.png'});await Promise.all(T.map(segura));
+ await V.evaluate(()=>{const m=SO.P.mundo,f=m.emoteLonge.bind(m);window.vi=0;m.emoteLonge=(...a)=>{f(...a);window.vi=Math.max(window.vi,m.bananas.length)}}); // anota na chegada: ela some em 1,2 s se o dono estiver em cima
  await J.evaluate(()=>{const m=SO.P.mundo,f=m.emote.bind(m);window.usei=[];m.emote=(p,id)=>{const r=f(p,id);if(p===SO.P.hum[0])usei.push(id+(r?'':' não saiu: cd '+p.cd+' stun '+p.stun));return r}});for(const e of f[0].e){await J.evaluate(()=>{SO.P.hum[0].cd=0;SO.P.hum[0].stun=0});await J.tap(`[data-u=${e}]`)}const us=await J.evaluate(()=>usei.join());ok(us==f[0].e.join(),'cada botão usa a sua: '+us);
- await V.waitForFunction(()=>SO.P.mundo.bananas.length>0,null,{timeout:4000});ok(1,'a banana aparece no outro celular');
+ await V.waitForFunction(()=>window.vi>0,null,{timeout:4000});ok(1,'a banana aparece no outro celular');
  const a0=await Promise.all(T.map(tem));await cair(B);await B.waitForSelector('.fim');await J.evaluate(()=>{SO.P.mundo.jog.forEach((q,k)=>{if(k>12)q.x=-1})});await J.waitForFunction(()=>SO.P.mundo.vivos<=12);await J.waitForTimeout(600);
  await cair(V);await V.waitForSelector('.fim');ok(/5 Estrelas|O Top 10/.test(await V.textContent('.fim')),'Vi: '+await V.textContent('.fim p'));
  await J.evaluate(()=>{SO.P.mundo.jog.forEach((q,k)=>{if(k>2)q.x=-1})});await J.waitForFunction(()=>SO.estado=='vitoria',null,{timeout:20000});

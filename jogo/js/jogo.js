@@ -23,7 +23,7 @@
   SO.vestirLobby = () => heroi.vestir(SO.skinDe(S().eq.skin));
   let giro = 0; tela.addEventListener('pointermove', e => { if (SO.estado === 'lobby' && e.buttons) giro += e.movementX * .012; });
   /* vitória */
-  const vit = new T.Scene(); vit.background = SO.ceu('#1478ff', '#ff7a1a'); SO.luzes(vit); let bv = null;
+  const vit = new T.Scene(); vit.background = SO.ceu('#1478ff', '#ff7a1a'); SO.luzes(vit); let bv = [], bv0 = 0;
 
   /* ---------- partida ---------- */
   let P = null;
@@ -43,8 +43,12 @@
     const rank = cfg.modo === 'ranqueado', nv = on ? cfg.nivel : SO.nivelPatente(s.po), vagas = cfg.vagas ? cfg.vagas : rank ? SO.botsPerto(nv, nomes) : nomes.map(x => [x, SO.poBot(x)]); // no Ranqueado os bots são de patentes perto da sua
     for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: vagas[i % vagas.length][0], po: vagas[i % vagas.length][1], skin: SO.SKINS[sm() * SO.SKINS.length | 0].id, anim: SO.ANIMS[sm() * SO.ANIMS.length | 0].id }));
     J.forEach(p => { if (p.bot) { const b = SO.nivelPatente(p.po); p.forca = rank ? SO.BOTS.ranqueado[Math.max(b, nv)] : (cfg.modo === 'evento' ? SO.BOTS.evento : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal) + (b - 1.5) * .04; } }); // joga no nível da patente que aparece
+    if (cfg.times) { // camisa do time emprestada para a partida; os bots completam o lado que tiver menos gente
+      J.forEach((p, i) => { if (!p.bot) p.time = on ? cfg.gente[i].time : 0; }); const meu = J[on ? cfg.eu : 0].time;
+      J.forEach(p => { if (p.time == null) p.time = J.filter(q => q.time === 1).length < J.filter(q => q.time === 0).length ? 1 : 0; p.skin = cfg.times[p.time]; p.skinD = SO.skinDe(p.skin); if (!hum.includes(p)) p.cor = p.time === meu ? '#5dff9a' : '#ff9a9a'; });
+    }
     J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
-    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, parelho: cfg.modo === 'ranqueado', ...(cfg.modo === 'ranqueado' ? SO.RANQ_ARENA : {}), semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, ...(cfg.modo === 'evento' ? { largura: SO.ARENA.larguraEvento } : {}), emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
+    const mundo = SO.criarMundo(Object.assign({}, mapa, { times: cfg.times, facil: cfg.facil, parelho: cfg.modo === 'ranqueado', ...(cfg.modo === 'ranqueado' ? SO.RANQ_ARENA : {}), semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, ...(cfg.modo === 'evento' ? { largura: SO.ARENA.larguraEvento } : {}), emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
     if (on) on.ligar(mundo);
@@ -95,10 +99,21 @@
   function terminar(p) { // p = humano que decidiu o resultado
     P.acabou = true; const nula = P.cfg.online && fixo(P.cfg) && !P.cfg.online.vale(), venceu = p.pos === 1 && !nula; premiar(p.pos, venceu);
     if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = p; return; }
-    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${nula ? 'Partida sem prêmio' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.mundo.cfg.ondas ? `Você chegou até a onda ${1 + Math.floor((p.tm || P.mundo.t) / P.mundo.cfg.ondas.dura)}. ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
+    painelFim(`${nula ? 'Partida sem prêmio' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}`, `${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.mundo.cfg.ondas ? `Você chegou até a onda ${1 + Math.floor((p.tm || P.mundo.t) / P.mundo.cfg.ondas.dura)}. ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}`);
+  }
+  function painelFim(tit, txt) {
+    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${tit}</h2><p>${txt}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
+  }
+  const timeNome = t => SO.nomeDe(SO.skinDe(P.cfg.times[t]));
+  function fimTimes() { // Time contra Time: o resultado é do time, mesmo para quem já tinha caído
+    const m = P.mundo, eu = P.hum[0].time; if (!m.fim) return;
+    if (P.cfg.online) { P.tFim = P.tFim || SO.agora; if (SO.agora - P.tFim < 1.5) return; } // espera as últimas notícias dos outros celulares
+    const g = m.ganhou = m.vencedor(), venceu = g === eu; P.acabou = true; premiar(0, venceu);
+    if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = P.hum[0]; return; }
+    painelFim(g < 0 ? 'Empate!' : `${SO.esc(timeNome(g))} venceu`, g < 0 ? 'Os dois times saíram juntos.' : m.corrida ? `O primeiro a chegar foi do ${SO.esc(timeNome(g))}.` : `O último de pé foi do ${SO.esc(timeNome(g))}.`);
   }
   function verResultado() {
-    if (P.acabou) return; const m = P.mundo, h = P.hum;
+    if (P.acabou) return; const m = P.mundo, h = P.hum; if (P.cfg.times) return fimTimes();
     if (P.cfg.online) { // espera 1,2 s a notícia dos outros celulares chegar antes de dizer quem ganhou
       if (!h[0].tm && !m.fim) return; P.tFim = P.tFim || SO.agora; const esp = SO.agora - P.tFim; if (esp < 1.2 || (esp < 4 && !P.cfg.online.noticias())) return;
       h[0].pos = P.cfg.online.lugar(); return terminar(h[0]);
@@ -117,7 +132,10 @@
        SO.iniciar(c); },
     sairVitoria() { SO.pararHino(); const t = P && P.premio; $('#vitoria').hidden = true; SO.ACOES.sairPartida(); if (t) SO.aviso(t, 'bom'); }
   });
-  function festejar() { SO.estado = 'vitoria'; if (P.cfg.online) P.cfg.online.fechar(); const p = P.venc; if (bv) vit.remove(bv); bv = new SO.Boneco(p.skinD); bv.an = p.animD; vit.add(bv); $('#partida').hidden = true; $('#vitoria').hidden = false; bv.t0 = SO.agora; SO.hino(p.skin); }
+  function festejar() { SO.estado = 'vitoria'; if (P.cfg.online) P.cfg.online.fechar(); const p = P.venc, T2 = P.cfg.times; bv.forEach(b => vit.remove(b));
+    const l = T2 ? [p].concat(P.mundo.jog.filter(q => q !== p && q.time === p.time)).slice(0, L / A < .8 ? 3 : 5) : [p]; // nos times, a equipe comemora junta
+    bv = l.map((q, i) => { const b = new SO.Boneco(q.skinD), c = Math.ceil(i / 2); b.an = q.animD; b.position.set(c * (i % 2 ? -1.45 : 1.45), 0, -c * .5); vit.add(b); return b; });
+    const h1 = $('#vitoria h1'); h1.textContent = T2 ? `${timeNome(p.time)} venceu!` : 'GANHADOR'; h1.className = T2 ? 'time' : ''; $('#partida').hidden = true; $('#vitoria').hidden = false; bv0 = SO.agora; SO.hino(p.skin); }
 
   /* ---------- laço ---------- */
   function desenhar(c, k, x = 0, y = 0, w = L, h = A) { k.aspect = w / h; k.updateProjectionMatrix(); R.setViewport(x, A - y - h, w, h); R.setScissor(x, A - y - h, w, h); R.render(c, k); }
@@ -133,21 +151,22 @@
       while (P.ac >= 1 / 60) { P.ac -= 1 / 60; m.passo(1 / 60); P.hum.forEach(p => p.ent.pulo = false); pv = null; }
       if (pv) P.hum.forEach((p, i) => { if (pv[i]) P.ctl[i].pulo = true; }); // quadro sem passo: guarda o toque
       for (const e of m.ev) { if (on && SO.rede.part === on) on.evento(e); P.cena.evento(e); const meu = P.hum.includes(e.p); if (meu || e.t === 'quebra') SO.som(e.t === 'emote' ? (e.id === 'raio' ? 'raio' : 'dash') : e.t); } m.ev.length = 0;
-      verResultado(); if (!P.acabou && m.fim && !on) { const p = P.hum.find(p => p.pos) || P.hum[0]; terminar(p); }
+      verResultado(); if (!P.acabou && m.fim && !on && !P.cfg.times) { const p = P.hum.find(p => p.pos) || P.hum[0]; terminar(p); }
       if (P.espera > 0 && (P.espera -= dt) <= 0) { P.cena.atualizar(0); return festejar(); }
     }
     P.cena.atualizar(dt);
     const rl = $('#rel'), v = $('#viv'), tt = m.cfg.ondas ? `Onda ${m.onda}` : fmt(m.tempo - m.t);
     if (m.cfg.ondas && P.conta <= 0 && P.onda !== m.onda && !P.acabou) { P.onda = m.onda; const e = document.createElement('div'); e.className = 'conte onda'; e.textContent = tt; $('#partida').append(e); setTimeout(() => e.remove(), 1600); if (P.onda > 1) SO.som('ja'); }
-    if (rl.textContent !== tt) rl.textContent = tt; const vv = m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
+    if (rl.textContent !== tt) rl.textContent = tt; if (P.cfg.times && !P.hum[0].vivo && !P.assiste && !m.fim) { P.assiste = true; document.querySelectorAll('.meia').forEach(e => e.classList.add('assiste')); SO.aviso(`Você caiu! Agora torça pelo ${timeNome(P.hum[0].time)}`); }
+    const eu = P.hum[0].time, vv = P.cfg.times ? [eu, 1 - eu].map((t, i) => m.corrida ? timeNome(t) : i ? `${m.dePe(t)} ${timeNome(t)}` : `${timeNome(t)} ${m.dePe(t)}`).join(' x ') : m.corrida ? `${m.nCheg} de ${m.jog.length} chegaram` : `${m.vivos} de ${m.jog.length} vivos`; if (v.textContent !== vv) v.textContent = vv;
     P.hum.forEach((p, i) => { const m = document.querySelectorAll('.meia')[i]; if (m) m.querySelectorAll('.emo').forEach(e => e.classList.toggle('espera', p.cd > 0)); });
-    P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) p = m.jog.find(q => q.vivo && !q.chegou && !(q.volta > 0)) || p; /* assiste quem sobrou, gente primeiro */ o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
+    P.vistas.forEach(([x, y, w, h], i) => { let p = P.hum[i]; const o = P.cams[i]; if (!p.vivo || (p.chegou && P.acabou)) { const ok = q => q.vivo && !q.chegou && !(q.volta > 0); p = m.jog.find(q => ok(q) && m.parceiros(p, q)) || m.jog.find(ok) || p; } /* assiste quem sobrou, gente primeiro */ o.cam.aspect = w / h; P.cena.camera(o.cam, p, o, dt); desenhar(P.cena.cena, o.cam, x, y, w, h); });
   }
   let ant = 0;
   function quadro(ms) {
     requestAnimationFrame(quadro); const dt = Math.min(.1, (ms - ant) / 1000 || 0); ant = ms; const t = SO.agora = ms / 1000;
     if (SO.estado === 'jogo' && P) jogo(dt);
-    else if (SO.estado === 'vitoria') { const a = bv.an, k = t - bv.t0, rt = L / A < .8; a.passos ? bv.poseCriada(a.passos, k) : bv.pose(a.id, k); cam.position.set(0, 1.35, rt ? 8.2 : 6.4); cam.lookAt(0, 1.1, 0); desenhar(vit, cam); }
+    else if (SO.estado === 'vitoria') { const k = t - bv0, rt = L / A < .8; for (const b of bv) { const a = b.an; a.passos ? b.poseCriada(a.passos, k) : b.pose(a.id, k); } cam.position.set(0, 1.35, Math.max(rt ? 8.2 : 6.4, bv.length > 1 ? ((bv.length - 1) * 1.45 + 1.7) / .65 / (L / A) : 0)); cam.lookAt(0, 1.1, 0); desenhar(vit, cam); }
     else {
       const q = SO.testando, rt = L / A < .8, a = SO.animDe(q && !q.emote ? q.id : S().eq.anim); if (q) { if (q.emote) heroi.pose(q.id, Math.min(t % 1.1, q.id === 'abraco' ? .9 : .6)); else a.passos ? heroi.poseCriada(a.passos, t) : heroi.pose(a.id, t); } else heroi.pose('parado', t);
       heroi.rotation.y = giro; for (const b of flut) { b.position.y = b.y0 + Math.sin(t * .8 + b.id) * .25; b.rotation.y += dt * .25; }
