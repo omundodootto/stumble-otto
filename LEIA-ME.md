@@ -16,6 +16,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
 | Doar gemas para outro jogador | `jogo/js/doar.js` (prazo em `SO.DOAR`, no `dados.js`) |
+| Roleta do Otto: camisas, chances e gemas da repetida | `SO.ROLETA`, no `dados.js` (funcionamento em `jogo/js/roleta.js`) |
 | Camisa que todo jogador ganha ao começar | `SO.PRESENTE_INICIAL`, no `dados.js` |
 | Cores e tamanhos dos botões | `jogo/css/estilo.css` |
 
@@ -31,6 +32,8 @@ Em `jogo/js/dados.js`, troque `SO.VERSAO_PARA_VENDA = false` por `true`. Times, 
 Online: numa pasta fora do projeto, `npm i aedes@0.51 ws`, monte o site com `publicar/montar.js <pasta> http://localhost:9000/`, rode `servidor.js <pasta>` e depois `partida.js` (três jogadores) ou `quedas.js` (servidor fora do ar, dono que cai), de `testes/online/`. Precisa do Playwright.
 
 Presente de boas-vindas: `presente.js`, com o mesmo servidor.
+
+Roleta do Otto: `roleta.js`, com o mesmo servidor.
 
 Ranking: com o mesmo servidor de pé, `ranking.js` confere pontos entre dois jogadores, quem está fora, pontos falsos e a virada da temporada.
 
