@@ -50,7 +50,7 @@
   const ouvir = t => { N.assin.add(t); N.linhas.forEach(l => l.assinar(t)); }, calar = t => { N.assin.delete(t); N.linhas.forEach(l => l.largar(t)); };
   const falar = (t, o, fica) => { const c = o ? cod.encode(JSON.stringify(Object.assign({ m: N.id.slice(0, 6) + sortear(4, LETRAS) + ++seq, de: N.id, n: SO.meuNome(), h: Date.now() }, o))) : new Uint8Array(0); if (o && t[0] === 's') for (const d of N.direto.values()) d.mandar(c); return N.linhas.map(l => l.publicar(BASE + t, c, fica)).some(Boolean); };
   Object.assign(N, { ouvir, calar, falar });
-  const bloqueado = id => S().bloqR.some(b => b.id === id);
+  const bloqueado = N.bloqueado = id => S().bloqR.some(b => b.id === id);
   const amigo = N.amigo = id => S().amigosR.some(a => a.id === id);
 
   N.ligar = () => {
@@ -62,7 +62,7 @@
     addEventListener('pagehide', () => { falar('on/' + N.id, null, true); });
     const volta = () => { if (document.hidden) return; for (const l of N.linhas) if (!l.ok || Date.now() - l.visto > 12000) l.refazer(); presenca(); }; document.addEventListener('visibilitychange', volta); addEventListener('pageshow', e => { if (e.persisted) volta(); }); addEventListener('online', volta);
   };
-  N.entrou = linha => { presenca(); batida(); SO.ranking.entrou(linha); N.mudou(); };
+  N.entrou = linha => { presenca(); batida(); SO.ranking.entrou(linha); SO.doar.entrou(); N.mudou(); };
   const onde = () => SO.estado !== 'lobby' ? 'jogo' : N.sala ? 'sala' : 'lobby';
   const presenca = N.presenca = () => { if (!N.ligada || document.hidden) return; falar('on/' + N.id, S().invisivel ? null : { e: onde(), po: S().po }, true); };
   N.online = () => { const a = Date.now(); for (const [k, v] of N.on) if (a - v.v > 75000) N.on.delete(k); return [...N.on.values()].filter(p => !bloqueado(p.id)).sort((a, b) => (amigo(b.id) - amigo(a.id)) || a.n.localeCompare(b.n)); };
@@ -76,6 +76,7 @@
     vistos.add(o.m); if (vistos.size > 600) { let k = 300; for (const x of vistos) { if (!k--) break; vistos.delete(x); } }
     o.n = nomeOk(o.n); const velha = Date.now() - num(o.h, 0, 1e15, 0);
     if (p[0] === 'on') { if (p[1] !== o.de || (guardada && velha > 180000) || N.on.size > 500) return; const a = N.on.get(o.de); N.on.set(o.de, { id: o.de, n: o.n, e: ['jogo', 'sala'].includes(o.e) ? o.e : 'lobby', po: poOk(o.po), v: Date.now() }); const am = S().amigosR.find(x => x.id === o.de); if (am && am.n !== o.n) { am.n = o.n; SO.gravar(); } if (!a || a.n !== o.n || a.e !== o.e || a.po !== o.po) N.mudou(); return; }
+    if (p[0] === 'u' && o.t === 'gemasok') return SO.doar.chegou(o, topico.slice(BASE.length)); // vale até de quem foi bloqueado depois: a doação já foi entregue
     if (bloqueado(o.de)) { return; }
     if (p[0] === 'u') return recado(o, topico.slice(BASE.length), guardada, velha);
     if (p[0] === 's' && N.sala && p[1] === N.sala.cod) naSala(o);
@@ -84,6 +85,7 @@
   /* ---------- amigos e convites ---------- */
   function recado(o, t, guardada, velha) {
     const s = S();
+    if (o.t === 'gemas') return SO.doar.chegou(o, t);
     if (o.t === 'amigo' || o.t === 'aceito') {
       if (guardada) falar(t, null, true); // já foi lido: apaga do servidor
       const enviado = s.convites.some(c => c.id === o.de && c.de === 'enviado'); if (amigo(o.de)) return;
