@@ -157,11 +157,11 @@
     if (r.tipo === 'arena') r.sub = ['laser', 'mel', 'bomba'].includes(m.sub) ? m.sub : 'laser';
     if (r.tipo === 'corrida') { if (!Array.isArray(m.p)) return SO.MAPAS[0]; r.p = m.p.filter(x => SO.PEDACOS.includes(x)).slice(0, 10); if (!r.p.length) return SO.MAPAS[0]; } return r;
   };
-  const REGRAS = [0, 3, 2]; // menor r1 que serve para cada modo de sala
+  const REGRAS = [0, 4, 2]; // menor r1 que serve para cada modo de sala
   const modoOk = x => x === 2 ? 2 : x ? 1 : 0; // modo da sala: 0 livre, 1 Ranqueado, 2 Eventos
   const poOk = x => Math.round(num(x, 0, 1e6, 0));
   const MAX = SO.REDE.maxJogadores, novaSala = (c, dono) => ({ cod: c, dono, sou: dono === N.id, jog: [], mapa: SO.mapaDe(S().mapaSala || 'block'), bots: S().botsSala !== false, rq: 0, visto: Date.now(), des: 0, rtt: 1e9, h0: Date.now() });
-  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), c: chavePub, po: S().po, j: SO.estado !== 'lobby' ? 1 : 0, r1: 3, v: Date.now() }); // r1: versão das regras do Ranqueado e dos Eventos em sala. Mudou a arena ou o prêmio? Aumente aqui e em REGRAS
+  const eu = () => ({ id: N.id, n: SO.meuNome(), k: skinPub(), a: animPub(), c: chavePub, po: S().po, j: SO.estado !== 'lobby' ? 1 : 0, r1: 4, v: Date.now() }); // r1: versão das regras do Ranqueado e dos Eventos em sala. Mudou a arena ou o prêmio? Aumente aqui e em REGRAS
   function abrirSala(s) { N.sala = s; ouvir(`${BASE}s/${s.cod}/j`); ouvir(`${BASE}s/${s.cod}/b`); batida(); presenca(); N.mudou(); }
   N.criarSala = rq => { N.sairSala(); const s = novaSala(sortear(5, LETRAS), N.id); s.rq = modoOk(rq); s.jog = [eu()]; abrirSala(s); };
   N.entrarSala = c => { c = String(c || '').toUpperCase().trim(); if (!codOk(c)) return false; if (N.sala && N.sala.cod === c) return true; N.sairSala(); abrirSala(novaSala(c, null)); return true; };
