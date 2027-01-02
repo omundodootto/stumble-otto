@@ -14,7 +14,7 @@ const TIMES=['atleticomg','cuiaba','atleticogo','santos','saopaulo','gremio','pa
  ok((await A.$$eval('.fatia b',l=>l.map(x=>x.textContent))).join()==='Atlético-MG,Cuiabá,Atlético-GO,Santos,São Paulo,Grêmio,Palmeiras,Flamengo','8 times na ordem pedida');
  await A.tap('[data-a=girar]');let s=await st(A);ok(s.roleta&&TIMES.includes(s.roleta.id)&&s.skins.includes(s.roleta.id)&&!s.roleta.visto,'prêmio guardado antes de a roleta parar');
  await A.evaluate(()=>SO.ACOES.girar());ok((await st(A)).skins.length===1,'tocar de novo não dá outro giro');
- await A.waitForTimeout(5300);const sob=await A.evaluate(()=>{const e=document.querySelector('.seta').getBoundingClientRect(),x=e.x+e.width/2,y=e.bottom;let m=null,d=1e9;document.querySelectorAll('.fatia b').forEach(b=>{const r=b.getBoundingClientRect(),q=Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y);if(q<d){d=q;m=b.textContent}});return m});
+ await A.waitForTimeout(5300);const sob=await A.evaluate(()=>{const e=document.querySelector('.seta').getBoundingClientRect(),g=document.querySelector('.gira svg'),q=new DOMPoint(e.x+e.width/2,e.bottom+4).matrixTransform(g.getScreenCTM().inverse()),i=[...g.querySelectorAll('path')].findIndex(p=>p.isPointInFill(q));return document.querySelectorAll('.fatia b')[i].textContent});
  ok(sob===await A.evaluate(()=>SO.nomeDe(SO.skinDe(SO.S().roleta.id))),'a seta para na camisa que ganhou: '+sob);
  await A.waitForSelector('[data-a=vestirRoleta]');await A.waitForTimeout(700);await A.screenshot({path:'r3.png'});await A.tap('[data-a=vestirRoleta]');s=await st(A);ok(s.eq.skin===s.roleta.id&&s.gemas===10,'Vestir agora veste');
  ok(!(await A.$('.btroleta small')),'sem aviso de grátis depois de girar');await A.tap('.btroleta');const txt=await A.textContent('#vivo');ok(/Próximo giro em \d min/.test(txt),'mostra quanto falta: '+txt);await A.screenshot({path:'r4.png'});
@@ -24,6 +24,6 @@ const TIMES=['atleticomg','cuiaba','atleticogo','santos','saopaulo','gremio','pa
  await B.tap('[data-a=girar]');await B.reload();await carregou(B);await B.waitForSelector('.folha .previa');s=await st(B);ok(s.gemas===17&&s.skins.length===8&&s.roleta.visto&&/repetida/.test(await B.textContent('.folha h2')),'repetida dá 10 gemas e, fechando no meio, o prêmio aparece ao voltar');
  ok(!(await B.evaluate(()=>SO.roleta.pode())),'fechar no meio não dá outro giro');
  const C=await abre({});await C.waitForSelector('.btroleta small');await C.tap('.btroleta');await C.tap('[data-a=girar]');await C.tap('.folha [data-a=fechar]');await C.waitForSelector('[data-a=vestirRoleta]');ok(true,'fechar a tela com a roleta rodando ainda mostra o prêmio');
- const n=await C.evaluate(()=>{return SO.ROLETA.camisas.map(x=>x.fim-x.ini)});ok(n.every(x=>Math.abs(x-45)<1e-9),'fatias iguais');
+ const n=await C.evaluate(()=>{const c={};for(let i=0;i<1e5;i++){const k=SO.roleta.sortear()[0];c[k]=(c[k]||0)+1}return SO.ROLETA.camisas.map(x=>[x[0],x[1],(x.fim-x.ini)/3.6,c[x[0]]/1e3,SO.PRECOS[SO.skinDe(x[0]).r]])});ok(n.every(x=>Math.abs(x[1]-x[2])<1e-6&&Math.abs(x[1]-x[3])<.8)&&n.every(a=>n.every(b=>a[4]<=b[4]||a[1]<b[1])),'fatia e 100 mil sorteios batem com a chance, e mais cara é mais difícil: '+n.map(x=>x[0]+' '+x[3].toFixed(1)).join(', '));
  ok(!erros.length,'sem erros '+erros);await br.close();
 })().catch(e=>{console.log('FALHOU',e.message);process.exit(1)});
