@@ -62,17 +62,46 @@
   function raio(nome) { const g = new T.Group(), a = new T.Mesh(gRaio, new T.MeshBasicMaterial({ color: '#ffe83d' })), h = new T.Mesh(gRaio, new T.MeshBasicMaterial({ color: '#fff9c4', transparent: true, opacity: .45, depthWrite: false })); h.scale.set(1.5, 1, 1.8); h.position.x = -.05; g.add(h, a); g.corpo = [a, h]; if (nome) { const l = g.nome = letreiro(nome, '#fff36b', '#1a1a4a'); l.position.y = 2.6; g.add(l); } return g; }
   Object.assign(SO, { objLuva: luva, objBola: bola, objMochila: mochila, objRaio: raio, objBanana: banana, objCasca: casca });
 
+  /* ---------- habilidade criada: objeto na cor escolhida ---------- */
+  const forma = (pts, d) => new T.ExtrudeGeometry(pts, { depth: d, bevelEnabled: true, bevelSize: .04, bevelThickness: .04, bevelSegments: 2, curveSegments: 10 }).center();
+  const sCor = new T.Shape(); sCor.moveTo(0, -.34); sCor.bezierCurveTo(-.2, -.18, -.42, 0, -.4, .18); sCor.bezierCurveTo(-.38, .4, -.1, .42, 0, .2); sCor.bezierCurveTo(.1, .42, .38, .4, .4, .18); sCor.bezierCurveTo(.42, 0, .2, -.18, 0, -.34);
+  const gCoracao = forma(sCor, .16), gEstrela = forma(new T.Shape(Array.from({ length: 10 }, (_, i) => { const a = i / 10 * 2 * PI + PI / 2, r = i % 2 ? .18 : .42; return new T.Vector2(Math.cos(a) * r, Math.sin(a) * r); })), .14);
+  const GOBJ = [new T.SphereGeometry(.34, 18, 12), gEstrela, gCoracao, new T.OctahedronGeometry(.4).scale(.75, 1.1, .75), caixa(.52, .52, .46, .06), new T.LatheGeometry([[0, .5], [.1, .36], [.17, .12], [.17, -.25], [.1, -.34], [0, -.34]].map(p => new T.Vector2(...p)).reverse(), 16)], gAsa = new T.BoxGeometry(.5, .2, .05);
+  const coracao = (e = 1) => { const m = malha(gCoracao, mat('#ff4f8b')); m.scale.setScalar(e); return m; };
+  function criada(h, rot) { // rot: com o nome da habilidade em cima
+    const g = new T.Group(), c = h.c, m = h.o === 0 || h.o === 3 ? MAT(c, { emissive: c, emissiveIntensity: .45, roughness: .2 }) : MAT(c), o = g.corpo = new T.Group(); g.add(o); o.add(malha(GOBJ[h.o], m)); g.mats = [m];
+    if (h.o === 0 || h.o === 3) { const a = new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .28, depthWrite: false }), x = new T.Mesh(GOBJ[h.o], a); x.scale.setScalar(1.45); o.add(x); g.mats.push(a); }
+    if (h.o === 4) o.add(malha(new T.BoxGeometry(.64, .1, .58), mat('#ffffff'))); if (h.o === 5) { o.add(malha(gAsa, mat('#ffffff'), 0, -.24, 0)); const a = malha(gAsa, mat('#ffffff'), 0, -.24, 0); a.rotation.y = PI / 2; o.add(a); }
+    if (rot) { const l = g.nome = letreiro(h.n, '#ffffff', '#1a1a4a', 2); l.position.y = .8; g.add(l); g.mats.push(l.material); } return g;
+  }
+  const C = SO.CRIAR_HAB, ind = (x, l) => Number.isInteger(x) && x >= 0 && x < l.length;
+  /* confere uma receita, minha ou que chegou pela rede: só números das listas, cor e um nome curto */
+  SO.habOk = h => h && typeof h === 'object' && ind(h.e, C.efeitos) && ind(h.j, C.jeitos) && ind(h.o, C.objetos) && ind(h.a, C.poses) && C.cores.some(x => x[0] === h.c) ? { n: SO.rede.nomeOk(h.n, 'Habilidade'), e: h.e, j: h.j, o: h.o, a: h.a, c: h.c } : null;
+  SO.minhasHabs = () => (SO.S().habs || []);
+  SO.emoteDe = id => SO.EMOTES.find(e => e.id === id) || SO.minhasHabs().find(h => h.id === id) || SO.EMOTES[0];
+  SO.habTxt = h => { const k = C.efeitos[h.e], j = C.jeitos[h.j], v = k.v * j.f, s = x => x.toFixed(1).replace('.', ',').replace(',0', ''); return `${k.txt} ${k.alc ? `Alcança ${s(k.alc + j.alc)} blocos` : `Dura ${s(v)} s`}${[1, 2, 3].includes(h.e) ? ` e dura ${s(v)} s` : ''}. Recarrega em ${s(j.cd)} s.`; };
+  /* texto livre: casa as palavras com as opções que existem. Devolve o que achou e o que não achou */
+  SO.lerHab = t => {
+    t = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const r = { achou: [] }, pos = pal => { const m = new RegExp('\\b(?:' + pal + ')').exec(t); return m ? m.index : -1; }, um = (k, l, pal) => { let m = 1e9, x = -1; l.forEach((o, i) => { const p = pos(pal(o)); if (p >= 0 && p < m) { m = p; x = i; } }); if (x >= 0) { r[k] = x; r.achou.push(k); } };
+    um('e', C.efeitos, o => o.pal); um('j', C.jeitos, o => o.pal); um('o', C.objetos, o => o.pal); um('a', C.poses, o => o.pal); um('c', C.cores, o => o[1]); if (r.c != null) r.c = C.cores[r.c][0];
+    r.roubado = /\b(mat[ae]|mata[rm]|morr|mort|elimin|destro|aniquil|invisiv|voar|voa\b)/.test(t); return r;
+  };
+  Object.assign(SO, { objCriada: criada, objCoracao: coracao, letreiro });
+
+  const abracoNome = nome => { const g = new T.Group(); g.add(coracao()); if (nome) { const l = new T.Mesh(new T.PlaneGeometry(.72, .27), rotulo(nome, '#ffffff', '#a30f45')); l.position.set(0, .07, .15); g.add(l); } return g; };
   /* mostra no boneco o que a pose pede. b.nome = nome de quem joga; b.demo = prévia da Loja, sem partida em volta */
   SO.aderecos = (b, n, t) => {
-    const o = b.objs || (b.objs = {}), quer = n === 'soco' || n === 'banana' ? n : b.demo && ['chute', 'raio', 'mochila'].includes(n) ? n : null;
+    const o = b.objs || (b.objs = {}), quer = n === 'soco' || n === 'banana' ? n : b.demo && ['chute', 'raio', 'mochila', 'abraco', 'criada'].includes(n) ? n : null, de = n === 'criada' && b.hab ? JSON.stringify(b.hab) : b.nome;
     for (const k in o) if (o[k].visible && k !== quer) o[k].visible = false;
     b.vestirNome(n === 'rasteira' ? b.nome : null); if (!quer) return;
-    if (o[quer] && o[quer].de !== b.nome) { o[quer].removeFromParent(); delete o[quer]; }
-    if (!o[quer]) { const x = o[quer] = { soco: luva, banana, chute: bola, raio, mochila }[quer](b.nome); x.de = b.nome; (quer === 'soco' || quer === 'banana' ? b.D.a : b).add(x); if (quer === 'banana') { x.position.set(0, -.38, .1); x.rotation.set(0, PI / 2, .3); } if (quer === 'soco') x.rotation.x = PI / 2; }
+    if (o[quer] && o[quer].de !== de) { if (o[quer].mats) o[quer].mats.forEach(m => m.dispose()); o[quer].removeFromParent(); delete o[quer]; }
+    if (!o[quer]) { const x = o[quer] = { soco: luva, banana, chute: bola, raio, mochila, abraco: abracoNome, criada: () => criada(b.hab, true) }[quer](b.nome); x.de = de; (quer === 'soco' || quer === 'banana' ? b.D.a : b).add(x); if (quer === 'banana') { x.position.set(0, -.38, .1); x.rotation.set(0, PI / 2, .3); } if (quer === 'soco') x.rotation.x = PI / 2; }
     const x = o[quer]; x.visible = true;
     if (quer === 'soco') { const q = lim(t / .12, 0, 1) * lim((.85 - t) / .15, 0, 1); x.scale.setScalar(.25 + 1.45 * q); x.position.y = -.3 - .7 * q; }
     if (quer === 'chute') { const k = Math.max(0, t - .2); x.position.set(-.1 + k * 1.2, .4 + Math.sin(Math.min(1, k / .6) * PI) * .9, .75 + k * 4); x.rotation.set(-.15, -b.rotation.y + Math.sin(t * 9) * .2, 0); }
     if (quer === 'raio') { x.position.set(1, lim(1 - t / .12, 0, 1) * 4, .5); x.scale.setScalar(.62); }
+    if (quer === 'abraco') { const k = lim((t - .1) / .15, 0, 1); x.position.set(0, .98, .78); x.scale.setScalar(.01 + k * (1.5 + Math.sin(t * 13) * .08)); }
+    if (quer === 'criada') { const eu = !C.efeitos[b.hab.e].alc, k = Math.max(0, t - .12); eu ? x.position.set(0, 2.45, 0) : x.position.set(-.35 + k * .5, 1.15 + Math.sin(Math.min(1, k / .6) * PI) * .3, .8 + k * 1.6); x.corpo.rotation.set(0, t * 4, 0); if (b.hab.o === 5 && !eu) x.corpo.rotation.set(1.2, 0, 0); }
     if (quer === 'mochila') { const c = lim(t / .45, 0, 1); x.position.y = 4 - 3.24 * c * c; b.achatar(t > .45 ? 1 : 0); }
   };
 

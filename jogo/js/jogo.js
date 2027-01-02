@@ -7,7 +7,7 @@
 
   /* ---------- som ---------- */
   let ac; const nota = (f, d, tp = 'square', v = .06, f2, at = 0) => { const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at; o.type = tp; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); };
-  const SONS = { tique: () => nota(950, .03, 'triangle', .06), toque: () => nota(520, .06, 'triangle', .08), pulo: () => nota(330, .14, 'triangle', .12, 660), dash: () => nota(700, .2, 'sawtooth', .05, 180), mola: () => nota(200, .3, 'sine', .16, 900), elim: () => nota(420, .5, 'sawtooth', .07, 60), batida: () => nota(140, .18, 'square', .08, 60), quebra: () => nota(240, .16, 'square', .07, 70), conta: () => nota(440, .12, 'square', .06), ja: () => nota(880, .35, 'square', .07), achatou: () => nota(190, .35, 'square', .1, 45), moeda: () => [880, 1320].forEach((f, i) => nota(f, .15, 'triangle', .1, 0, i * .09)), vitoria: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, .22, 'square', .06, 0, i * .13)), raio: () => nota(1400, .25, 'sawtooth', .06, 90) };
+  const SONS = { tique: () => nota(950, .03, 'triangle', .06), toque: () => nota(520, .06, 'triangle', .08), pulo: () => nota(330, .14, 'triangle', .12, 660), dash: () => nota(700, .2, 'sawtooth', .05, 180), mola: () => nota(200, .3, 'sine', .16, 900), elim: () => nota(420, .5, 'sawtooth', .07, 60), batida: () => nota(140, .18, 'square', .08, 60), quebra: () => nota(240, .16, 'square', .07, 70), conta: () => nota(440, .12, 'square', .06), ja: () => nota(880, .35, 'square', .07), achatou: () => nota(190, .35, 'square', .1, 45), abraco: () => [392, 523, 659].forEach((f, i) => nota(f, .3, 'sine', .12, 0, i * .07)), moeda: () => [880, 1320].forEach((f, i) => nota(f, .15, 'triangle', .1, 0, i * .09)), vitoria: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => nota(f, .22, 'square', .06, 0, i * .13)), raio: () => nota(1400, .25, 'sawtooth', .06, 90) };
   SO.som = n => { if (!S().som || !SONS[n]) return; try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); SONS[n](); } catch (e) { } };
 
   // hino do time do vencedor (hinos.js). O iPhone só libera som depois de um toque: o áudio já foi aberto no toque em Jogar.
@@ -38,7 +38,8 @@
   SO.timeBot = n => torcidas[SO.semente('time ' + n)() * torcidas.length | 0].id;
   SO.adversario = (ids, meu) => { const l = ids.filter(x => x && x !== meu); return l.length ? l[Math.random() * l.length | 0] : SO.adversario(torcidas.map(x => x.id), meu); }; // um desses, diferente do meu
   SO.iniciar = cfg => {
-    SO.fecharPainel(); SO.testando = null;
+    SO.fecharPainel(); SO.testando = null; const habs = fixo(cfg) || !cfg.emotes.length ? null : Object.fromEntries(SO.minhasHabs().map(h => [h.id, SO.habOk(h)]).filter(x => x[1]));
+    if (habs) cfg = Object.assign({}, cfg, { emotes: [...new Set(Object.keys(habs).concat(cfg.emotes))] }); // onde tudo é liberado, as habilidades que a pessoa criou entram na lista dela
     const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [], on = cfg.online;
     if (on) cfg.gente.forEach((g, i) => { const p = new SO.Jogador({ nome: g.nome, bot: false, skin: g.skinD.id, anim: g.animD.id, skinD: g.skinD, animD: g.animD, po: g.po, cor: i === cfg.eu ? '#ffe14d' : '#5dff9a', remoto: i !== cfg.eu, nv: i === cfg.eu ? SO.meusNiveis() : null }); J.push(p); if (i === cfg.eu) hum.push(p); });
     else { const eu = new SO.Jogador({ nome: SO.meuNome(), po: s.po, bot: false, skin: cfg.skin, anim: cfg.anim, cor: '#ffe14d', nv: SO.meusNiveis() }); J.push(eu); hum.push(eu); }
@@ -54,6 +55,7 @@
       if (!cfg.times[1]) cfg.times[1] = SO.adversario(J.filter(p => p.time === 1).map(p => SO.timeBot(p.nome)), cfg.times[0]); // Ranqueado sozinho: o time de um dos adversários
       J.forEach(p => { p.skin = cfg.times[p.time]; p.skinD = SO.skinDe(p.skin); if (!hum.includes(p)) p.cor = p.time === meu ? '#5dff9a' : '#ff9a9a'; });
     }
+    hum.forEach(p => p.habs = habs);
     J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
     const mundo = SO.criarMundo(Object.assign({}, mapa, { times: cfg.times, facil: cfg.facil, parelho: cfg.modo === 'ranqueado', ...(cfg.modo === 'ranqueado' ? SO.RANQ_ARENA : {}), semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, ...(cfg.modo === 'evento' ? { largura: SO.ARENA.larguraEvento } : {}), emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
@@ -63,7 +65,7 @@
   };
   function montarHud() {
     const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div>${c.online ? SO.voz.hud() : '<span style="width:62px"></span>'}</div>` +
-      P.hum.map((p, i) => `<div class="meia ${P.hum.length > 1 ? 'dois' : ''} ${fixo(c) && c.emotes.length > 2 ? 'quatro' : ''}" data-j="${i}"><div class="cam"></div><div class="joy"><div class="base"><i></i></div></div><button class="bt laranja pular">Pular</button>${fixo(c) ? c.emotes.slice(0, 4).map((e, k) => `<button class="bt emo em${k + 1}" data-u="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}<i>${SO.EMOTES.find(x => x.id === e).nome.split(' ')[0]}</i></button>`).join('') : P.ctl[i].em ? `<button class="bt emo" aria-label="Usar emote">${SO.mini('e:' + P.ctl[i].em)}</button>` : ''}${!fixo(c) && c.emotes.length > 1 ? `<button class="bt maisemo">Emotes</button><div class="lista" hidden>${c.emotes.map(e => `<button data-e="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}</button>`).join('')}</div>` : ''}</div>`).join('') + (P.hum.length > 1 ? '<div class="risco"></div>' : '') + '<div class="conte" id="conte"></div>';
+      P.hum.map((p, i) => `<div class="meia ${P.hum.length > 1 ? 'dois' : ''} ${fixo(c) && c.emotes.length > 2 ? 'quatro' : ''}" data-j="${i}"><div class="cam"></div><div class="joy"><div class="base"><i></i></div></div><button class="bt laranja pular">Pular</button>${fixo(c) ? c.emotes.slice(0, 4).map((e, k) => `<button class="bt emo em${k + 1}" data-u="${e}" aria-label="${SO.esc(SO.emoteDe(e).nome)}">${SO.mini('e:' + e)}<i>${SO.emoteDe(e).nome.split(' ')[0]}</i></button>`).join('') : P.ctl[i].em ? `<button class="bt emo" aria-label="Usar emote">${SO.mini('e:' + P.ctl[i].em)}</button>` : ''}${!fixo(c) && c.emotes.length > 1 ? `<button class="bt maisemo">Emotes</button><div class="lista" hidden>${c.emotes.map(e => `<button data-e="${e}" aria-label="${SO.esc(SO.emoteDe(e).nome)}">${SO.mini('e:' + e)}</button>`).join('')}</div>` : ''}</div>`).join('') + (P.hum.length > 1 ? '<div class="risco"></div>' : '') + '<div class="conte" id="conte"></div>';
     document.querySelectorAll('.meia').forEach((m, i) => controles(m, i));
   }
   function arrumarMeias() {
@@ -80,7 +82,7 @@
     const cm = m.querySelector('.cam'); let cid = null, lx, ly; cm.addEventListener('pointerdown', e => { e.preventDefault(); cid = e.pointerId; cm.setPointerCapture(cid); lx = e.clientX; ly = e.clientY; }); cm.addEventListener('pointermove', e => { if (e.pointerId !== cid) return; o.yaw -= (e.clientX - lx) * .008; o.pitch = SO.lim(o.pitch + (e.clientY - ly) * .006, .12, 1.25); lx = e.clientX; ly = e.clientY; }); const f = e => { if (e.pointerId === cid) cid = null; }; cm.addEventListener('pointerup', f); cm.addEventListener('pointercancel', f);
     m.querySelector('.pular').addEventListener('pointerdown', e => { e.preventDefault(); c.pulo = true; });
     const em = m.querySelector('.emo'), ls = m.querySelector('.lista'); m.querySelectorAll('.emo').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); usar(i, b.dataset.u); }));
-    const mm = m.querySelector('.maisemo'); if (mm) { mm.addEventListener('pointerdown', e => { e.preventDefault(); ls.hidden = !ls.hidden; }); ls.addEventListener('pointerdown', e => { e.preventDefault(); const q = e.target.closest('[data-e]'); if (!q) return; c.em = q.dataset.e; em.innerHTML = SO.mini('e:' + c.em); ls.hidden = true; usar(i); }); }
+    const mm = m.querySelector('.maisemo'); if (mm) { mm.addEventListener('pointerdown', e => { e.preventDefault(); ls.hidden = !ls.hidden; }); let y0 = 0; ls.addEventListener('pointerdown', e => { e.preventDefault(); y0 = e.clientY; }); ls.addEventListener('pointerup', e => { const q = e.target.closest('[data-e]'); if (!q || Math.abs(e.clientY - y0) > 10) return; /* arrastar só rola a lista */ c.em = q.dataset.e; em.innerHTML = SO.mini('e:' + c.em); ls.hidden = true; usar(i); }); }
   }
   const usar = (i, id = P.ctl[i].em) => { if (!id || P.conta > 0) return; const p = P.hum[i], m = P.mundo; if (!m.emote(p, id) && id === 'mochila' && p.vivo && !(p.cd > 0 || p.cdm > 0 || p.stun > 0 || p.achatado > 0)) SO.aviso('Vire para alguém mais perto para soltar a mochila'); };
   const tec = {}; const PULO = ['Space', 'Enter'], EM = ['KeyE', 'ShiftRight'];
@@ -165,11 +167,11 @@
       P.ac = on ? SO.lim(on.relogio() - m.t, 0, .5) : Math.min(.1, P.ac + dt); entradas(); let pv = P.hum.map(p => p.ent.pulo);
       while (P.ac >= 1 / 60) { P.ac -= 1 / 60; m.passo(1 / 60); P.hum.forEach(p => p.ent.pulo = false); pv = null; }
       if (pv) P.hum.forEach((p, i) => { if (pv[i]) P.ctl[i].pulo = true; }); // quadro sem passo: guarda o toque
-      for (const e of m.ev) { if (on && SO.rede.part === on) on.evento(e); P.cena.evento(e); const meu = P.hum.includes(e.p); if (meu || e.t === 'quebra') SO.som(e.t === 'emote' ? (e.id === 'raio' ? 'raio' : 'dash') : e.t); } m.ev.length = 0;
+      for (const e of m.ev) { if (on && SO.rede.part === on) on.evento(e); P.cena.evento(e); const meu = P.hum.includes(e.p); if (meu || e.t === 'quebra') SO.som(e.t === 'emote' ? (e.id === 'raio' ? 'raio' : e.id === 'abraco' && e.q ? 'abraco' : 'dash') : e.t); } m.ev.length = 0;
       verResultado(); if (!P.acabou && m.fim && !on && !P.cfg.times) { const p = P.hum.find(p => p.pos) || P.hum[0]; terminar(p); }
       if (P.espera > 0 && (P.espera -= dt) <= 0) { P.cena.atualizar(0); return festejar(); }
     }
-    P.cena.atualizar(dt); { const p = P.hum[0], em = P.ctl[0].em; P.cena.mirar(!fixo(P.cfg) && P.hum.length < 2 && P.conta <= 0 && (em === 'raio' || em === 'mochila') && p.vivo && !p.chegou && !(p.cd > 0 || p.stun > 0 || p.achatado > 0 || (em === 'mochila' && p.cdm > 0)) ? m.mirado(p, em) : null); }
+    P.cena.atualizar(dt); { const p = P.hum[0], em = fixo(P.cfg) ? P.cfg.emotes.find(e => e === 'raio' || e === 'mochila') : P.ctl[0].em; P.cena.mirar(P.hum.length < 2 && P.conta <= 0 && (em === 'raio' || em === 'mochila' || (p.habs && p.habs[em])) && p.vivo && !p.chegou && !(p.cd > 0 || p.stun > 0 || p.achatado > 0 || (em === 'mochila' && p.cdm > 0)) ? m.mirado(p, em) : null); }
     const rl = $('#rel'), v = $('#viv'), tt = m.cfg.ondas ? `Onda ${m.onda}` : fmt(m.tempo - m.t);
     if (m.cfg.ondas && P.conta <= 0 && P.onda !== m.onda && !P.acabou) { P.onda = m.onda; const e = document.createElement('div'); e.className = 'conte onda'; e.textContent = tt; $('#partida').append(e); setTimeout(() => e.remove(), 1600); if (P.onda > 1) SO.som('ja'); }
     if (rl.textContent !== tt) rl.textContent = tt; if (P.cfg.times && !P.hum[0].vivo && !P.assiste && !m.fim) { P.assiste = true; document.querySelectorAll('.meia').forEach(e => e.classList.add('assiste')); SO.aviso(`Você caiu! Agora torça pelo ${timeNome(P.hum[0].time)}`); }
