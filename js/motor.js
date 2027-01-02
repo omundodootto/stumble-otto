@@ -225,8 +225,8 @@
   class BlockDash extends Mundo {
     montar() {
       const n = this.jog.length;
-      this.W = this.cfg.largura || (n > 16 ? A.larguraEvento : A.largura); this.L = A.comprimento;
-      this.piso = { x0: -0.6, x1: this.W + 0.6, y0: -1, y1: 0, z0: -0.5, z1: this.L }; this.solidos.push(this.piso);
+      this.W = this.cfg.largura || (n > 16 ? A.larguraEvento : A.largura); this.L = this.cfg.comprimento || A.comprimento; const beira = this.cfg.semLaser ? 0 : 0.6;
+      this.piso = { x0: -beira, x1: this.W + beira, y0: -1, y1: 0, z0: -0.5, z1: this.L }; this.solidos.push(this.piso);
       this.ondas = []; this.prox = 0.6; this.nOnda = 0; this.turbo = (this.cfg.turbo || 1) * (this.cfg.vel || 1);
       sortearBots(this.jog.filter(p => p.bot), this.cfg);
     }
@@ -276,7 +276,7 @@
       }
     }
     regras(p) {
-      if (p.y > -1.5 && (p.x < -0.1 || p.x > this.W + 0.1)) return this.cair(p, 'laser');
+      if (!this.cfg.semLaser && p.y > -1.5 && (p.x < -0.1 || p.x > this.W + 0.1)) return this.cair(p, 'laser');
       if (p.chao && p.ref === this.piso && p.z < A.espumaBlocos) this.arremessar(p, 0, A.espumaArremesso);
     }
     pensar(p, dt) {
