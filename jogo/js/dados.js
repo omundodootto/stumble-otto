@@ -9,6 +9,7 @@ var SO = globalThis.SO || (globalThis.SO = {});
 SO.VERSAO_PARA_VENDA = false;
 
 SO.JOGADOR = { nome: 'Cadotto', gemas: 10, skin: 'mrotto', emote: null, anim: 'acenar' };
+SO.PRESENTE_INICIAL = 'criciuma'; // camisa que todo jogador ganha ao começar, uma vez só (id da lista SO.SKINS); '' desliga
 
 SO.FISICA = {
   gravidade: 22,

@@ -46,6 +46,18 @@
   }
   D.entrou = () => { desde = desde || Date.now(); const a = T.agora(); (S().doacoes || []).filter(x => x.e === 'indo').forEach(mandar); (S().recebi || []).filter(x => x[2] + 2 * DIA > a).slice(-20).forEach(x => responder(x[1], x[0])); };
 
+  /* lista de gente de verdade, para doar só pelo nome: amigos, quem está online, quem está na Classificação Global
+     e quem este celular já viu em outras temporadas (a classificação recomeça vazia a cada virada) */
+  const CH = 'stumbleOtto.gente', idOk = x => typeof x === 'string' && /^[a-z0-9]{12}$/.test(x); let vistos = {};
+  try { const g = JSON.parse(localStorage.getItem(CH)); if (g && typeof g === 'object') vistos = g; } catch (e) { }
+  D.gente = () => {
+    const m = new Map(), R = SO.ranking, on = N.online(), por = (id, n, po) => { if (idOk(id) && id !== N.id && !N.bloqueado(id)) m.set(id, { id, n: N.nomeOk(n), po: po || 0, amigo: N.amigo(id), on: false }); };
+    for (const id in vistos) por(id, vistos[id][0], 0); S().amigosR.forEach(a => por(a.id, a.n, 0)); for (const r of R.l.values()) por(r.de, r.n, r.po); for (const p of on) { por(p.id, p.n, p.po); if (m.has(p.id)) m.get(p.id).on = p.e; }
+    return [...m.values()].sort((a, b) => (b.amigo - a.amigo) || (!!b.on - !!a.on) || a.n.localeCompare(b.n));
+  };
+  D.pronta = () => SO.ranking.completa > 0 && SO.ranking.completa === SO.ranking.t; // a classificação terminou de chegar?
+  const anotar = () => { const a = Date.now(), antes = JSON.stringify(vistos); for (const r of SO.ranking.l.values()) vistos[r.de] = [r.n, r.h]; for (const p of N.online()) vistos[p.id] = [p.n, a - a % DIA]; vistos = Object.fromEntries(Object.entries(vistos).filter(x => x[1][1] > a - 90 * DIA).sort((x, y) => y[1][1] - x[1][1]).slice(0, 600)); const d = JSON.stringify(vistos); if (d !== antes) try { localStorage.setItem(CH, d); } catch (e) { } };
+
   let volta = 0;
   setInterval(() => {
     if (!N.ligada || document.hidden) return; if (!N.conectada()) { desde = 0; return; } desde = desde || Date.now(); pegar(); if (!T.certo()) return;
@@ -53,6 +65,6 @@
     if (s.recebi && s.recebi.some(x => x[2] + 2 * DIA < a)) { s.recebi = s.recebi.filter(x => x[2] + 2 * DIA >= a); m = true; } // passou do prazo: não seria aceita de novo mesmo
     if (Date.now() - desde > C.calma) for (const x of s.doacoes || []) if (x.e === 'indo' && a > x.f + DIA) { x.e = 'voltou'; s.gemas += x.q; m = true; N.falar(ida(x.para, N.id, x.d), null, true); if (SO.estado === 'lobby') SO.aviso(`${SO.gemasTxt(x.q)} voltaram: ${x.n} não abriu o jogo`); }
     if (m) { podar(); SO.gravar(); mudou(); }
-    if (++volta % 10 === 0) (s.doacoes || []).filter(x => x.e === 'indo').forEach(mandar);
+    if (volta % 10 === 4) anotar(); if (++volta % 10 === 0) (s.doacoes || []).filter(x => x.e === 'indo').forEach(mandar);
   }, 3000);
 })();
