@@ -65,6 +65,9 @@ SO.REDE = { servidores: ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.
 /* Doar gemas: quantos dias a pessoa tem para abrir o jogo e receber (depois as gemas voltam), o máximo por doação
    e quanto tempo, em ms, esperar uma resposta atrasada antes de devolver. */
 SO.DOAR = { dias: 7, maximo: 99999, calma: 30000 };
+/* Presente do jogo em nome de um jogador: chega pelo Doar Gemas, mas não sai do saldo de quem dá. O celular de "de" manda para o amigo "para".
+   d = número do presente (12 letras ou números, nunca repetir): quem recebe só pega cada número uma vez. ate = último dia, no máximo 8 dias à frente. */
+SO.PRESENTES_GEMAS = [{ d: 'presentevi01', de: 'cadotto', para: 'vi', q: 500, ate: '2027-01-09T23:59:00-03:00' }];
 
 /* Temporada do Ranqueado: a cada 7 dias, à meia-noite de Brasília, os Pontos Otto de todos voltam a zero. Não mude "inicio" com gente jogando.
    posicoes = tamanho da Classificação Global; as vagas são completadas com jogadores do computador. */
