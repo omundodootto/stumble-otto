@@ -56,7 +56,7 @@
     SO.estado = 'jogo'; SO.P = P; SO.mostrarConvite(); $('#lobby').hidden = true; $('#partida').hidden = false; montarHud(); tam();
   };
   function montarHud() {
-    const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div><span style="width:62px"></span></div>` +
+    const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div>${c.online ? SO.voz.hud() : '<span style="width:62px"></span>'}</div>` +
       P.hum.map((p, i) => `<div class="meia ${P.hum.length > 1 ? 'dois' : ''} ${fixo(c) && c.emotes.length > 2 ? 'quatro' : ''}" data-j="${i}"><div class="cam"></div><div class="joy"><div class="base"><i></i></div></div><button class="bt laranja pular">Pular</button>${fixo(c) ? c.emotes.slice(0, 4).map((e, k) => `<button class="bt emo em${k + 1}" data-u="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}<i>${SO.EMOTES.find(x => x.id === e).nome.split(' ')[0]}</i></button>`).join('') : P.ctl[i].em ? `<button class="bt emo" aria-label="Usar emote">${SO.mini('e:' + P.ctl[i].em)}</button>` : ''}${!fixo(c) && c.emotes.length > 1 ? `<button class="bt maisemo">Emotes</button><div class="lista" hidden>${c.emotes.map(e => `<button data-e="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}</button>`).join('')}</div>` : ''}</div>`).join('') + (P.hum.length > 1 ? '<div class="risco"></div>' : '') + '<div class="conte" id="conte"></div>';
     document.querySelectorAll('.meia').forEach((m, i) => controles(m, i));
   }

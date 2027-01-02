@@ -122,3 +122,8 @@ button.linha{width:100%;border:0;text-align:left;font:inherit;color:inherit;curs
 #vitoria h1.time{font-size:clamp(36px,9vw,84px);text-align:center;-webkit-text-stroke-width:6px}
 .nvl{display:flex;flex-direction:column;align-items:center;gap:3px;margin-top:4px;font-weight:800}.nvl i{display:flex;gap:3px}.nvl u{width:16px;height:8px;border-radius:4px;background:#cddcf7;text-decoration:none}.nvl u.on{background:#2aa84a}
 .item .pp{flex-wrap:wrap}.item .pp .bt{white-space:nowrap;flex:1 1 auto}
+
+/* conversa por voz */
+.voz{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}.voz .bt{justify-content:flex-start;text-align:left;gap:10px}.voz .ic{width:26px;height:26px}.voz small{display:block;font:800 13px/1.2 Nunito,sans-serif}
+.gente span .bt{min-height:44px;font-size:15px;padding:6px 12px 9px}.gente .falando{box-shadow:0 0 0 4px #16a34a}
+.vozhud{display:flex;gap:7px}.vozhud .bt{width:46px;padding:0 0 4px}.vozhud .ic{width:24px;height:24px}
