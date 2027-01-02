@@ -22,7 +22,7 @@
     constructor(cfg, jogadores) {
       this.cfg = cfg; this.t = 0; this.solidos = []; this.moveis = []; this.zonas = []; this.perigos = []; this.bananas = []; this.mochilas = []; this.ev = [];
       this.grav = F.gravidade * (cfg.grav || 1); this.vpulo = Math.sqrt(2 * F.gravidade * F.alturaPulo) * (cfg.grav ? Math.sqrt(cfg.grav) * 1.25 : 1);
-      this.yMorte = -6; this.tempo = cfg.ondas ? Infinity : cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
+      this.yMorte = -6; this.tempo = cfg.zerar ? cfg.zerar.fim : cfg.ondas ? Infinity : cfg.tempo || A.tempo; this.jog = jogadores; this.fim = false; this.ordem = [];
       this.rnd = cfg.semente ? SO.semente(cfg.semente) : Math.random; // com semente, os blocos saem iguais em todos os celulares
       this.montar();
       this.jog.forEach((p, i) => this.nascer(p, i));
@@ -173,7 +173,7 @@
       p.stun = p.preso = p.lanca = p.dashT = p.achatado = p.lento = p.turbo = p.gelo = p.escudo = 0;
       this.ev.push({ t: 'elim', p, como, x: p.x, y: p.y, z: p.z });
       if (this.corrida) { p.volta = 0.9; return; }
-      p.pos = this.vivos; p.vivo = false; p.tm = this.t; this.ordem.push(p);
+      p.pos = this.vivos + (this.cfg.zerar ? 1 : 0); /* sozinho, cair não é ficar em 1º */ p.vivo = false; p.tm = this.t; this.ordem.push(p);
     }
     alvo(p, alc, frente) { // frente: a mira conta mais que a distância
       let m = null, md = frente ? 1e9 : alc;
@@ -290,7 +290,8 @@
       p.x = (c + 0.5) * this.W / porLinha; p.z = 9.2 - l * 1.3; p.y = 0; p.chao = true; p.dir = Math.PI;
     }
     get onda() { return 1 + Math.floor(this.t / this.cfg.ondas.dura); } // Endless: número da onda de agora
-    vel() { if (this.cfg.ondas) return (A.velInicial + this.cfg.ondas.sobe * (this.onda - 1)) * this.turbo; return (A.velInicial + A.velExtra * Math.pow(Math.min(1, this.t / A.tempo), 0.7)) * this.turbo; }
+    vel() { const v = this.velLivre(), z = this.cfg.zerar; return z ? Math.min(v, z.velMax) : v; }
+    velLivre() { if (this.cfg.ondas) return (A.velInicial + this.cfg.ondas.sobe * (this.onda - 1)) * this.turbo; return (A.velInicial + A.velExtra * Math.pow(Math.min(1, this.t / A.tempo), 0.7)) * this.turbo; }
     criarOnda() {
       const W = this.W, t = this.t, dif = Math.min(1, t / 90), linhas = [[], [], []], n = this.nOnda++;
       for (let c = 0; c < W; c++) for (const l of linhas) l.push({ h: 0 });
