@@ -143,5 +143,5 @@
     SO.quadroUI(t);
   }
   addEventListener('resize', tam); addEventListener('orientationchange', () => setTimeout(tam, 250)); SO.lobby(); tam();
-  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); if (window.SO_VERSAO && !S().nome) SO.ACOES.nome(); SO.rede.ligar(); SO.entrarPeloLink(); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
+  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); if (window.SO_VERSAO && !S().nome) SO.ACOES.nome(); SO.rede.ligar(); SO.boasVindas(); SO.entrarPeloLink(); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
 })();
