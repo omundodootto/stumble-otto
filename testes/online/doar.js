@@ -1,4 +1,4 @@
-const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};const DIA=864e5,PARTE=process.argv[2]||'123';
+const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};const DIA=864e5,PARTE=process.argv[2]||'1234';
 (async()=>{
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});const erros=[];let site=0;
  const ctx=async()=>{const c=await br.newContext({viewport:{width:640,height:340},hasTouch:true,isMobile:true});await c.route('**/versao.json*',async r=>{const v=(await(await r.fetch()).json()).v;r.fulfill({json:{v},headers:{date:new Date(Date.now()+site).toUTCString()}})});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/']});return c};
@@ -8,7 +8,7 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  const idV=await V.evaluate(()=>SO.rede.id),idJ=await J.evaluate(()=>SO.rede.id);
  await J.evaluate(id=>{SO.S().amigosR.push({id,n:'Vi'});SO.gravar()},idV);
  if(PARTE.includes('1')){ // pela tela, com os dois dentro
- await J.screenshot({path:'d1.png'});await J.tap('[data-a=doar]');await J.tap('[data-a=doarPara]');ok(await J.isDisabled('[data-a=confirmarDoar]'),'sem valor não confirma');
+ await J.screenshot({path:'d1.png'});await J.tap('[data-a=doar]');await J.tap(`[data-a=doarPara][data-v="${idV}"]`);ok(await J.inputValue('#dNome')==='Vi','tocar na lista escreve o nome');ok(await J.isDisabled('[data-a=confirmarDoar]'),'sem valor não confirma');
  for(const v of ['0','-5','1.5','101','abc']){await J.fill('#qGemas',v);ok(await J.isDisabled('[data-a=confirmarDoar]'),'valor recusado: '+v)}
  await J.fill('#qGemas','30');await J.screenshot({path:'d2.png'});await J.tap('[data-a=confirmarDoar]');ok(await gm(J)===70,'quem doou perdeu na hora');
  await V.waitForSelector('text=Você ganhou gemas!');await V.screenshot({path:'d3.png'});ok(await gm(V)===40&&await V.isVisible('text=Cadotto'),'quem recebeu ganhou e viu de quem');
@@ -33,5 +33,12 @@ const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FA
  if(PARTE.includes('3')){ v0=await gm(V); // durante uma partida e bloqueado
  await V.evaluate(()=>{SO.fecharPainel();SO.ACOES.jogarRanq()});await doa(J,idV,1);await V.waitForFunction(n=>SO.S().gemas===n,v0+1);ok(await V.isHidden('#painel'),'no meio da partida não abre aviso');await V.evaluate(()=>SO.ACOES.sairPartida());await V.waitForSelector('text=1 gema',{timeout:8000});ok(1,'avisa ao voltar para o menu');
  await V.evaluate(id=>{SO.S().bloqR.push({id,n:'x'});SO.gravar()},idJ);await doa(J,idV,2);await V.waitForTimeout(1500);ok(await gm(V)===v0+1,'bloqueado não consegue doar');}
+ if(PARTE.includes('4')){ // só pelo nome, sem ser amigo
+  const nova=async n=>{const p=await pag(await ctx(),n);const id=await p.evaluate(()=>SO.rede.id);await p.waitForTimeout(400);await p.context().close();return id},tenta=async(n,q='1')=>{await J.fill('#dNome',n);await J.fill('#qGemas',q);const g=await gm(J);await J.tap('[data-a=confirmarDoar]');await J.waitForTimeout(150);return[g-await gm(J),await J.textContent('#avisos')]};
+  const cZ=await ctx();let Z=await pag(cZ,'Zé Ação');await Z.close();const a1=await nova('Xará'),a2=await nova('xara');await J.evaluate(()=>{SO.S().gemas=50;SO.gravar();SO.ACOES.doar()});await J.waitForFunction(()=>SO.doar.pronta()&&SO.doar.gente().length>=3);
+  let r=await tenta('Ninguem Mesmo');ok(r[0]===0&&/Não achei/.test(r[1]),'nome errado: '+r);r=await tenta('');ok(r[0]===0,'sem nome: '+r);r=await tenta('cadotto');ok(r[0]===0,'próprio nome: '+r);r=await tenta(await J.evaluate(()=>SO.ranking.lista().find(r=>r.bot).n.slice(0,14)));ok(r[0]===0&&/computador/.test(r[1]),'computador: '+r);
+  r=await tenta('XARA');ok(r[0]===0&&/mais de uma/.test(r[1]),'nomes iguais: '+r);await J.screenshot({path:'n1.png'});await J.tap(`[data-a=doarPara][data-v="${a2}"]`);await J.tap('[data-a=confirmarDoar]');ok(await J.evaluate(()=>SO.S().doacoes[0].para)===a2,'foi para a pessoa tocada');
+  r=await tenta('ze  acao','9');ok(r[0]===9,'sem acento, fora do jogo e sem ser amigo: '+r);Z=await pag(cZ);await Z.waitForSelector('text=9 gemas');ok(await gm(Z)===19,'recebeu ao abrir');
+  await J.waitForFunction(()=>(localStorage.getItem('stumbleOtto.gente')||'').includes('Xará'),null,{timeout:35000});await J.evaluate(()=>SO.ranking.l.clear());ok(await J.evaluate(id=>SO.doar.gente().some(p=>p.id===id),a1),'temporada nova: ainda acha quem já viu');await J.setViewportSize({width:390,height:760});await J.evaluate(()=>SO.ACOES.doar());await J.waitForTimeout(300);await J.screenshot({path:'n2.png'})}
  console.log(erros);ok(!erros.length,'sem erros');await br.close();
 })().catch(e=>{console.log('FALHOU',e.message);process.exit(1)});

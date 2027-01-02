@@ -34,7 +34,7 @@ Presente de boas-vindas: `presente.js`, com o mesmo servidor.
 
 Ranking: com o mesmo servidor de pé, `ranking.js` confere pontos entre dois jogadores, quem está fora, pontos falsos e a virada da temporada.
 
-Doar gemas: com o mesmo servidor de pé, `doar.js` (ou `doar.js 1`, `2` e `3`, ao mesmo tempo) confere doação na hora, com a pessoa fora do jogo, recado repetido e devolução no prazo.
+Doar gemas: com o mesmo servidor de pé, `doar.js` (ou `doar.js 1`, `2`, `3` e `4`, ao mesmo tempo) confere doação na hora, com a pessoa fora do jogo, recado repetido e devolução no prazo.
 
 ## Virar app (iPhone e Android)
 A pasta já tem a configuração do Capacitor, que ainda não foi montada nem testada.
