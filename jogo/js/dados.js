@@ -47,7 +47,7 @@ SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liber
 /* Time contra Time (Clássico e salas com amigos): camisas que já vêm escolhidas, jogadores por time e o máximo por time.
    A camisa é emprestada só durante a partida, mesmo para quem não comprou. Com mais amigos de um lado, os times crescem. */
 SO.TIMES = { padrao: ['gremio', 'flamengo'], porTime: 3, maximo: 5, noRanqueado: 2 }; // noRanqueado = jogadores por time quando o sorteio do Ranqueado dá Time contra Time
-SO.EVENTO_VAGAS = 32; // jogadores em um Evento; os bots completam
+SO.EVENTO_BOTS = 10; // jogadores do computador em um Evento; os amigos da sala entram além deles
 SO.BOTS = {
   normal: 0.5, facil: 0.42, evento: 0.45,
   ranqueado: [0.24, 0.38, 0.48, 0.56, 0.64, 0.74, 0.92], // uma por patente: Bronze é fácil, sobe um pouco a cada uma e Lenda Otto é bem difícil
@@ -81,10 +81,17 @@ SO.RARIDADES = {
   comum: { nome: 'Comum', cor: '#7b8794' }, inicial: { nome: 'Inicial', cor: '#ff7a1a' }, criada: { nome: 'Criada por você', cor: '#0aa5a5' }
 };
 SO.PRECO_CRIAR = 67;
-SO.PASSE = { estrelasPorNivel: 100, gemasPorNivel: 10, niveis: 50 };
+/* STUMBLE PASS. Todo nível dá gemas (nível x gemasPorNivel). Ao mudar estrelasPorNivel, as Estrelas de quem já joga são convertidas sozinhas, e ninguém perde nível.
+   premios = { nível: { skin: 'id', anim: 'id' } }, ids das listas abaixo. Quem já passou do nível pode coletar um prêmio posto depois. */
+SO.PASSE = { estrelasPorNivel: 200, gemasPorNivel: 10, niveis: 50, premios: {
+  1: { skin: 'avai' }, // pedido do Julio
+  3: { skin: 'mirassol' }, 5: { anim: 'electro' }, 8: { skin: 'bahia' }, 10: { skin: 'chapecoense' }, 13: { anim: 'floss' },
+  16: { skin: 'internacional' }, 20: { anim: 'orange' }, 25: { skin: 'liverpool' }, 30: { skin: 'corinthians' },
+  35: { anim: 'takel' }, 40: { skin: 'argentina' }, 45: { skin: 'psg' }, 50: { skin: 'brasil', anim: 'seissete' }
+} };
 SO.PO = [100, 50, 20, 1];
 SO.PO_TIMES = [100, 20]; // Time contra Time no Ranqueado: cada um do time que ganha, cada um do time que perde (pedido do Julio)
-SO.ESTRELAS = [100, 85, 72, 60, 50, 40, 30, 20, 12, 5];
+SO.ESTRELAS = [50, 42, 36, 30, 25, 20, 15, 10, 6, 3]; // Estrelas do 1º ao 10º lugar do Evento
 /* nome, pontos para chegar, cor de cima e cor de baixo da carinha (js/patente.js) */
 SO.PATENTES = [['Bronze', 0, '#ff8f2e', '#dd620c'], ['Prata', 500, '#d5dbe2', '#8f9aa7'], ['Ouro', 1200, '#ffdc2e', '#eaab00'], ['Platina', 2200, '#86d8ff', '#43aef2'],
   ['Diamante', 3500, '#2f7ff2', '#1549ba'], ['Mestre', 5000, '#a44ff6', '#6b20c2'], ['Lenda Otto', 7500, '#1b1b21', '#e01a22']];
@@ -105,35 +112,35 @@ SO.PREMIOS = [
     ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }],
     [10000, { gemas: 'sobe', skin: 'barcelona' }]
   ],
-  [ // temporada 2
-    [100, { estrelas: 20 }], [200, { anim: 'electro' }], [300, { skin: 'fortaleza' }],
-    ['Prata', { estrelas: 35, skin: 'mirassol', anim: 'floss' }],
-    ['Ouro', { estrelas: 40, skin: 'bahia', anim: 'takel' }],
-    ['Platina', { estrelas: 50, skin: 'fluminense', anim: 'orange' }],
-    ['Diamante', { estrelas: 50, skin: 'internacional' }],
-    ['Mestre', { estrelas: 100, skin: 'liverpool' }],
-    ['Lenda Otto', { estrelas: 200, skin: 'psg' }],
-    [10000, { gemas: 'sobe', skin: 'brasil' }]
-  ],
-  [ // temporada 3
-    [100, { estrelas: 20 }], [200, { emote: 'raio' }], [300, { skin: 'juventude' }],
-    ['Prata', { estrelas: 35, skin: 'athletico', emote: 'banana' }],
+  [ // temporada 2: nada que já esteja no Stumble Pass
+    [100, { estrelas: 20 }], [200, { emote: 'raio' }], [300, { skin: 'fortaleza' }],
+    ['Prata', { estrelas: 35, skin: 'juventude', emote: 'banana' }],
     ['Ouro', { estrelas: 40, skin: 'vitoria', emote: 'abraco' }],
-    ['Platina', { estrelas: 50, skin: 'botafogo', emote: 'chute' }],
-    ['Diamante', { estrelas: 50, skin: 'atleticomg' }],
+    ['Platina', { estrelas: 50, skin: 'fluminense', emote: 'chute' }],
+    ['Diamante', { estrelas: 50, skin: 'botafogo' }],
     ['Mestre', { estrelas: 100, skin: 'flamengo' }],
     ['Lenda Otto', { estrelas: 200, skin: 'bayern' }],
+    [10000, { gemas: 'sobe', skin: 'gremio' }]
+  ],
+  [ // temporada 3
+    [100, { estrelas: 20 }], [200, { anim: 'takel' }], [300, { skin: 'athletico' }],
+    ['Prata', { estrelas: 35, skin: 'bragantino', emote: 'rasteira' }],
+    ['Ouro', { estrelas: 40, skin: 'cuiaba', anim: 'fortwo' }],
+    ['Platina', { estrelas: 50, skin: 'atleticomg', emote: 'soco' }],
+    ['Diamante', { estrelas: 50, skin: 'palmeiras' }],
+    ['Mestre', { estrelas: 100, skin: 'manunited' }],
+    ['Lenda Otto', { estrelas: 200, skin: 'santos' }],
     [10000, { gemas: 'sobe', skin: 'saopaulo' }]
   ],
   [ // temporada 4
-    [100, { estrelas: 20 }], [200, { anim: 'fortwo' }], [300, { skin: 'bragantino' }],
-    ['Prata', { estrelas: 35, skin: 'cuiaba', anim: 'seissete' }],
-    ['Ouro', { estrelas: 40, skin: 'sport', emote: 'rasteira' }],
-    ['Platina', { estrelas: 50, skin: 'chapecoense', emote: 'soco' }],
-    ['Diamante', { estrelas: 50, skin: 'palmeiras' }],
-    ['Mestre', { estrelas: 100, skin: 'argentina' }],
-    ['Lenda Otto', { estrelas: 200, skin: 'santos' }],
-    [10000, { gemas: 'sobe', skin: 'gremio' }]
+    [100, { estrelas: 20 }], [200, { anim: 'electro' }], [300, { skin: 'sport' }],
+    ['Prata', { estrelas: 35, skin: 'chapecoense', anim: 'floss' }],
+    ['Ouro', { estrelas: 40, skin: 'franca', anim: 'orange' }],
+    ['Platina', { estrelas: 50, skin: 'juventus', anim: 'seissete' }],
+    ['Diamante', { estrelas: 50, skin: 'atmadrid' }],
+    ['Mestre', { estrelas: 100, skin: 'milan' }],
+    ['Lenda Otto', { estrelas: 200, skin: 'argentina' }],
+    [10000, { gemas: 'sobe', skin: 'brasil' }]
   ]
 ];
 
