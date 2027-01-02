@@ -19,9 +19,10 @@
   };
   /* trilha de prêmios: s.premios guarda os pontos já coletados nesta temporada */
   const TR = SO.trilha = {
+    skins: x => [].concat(x.p.skin || []),
     lista: () => SO.PREMIOS.map(([q, p]) => ({ po: typeof q === 'number' ? q : SO.PATENTES.find(x => x[0] === q)[1], chegada: typeof q === 'string', p })).sort((a, b) => a.po - b.po),
     tem: po => (S().premios || []).includes(po), pendentes: () => TR.lista().filter(x => S().po >= x.po && !TR.tem(x.po)),
-    dar(x) { const s = S(), p = x.p; (s.premios = s.premios || []).push(x.po); if (p.estrelas) s.estrelas += p.estrelas; if (p.skin && !s.skins.includes(p.skin)) s.skins.push(p.skin); if (p.anim && !s.anims.includes(p.anim)) s.anims.push(p.anim); }
+    dar(x) { const s = S(), p = x.p; (s.premios = s.premios || []).push(x.po); if (p.estrelas) s.estrelas += p.estrelas; if (p.gemas) s.gemas += p.gemas; for (const k of TR.skins(x)) if (!s.skins.includes(k)) s.skins.push(k); if (p.anim && !s.anims.includes(p.anim)) s.anims.push(p.anim); }
   };
   async function acertar() {
     if (!window.SO_VERSAO || document.hidden) return; const a = Date.now();
