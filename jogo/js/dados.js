@@ -39,6 +39,9 @@ SO.ARENA = {
    Ela muda o tempo de reação e quantas vezes ele erra o caminho, se distrai ou pula tarde. */
 SO.RANQ_EMOTES = ['soco', 'rasteira']; // habilidades liberadas para todos no Ranqueado; cada uma tem o seu botão na tela
 SO.RANQ_VAGAS = 4; // jogadores em uma partida do Ranqueado (com amigos, cabe a sala inteira e os bots só completam até 4)
+SO.RANQ_ESTRELAS = 5; // Estrelas do Stumble Pass para quem vence uma partida do Ranqueado
+SO.EVENTO_EMOTES = ['soco', 'rasteira', 'chute', 'banana']; // habilidades liberadas para todos nos Eventos (até 4, uma por botão). Para trocar, use os ids de SO.EMOTES
+SO.EVENTO_VAGAS = 32; // jogadores em um Evento; os bots completam
 SO.BOTS = {
   normal: 0.5, facil: 0.42, evento: 0.45,
   ranqueado: [0.24, 0.4, 0.5, 0.58, 0.67, 0.77, 0.95], // uma por patente: Bronze é fácil, sobe um pouco a cada uma e Lenda Otto é bem difícil
