@@ -60,12 +60,21 @@
   function fazMini(k) {
     const g = chaveMini(k); if (ret.c[g]) return ret.c[g]; const [t, id] = k.split(':');
     if (!R2) ini2();
-    if (S.habs.some(h => h.id === id)) fotoHab(S.habs.find(h => h.id === id)); else if (t === 's') des2(SO.skinDe(id), 'parado', 0); else if (k === 'e:soco') fotoLuva(); else if (k === 'e:banana') fotoBanana(); else if (t === 'e') des2(minhaSkin(), id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
+    if (S.habs.some(h => h.id === id)) fotoHab(S.habs.find(h => h.id === id)); else if (t === 's') SO.fotoSemGuardar(SO.skinDe(id), () => des2(SO.skinDe(id), 'parado', 0)); else if (k === 'e:soco') fotoLuva(); else if (k === 'e:banana') fotoBanana(); else if (t === 'e') des2(minhaSkin(), id, TP[id] || .2, true); else { const a = SO.animDe(id); des2(SO.SKINS[0], a.passos || id, TP[id] ?? .4, true); }
     const c = costas.c || (costas.c = document.createElement('canvas')); c.width = c.height = 180; c.getContext('2d').drawImage(R2.domElement, 0, 0, 180, 180); return ret.c[g] = c.toDataURL();
   }
-  const mini = k => ret.c[chaveMini(k)] ? `<img src="${ret.c[chaveMini(k)]}" alt="">` : `<img data-m="${k}" alt="">`; SO.mini = mini;
+  const mini = k => `<img data-m="${k}" alt="">`; SO.mini = mini;
+  /* as fotos já feitas entram na hora; as que faltam são feitas aos poucos (até "novas" por vez) e só perto do que aparece na tela, para a lista grande não pesar no celular */
+  function pintarMinis(novas) {
+    const t0 = performance.now();
+    for (const e of document.querySelectorAll('img[data-m]')) {
+      const k = e.dataset.m;
+      if (!ret.c[chaveMini(k)]) { if (novas < 1 || performance.now() - t0 > 7) continue; const q = e.parentElement.getBoundingClientRect(); if (!q.width || q.bottom < -300 || q.top > innerHeight + 300 || q.right < -300 || q.left > innerWidth + 300) continue; novas--; }
+      e.src = fazMini(k); e.removeAttribute('data-m');
+    }
+  }
   SO.quadroUI = t => { // chamado a cada quadro
-    const l = document.querySelectorAll('img[data-m]'); for (let i = 0; i < Math.min(3, l.length); i++) { const k = l[i].dataset.m; l[i].src = fazMini(k); l[i].removeAttribute('data-m'); }
+    pintarMinis(3);
     if (alvoPrevia && alvoPrevia.el.isConnected) { const q = alvoPrevia.f(); des2(q.skin, q.pose, t, q.longe); }
     atualTrilhos();
   };
@@ -114,7 +123,7 @@
 
   /* ---------- painéis ---------- */
   let atual = null, args = null;
-  function painel(tit, corpo, o = {}) { $('#painel').hidden = false; $('#painel').innerHTML = `<section class="folha ${o.peq ? 'peq' : ''}" role="dialog" aria-label="${esc(tit)}"><header><h2>${esc(tit)}</h2>${o.gemas ? `<span class="conta">${I.gema}<span class="gm">${S.gemas}</span></span>` : ''}${o.semX ? '' : `<button class="bt branco so" data-a="${o.volta || 'fechar'}" aria-label="Fechar">${I.x}</button>`}</header>${o.abas || ''}<div class="rolar">${corpo}</div></section>`; }
+  function painel(tit, corpo, o = {}) { $('#painel').hidden = false; $('#painel').innerHTML = `<section class="folha ${o.peq ? 'peq' : ''}" role="dialog" aria-label="${esc(tit)}"><header><h2>${esc(tit)}</h2>${o.gemas ? `<span class="conta">${I.gema}<span class="gm">${S.gemas}</span></span>` : ''}${o.semX ? '' : `<button class="bt branco so" data-a="${o.volta || 'fechar'}" aria-label="Fechar">${I.x}</button>`}</header>${o.abas || ''}<div class="rolar">${corpo}</div></section>`; pintarMinis(0); }
   function abrir(id, a) { const mesmo = atual === id, r = $('#painel .rolar'), y = mesmo && r ? r.scrollTop : 0; atual = id; args = a; alvoPrevia = null; TELAS[id](a); encher(); if (mesmo) $('#painel .rolar').scrollTop = y; }
   const fechar = SO.fecharPainel = () => { SO.pararHino(); atual = null; alvoPrevia = null; $('#painel').hidden = true; $('#painel').innerHTML = ''; lobby(); };
   const cartao = (k, nome, r, botoes, txt = '', sel) => `<div class="item ${sel ? 'sel' : ''}" style="--c:${SO.RARIDADES[r].cor}"><span class="foto">${mini(k)}<span class="r">${SO.RARIDADES[r].nome}</span></span><b>${esc(nome)}</b>${txt ? `<p>${txt}</p>` : ''}<div class="pp">${botoes}</div></div>`;
@@ -321,7 +330,7 @@
       return h;
     }
   };
-  function encher() { const v = $('#vivo'); if (!v || !VIVO[atual]) return; const h = VIVO[atual](); if (v._h !== h) { v._h = h; v.innerHTML = h; } }
+  function encher() { const v = $('#vivo'); if (!v || !VIVO[atual]) return; const h = VIVO[atual](); if (v._h !== h) { v._h = h; v.innerHTML = h; pintarMinis(0); } }
   Object.assign(SO, { TELAS, VIVO, painel, abrir, previa }); // para telas em outros arquivos (roleta.js)
   SO.encher = encher; SO.fimTemporada = () => { if (SO.estado === 'lobby' && S.nome && !atual && $('#painel').hidden) abrir(S.tempFim ? 'fimTemporada' : 'fimPasse'); };
   /* presente de boas-vindas: uma vez por jogador, também para quem já jogava. No Claude espera o progresso da conta chegar, para não gravar por cima dele */

@@ -38,6 +38,10 @@
     if (s.d === 'faixa') for (const m of [W / 2, 0, W]) { ret(m - 36, y0, 72, h, C[2] || C[1]); ret(m - 26, y0, 52, h, C[1]); }
     if (s.d === 'diagonal') { g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip(); g.strokeStyle = C[1]; g.lineWidth = 24; for (const [a, b] of [[W / 2 - 74, W / 2 + 74], [W + 74, W - 74], [74, -74]]) { g.beginPath(); g.moveTo(a, y0 - 8); g.lineTo(b, y1 + 8); g.stroke(); } g.restore(); }
     if (s.d === 'diagonal2') { g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip(); g.strokeStyle = C[1]; g.lineWidth = 24; for (const [a, b] of [[W / 2 + 74, W / 2 - 74], [W - 74, W + 74], [-74, 74]]) { g.beginPath(); g.moveTo(a, y0 - 8); g.lineTo(b, y1 + 8); g.stroke(); } g.restore(); }
+    if (s.d === 'meio') { ret(0, y0, W, h, C[1]); ret(0, y0, W / 2, h, C[0]); }
+    if (s.d === 'meiad') { g.fillStyle = C[1]; for (const m of [W / 2, 0, W]) { g.beginPath(); g.moveTo(m - 100, y0); g.lineTo(m + 74, y1); g.lineTo(m - 100, y1); g.fill(); } }
+    if (s.d === 'cruz') for (const [e, k] of [[7, C[2] || C[1]], [0, C[1]]]) { for (const m of [W / 2, 0, W]) ret(m - 42 - e, y0, 28 + e * 2, h, k); ret(0, y0 + 30 - e / 2, W, 20 + e, k); }
+    if (s.d === 'fade') { const q = g.createLinearGradient(0, y0, 0, y1); q.addColorStop(.25, C[0]); q.addColorStop(1, C[1]); ret(0, y0, W, h, q); }
     if (s.d === 'banda') ret(0, y0 + 26, W, 26, C[1]);
     if (s.d === 'xadrez') { const n = 24, l = W / n, q = h / 5; for (let i = 0; i <= n; i++) for (let j = 0; j < 5; j++) ret(i * l - l / 2, y0 + j * q, l + 1, q + 1, C[(i + j) % 2]); }
     if (s.d === 'golav') { g.save(); g.beginPath(); g.rect(0, y0, W, h); g.clip(); g.lineWidth = 12; C.slice(1).forEach((k, i) => { g.strokeStyle = k; for (const m of [W / 2, 0, W]) { const y = y0 + 32 + i * 11; g.beginPath(); g.moveTo(m - 128, y - 44); g.lineTo(m, y); g.lineTo(m + 128, y - 44); g.stroke(); } }); g.restore(); }
@@ -57,6 +61,9 @@
   function texturaNome(s, nome) { const k = chave(s) + nome; let m = comNome.get(k); if (!m) { const t = new T.CanvasTexture(pintar(s, nome)); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; m = MAT({ map: t }); } comNome.delete(k); comNome.set(k, m); if (comNome.size > 16) { const [a, b] = comNome.entries().next().value; comNome.delete(a); b.map.dispose(); b.dispose(); } return m; }
   const chave = s => JSON.stringify([s.d, s.c, s.s, s.g, s.m]);
   function textura(s) { const k = chave(s); if (!cacheTex[k]) { const t = new T.CanvasTexture(pintar(s)); t.colorSpace = T.SRGBColorSpace; t.wrapS = T.RepeatWrapping; t.anisotropy = 4; cacheTex[k] = MAT({ map: t }); } return cacheTex[k]; }
+
+  /* as fotos dos menus usam cada camisa uma vez só: devolve a memória depois da foto, menos se a camisa já estava em uso */
+  SO.fotoSemGuardar = (s, f) => { const k = chave(s), tinha = cacheTex[k]; f(); const m = cacheTex[k]; if (!tinha && m) { delete cacheTex[k]; m.map.dispose(); m.dispose(); } };
 
   class Boneco extends T.Group {
     constructor(skin) {
