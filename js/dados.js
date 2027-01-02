@@ -96,7 +96,8 @@ SO.PREMIOS = [
   ['Platina', { estrelas: 50, skin: 'ajax', anim: 'default' }],
   ['Diamante', { estrelas: 50, skin: 'cruzeiro' }],
   ['Mestre', { estrelas: 100, skin: 'mancity' }],
-  ['Lenda Otto', { estrelas: 200, gemas: 200, skin: ['realmadrid', 'barcelona'] }]
+  ['Lenda Otto', { estrelas: 200, skin: 'realmadrid' }],
+  [10000, { gemas: 300, skin: 'barcelona' }]          // ainda Lenda Otto
 ];
 
 /* SKINS: d = desenho (liso, v = listras verticais, h = listras horizontais, faixa = faixa central,
