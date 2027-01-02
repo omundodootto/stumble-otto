@@ -178,15 +178,28 @@
       }
       return m;
     }
-    /* bot usando as habilidades: escolhe uma que sirva para quem está por perto. Ninguém apanha de vários bots seguidos (SO.BOTS.folga) */
+    /* bot usando as habilidades: espera a hora certa (bloco chegando em quem vai levar) e escolhe a que mais atrapalha. Quanto melhor o bot, mais ele espera e acerta.
+       Ninguém apanha de vários bots seguidos (SO.BOTS.folga) */
     brigar(p) {
       const ia = p.ia, t = this.t; if (this.cfg.emoteBots === false || t < ia.em || p.cd > 0 || p.stun > 0) return;
-      const l = this.cfg.emotes || ['soco'], q = this.alvo(p, 1.8), longe = !q && l.includes('raio') && this.alvo(p, 4.8, true), v = q || longe; if (!v) return;
+      const l = this.cfg.emotes || ['soco'], q = this.alvo(p, 1.8), longe = !q && l.includes('raio') && this.alvo(p, 4.8, true), v = q || longe; if (!v) { ia.espera = 0; return; }
       if (t - (v.apanhou == null ? -9 : v.apanhou) < (v.bot ? SO.BOTS.folga / 2 : SO.BOTS.folga)) return;
-      let op = q ? l.filter(e => e !== 'raio' || Math.random() < 0.3) : ['raio'];
-      if (q && this.ondas) { const d = Math.hypot(q.x - p.x, q.z - p.z) || 1, x = q.x + (q.x - p.x) / d * 3.8; if ((x < 0 || x > this.W) && Math.random() > Math.pow(ia.h, 4) * 0.25) op = op.filter(e => e !== 'soco' && e !== 'chute'); } // só os muito bons empurram de propósito para o laser
-      if (!op.length) { ia.em = t + 0.8; return; }
-      ia.em = t + sorte(...SO.BOTS.pausaGolpe) / mistura(0.7, 1.5, ia.briga) / mistura(0.6, 1.3, ia.h); if (this.emote(p, op[Math.random() * op.length | 0])) v.apanhou = t;
+      const chega = j => { let m = 99; for (const o of this.ondas || []) { const d = j.z - R - o.z; if (d > -0.3 && d < m) m = d; } return m / (this.ondas ? this.vel() : 1); }; // segundos até o próximo bloco alcançar
+      const tv = chega(v), hora = !this.ondas || (tv > 0.1 && tv < 1.3);
+      if (this.ondas && chega(p) < 0.7 && p.y < 0.4 && Math.random() < ia.h) return; // primeiro cuida do próprio pulo
+      if (!hora && Math.random() < ia.h) { ia.espera = ia.espera || t + sorte(1.5, 4); ia.em = t + 0.15; if (t < ia.espera) return; } // ainda não é a hora: fica perto e espera um pouco
+      ia.espera = 0;
+      const dx = v.x - p.x, dz = v.z - p.z, d = Math.hypot(dx, dz) || 1, x = v.x + dx / d * 3.8, laser = this.ondas && (x < 0 || x > this.W), contra = this.ondas && hora && dz < -0.3, peso = e => {
+        if (e === 'raio') return longe ? 1 : hora ? 1 : 0.3;
+        if (!q) return 0;
+        if (e === 'soco' || e === 'chute') return laser ? (Math.random() < Math.pow(ia.h, 3) * 0.35 ? 3 : 0) : contra ? 1 + 2 * ia.h : 1; // empurrar para o laser é só para os muito bons
+        if (e === 'rasteira') return hora && this.ondas ? 1 + 2 * ia.h : 1;
+        if (e === 'abraco') return this.ondas && hora ? 1 - ia.h * 0.8 : 1; // abraçar também prende quem abraça
+        return 1;
+      };
+      const op = l.map(e => [e, peso(e)]), soma = op.reduce((a, b) => a + b[1], 0); if (!soma) { ia.em = t + 0.8; return; }
+      let k = Math.random() * soma, id = op[0][0]; for (const [e, w] of op) { if (w && (k -= w) <= 0) { id = e; break; } }
+      ia.em = t + sorte(...SO.BOTS.pausaGolpe) / mistura(0.7, 1.5, ia.briga) / mistura(0.6, 1.3, ia.h); if (this.emote(p, id)) v.apanhou = t;
     }
     emote(p, id) {
       if (!p.vivo || p.chegou || p.volta > 0 || p.cd > 0 || p.stun > 0) return false;
