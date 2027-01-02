@@ -27,6 +27,8 @@
 
   /* ---------- partida ---------- */
   let P = null;
+  const fixo = c => c.modo === 'ranqueado' || c.modo === 'evento'; // modos com habilidades liberadas iguais para todos, um botão para cada, e prêmio que só vale com conexão
+  SO.botsSorteio = () => { const b = S().bloq; return [...new Set(SO.NOMES_BOTS)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => [x[1], SO.poBot(x[1])]); };
   /* bots do Ranqueado: nomes com patente perto do nível pedido, [nome, pontos] */
   SO.botsPerto = (nv, l = SO.NOMES_BOTS) => { const b = S().bloq; return [...new Set(l)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => { const po = SO.poBot(x); return [Math.abs(SO.nivelPatente(po) - nv) + Math.random() * 1.6, x, po]; }).sort((a, b) => a[0] - b[0]).map(x => [x[1], x[2]]); };
   SO.iniciar = cfg => {
@@ -37,11 +39,11 @@
     if (cfg.dois) { const d = new SO.Jogador({ nome: 'Jogador 2', bot: false, skin: cfg.skin2, anim: cfg.anim, cor: '#5dff9a' }); J.push(d); hum.push(d); }
     const emb = l => l.map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
     const sm = on ? SO.semente(cfg.semente + 'bots') : Math.random, am = on ? [] : emb(s.amigos), nomes = on ? SO.NOMES_BOTS.map(x => [sm(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]) : am.slice(0, 3).concat(emb(SO.NOMES_BOTS.filter(x => !s.bloq.includes(x) && !am.slice(0, 3).includes(x)))).filter(x => !s.bloq.includes(x) && x !== SO.meuNome());
-    const rank = cfg.modo === 'ranqueado', nv = on ? cfg.nivel : SO.nivelPatente(s.po), vagas = rank ? cfg.vagas || SO.botsPerto(nv, nomes) : nomes.map(x => [x, SO.poBot(x)]); // no Ranqueado os bots são de patentes perto da sua
+    const rank = cfg.modo === 'ranqueado', nv = on ? cfg.nivel : SO.nivelPatente(s.po), vagas = cfg.vagas ? cfg.vagas : rank ? SO.botsPerto(nv, nomes) : nomes.map(x => [x, SO.poBot(x)]); // no Ranqueado os bots são de patentes perto da sua
     for (let i = 0; J.length < n; i++) J.push(new SO.Jogador({ nome: vagas[i % vagas.length][0], po: vagas[i % vagas.length][1], skin: SO.SKINS[sm() * SO.SKINS.length | 0].id, anim: SO.ANIMS[sm() * SO.ANIMS.length | 0].id }));
     J.forEach(p => { if (p.bot) { const b = SO.nivelPatente(p.po); p.forca = rank ? SO.BOTS.ranqueado[Math.max(b, nv)] : (cfg.modo === 'evento' ? SO.BOTS.evento : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal) + (b - 1.5) * .04; } }); // joga no nível da patente que aparece
     J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
-    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, parelho: cfg.modo === 'ranqueado', semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: cfg.modo === 'ranqueado' ? SO.RANQ_EMOTES : SO.EMOTES.map(e => e.id) }), J);
+    const mundo = SO.criarMundo(Object.assign({}, mapa, { facil: cfg.facil, parelho: cfg.modo === 'ranqueado', semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, largura: cfg.modo === 'evento' ? SO.ARENA.larguraEvento : undefined, emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
     if (on) on.ligar(mundo);
@@ -49,7 +51,7 @@
   };
   function montarHud() {
     const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div><span style="width:62px"></span></div>` +
-      P.hum.map((p, i) => `<div class="meia ${P.hum.length > 1 ? 'dois' : ''}" data-j="${i}"><div class="cam"></div><div class="joy"><div class="base"><i></i></div></div><button class="bt laranja pular">Pular</button>${c.modo === 'ranqueado' ? c.emotes.map((e, k) => `<button class="bt emo ${k ? 'em2' : ''}" data-u="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}<i>${SO.EMOTES.find(x => x.id === e).nome.split(' ')[0]}</i></button>`).join('') : P.ctl[i].em ? `<button class="bt emo" aria-label="Usar emote">${SO.mini('e:' + P.ctl[i].em)}</button>` : ''}${c.modo !== 'ranqueado' && c.emotes.length > 1 ? `<button class="bt maisemo">Emotes</button><div class="lista" hidden>${c.emotes.map(e => `<button data-e="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}</button>`).join('')}</div>` : ''}</div>`).join('') + (P.hum.length > 1 ? '<div class="risco"></div>' : '') + '<div class="conte" id="conte"></div>';
+      P.hum.map((p, i) => `<div class="meia ${P.hum.length > 1 ? 'dois' : ''} ${fixo(c) && c.emotes.length > 2 ? 'quatro' : ''}" data-j="${i}"><div class="cam"></div><div class="joy"><div class="base"><i></i></div></div><button class="bt laranja pular">Pular</button>${fixo(c) ? c.emotes.slice(0, 4).map((e, k) => `<button class="bt emo em${k + 1}" data-u="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}<i>${SO.EMOTES.find(x => x.id === e).nome.split(' ')[0]}</i></button>`).join('') : P.ctl[i].em ? `<button class="bt emo" aria-label="Usar emote">${SO.mini('e:' + P.ctl[i].em)}</button>` : ''}${!fixo(c) && c.emotes.length > 1 ? `<button class="bt maisemo">Emotes</button><div class="lista" hidden>${c.emotes.map(e => `<button data-e="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}</button>`).join('')}</div>` : ''}</div>`).join('') + (P.hum.length > 1 ? '<div class="risco"></div>' : '') + '<div class="conte" id="conte"></div>';
     document.querySelectorAll('.meia').forEach((m, i) => controles(m, i));
   }
   function arrumarMeias() {
@@ -70,7 +72,7 @@
   }
   const usar = (i, id = P.ctl[i].em) => { if (id && P.conta <= 0) P.mundo.emote(P.hum[i], id); };
   const tec = {}; const PULO = ['Space', 'Enter'], EM = ['KeyE', 'ShiftRight'];
-  addEventListener('keydown', e => { if (!P || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); if (e.repeat) return; tec[e.code] = 1; const dois = P.hum.length > 1; PULO.forEach((k, i) => { if (e.code === k && (dois || i === 0)) P.ctl[dois ? i : 0].pulo = true; }); EM.forEach((k, i) => { if (e.code === k) usar(dois ? i : 0, P.cfg.modo === 'ranqueado' ? P.cfg.emotes[0] : undefined); }); if (e.code === 'KeyQ' && P.cfg.modo === 'ranqueado') usar(0, P.cfg.emotes[1]); if (e.code === 'ShiftLeft' && !dois) usar(0); });
+  addEventListener('keydown', e => { if (!P || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (/Arrow|Space|Enter/.test(e.code)) e.preventDefault(); if (e.repeat) return; tec[e.code] = 1; const dois = P.hum.length > 1; PULO.forEach((k, i) => { if (e.code === k && (dois || i === 0)) P.ctl[dois ? i : 0].pulo = true; }); if (fixo(P.cfg)) { const k = ['KeyE', 'KeyQ', 'KeyR', 'KeyF'].indexOf(e.code); if (P.cfg.emotes[k]) usar(0, P.cfg.emotes[k]); } else EM.forEach((k, i) => { if (e.code === k) usar(dois ? i : 0); }); if (e.code === 'ShiftLeft' && !dois) usar(0); });
   addEventListener('keyup', e => { tec[e.code] = 0; }); addEventListener('blur', () => { for (const k in tec) tec[k] = 0; });
   document.addEventListener('contextmenu', e => { if (e.target.closest('#partida,#tela')) e.preventDefault(); }); document.addEventListener('gesturestart', e => e.preventDefault());
 
@@ -83,16 +85,16 @@
   const fmt = t => { t = Math.max(0, Math.ceil(t)); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); };
   function premiar(pos, venceu) { // recompensas
     const s = S(), m = P.cfg.modo, on = P.cfg.online; let t = ''; if (P.pago) return P.premio; P.pago = true; // uma vez por partida
-    if (on && m === 'ranqueado' && !on.vale()) return P.premio = 'Sua conexão caiu, então esta partida não valeu PO.';
-    if (m === 'ranqueado') { SO.temporada.conferir(); const v = SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
+    if (on && fixo(P.cfg) && !on.vale()) return P.premio = 'Sua conexão caiu, então esta partida não valeu prêmio.';
+    if (m === 'ranqueado') { SO.temporada.conferir(); const v = SO.PO[Math.min(3, pos - 1)], a = SO.patente(s.po)[0]; s.po += v; s.part = (s.part || 0) + 1; t = `+${v} PO`; if (pos === 1) { s.estrelas += SO.RANQ_ESTRELAS; t += ` e +${SO.RANQ_ESTRELAS} Estrelas`; } const b = SO.patente(s.po)[0]; if (a !== b) t += `. Você subiu para ${b}!`; }
     else if (m === 'evento') { const v = SO.ESTRELAS[pos - 1] || 0; s.estrelas += v; if (pos === 1) s.coroas++; t = v ? `+${v} Estrelas${pos === 1 ? ' e +1 Coroa Campeão' : ''}` : 'O Top 10 ganha Estrelas'; }
     else if (venceu) { s.trofeus++;  t = '+1 Troféu Normal'; }
     SO.gravar(); if (m === 'ranqueado') SO.ranking.mandar(); P.premio = t; return t;
   }
   function terminar(p) { // p = humano que decidiu o resultado
-    P.acabou = true; const nula = P.cfg.online && P.cfg.modo === 'ranqueado' && !P.cfg.online.vale(), venceu = p.pos === 1 && !nula; premiar(p.pos, venceu);
+    P.acabou = true; const nula = P.cfg.online && fixo(P.cfg) && !P.cfg.online.vale(), venceu = p.pos === 1 && !nula; premiar(p.pos, venceu);
     if (venceu) { SO.som('vitoria'); P.espera = 1.1; P.venc = p; return; }
-    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${nula ? 'Partida sem pontos' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
+    const d = document.createElement('div'); d.className = 'fim'; d.innerHTML = `<h2>${nula ? 'Partida sem prêmio' : P.hum.length > 1 ? 'Os bots venceram' : `Você ficou em ${p.pos}º`}</h2><p>${!nula && P.cfg.online && P.cfg.online.campeao() ? `${SO.esc(P.cfg.online.campeao())} venceu! ` : ''}${P.premio || (P.mundo.corrida ? 'Chegue em 1º para ganhar o troféu.' : 'Fique por último para ganhar o troféu.')}</p><div>${P.cfg.online ? '<button class="bt laranja" data-a="sairPartida">Voltar para a sala</button>' : '<button class="bt branco" data-a="sairPartida">Sair</button><button class="bt laranja" data-a="denovo">Jogar de novo</button>'}</div>`; $('#partida').append(d); document.querySelectorAll('.meia').forEach(m => m.hidden = true); P.premio = '';
   }
   function verResultado() {
     if (P.acabou) return; const m = P.mundo, h = P.hum;
@@ -104,9 +106,9 @@
     if (h.every(p => p.pos)) terminar(h.slice().sort((a, b) => a.pos - b.pos)[0]);
   }
   function largar() { if (P) { if (P.cfg.online) P.cfg.online.fechar(); P.cena.destruir(); P = SO.P = null; } $('#partida').hidden = true; $('#partida').innerHTML = ''; }
-  function sairAntes() { // no Ranqueado com amigos: quem já tinha caído leva os pontos do seu lugar; quem sai vivo não ganha nada
-    if (!P || P.acabou || !P.cfg.online || P.cfg.modo !== 'ranqueado') return; const h = P.hum[0]; P.acabou = true;
-    if (h.tm && !h.fora && P.mundo.t > 0) SO.aviso(premiar(P.cfg.online.lugar()), 'bom'); else SO.aviso('Você saiu antes do fim e não ganhou PO');
+  function sairAntes() { // no Ranqueado e nos Eventos com amigos: quem já tinha caído leva o prêmio do seu lugar; quem sai vivo não ganha nada
+    if (!P || P.acabou || !P.cfg.online || !fixo(P.cfg)) return; const h = P.hum[0]; P.acabou = true;
+    if (h.tm && !h.fora && P.mundo.t > 0) SO.aviso(premiar(P.cfg.online.lugar()), 'bom'); else SO.aviso(`Você saiu antes do fim e não ganhou ${P.cfg.modo === 'evento' ? 'Estrelas' : 'PO'}`);
   }
   Object.assign(SO.ACOES, {
     sairPartida() { sairAntes(); largar(); SO.estado = 'lobby'; $('#lobby').hidden = false; SO.vestirLobby(); SO.lobby(); tam(); SO.mostrarConvite(); if (SO.rede.sala) SO.ACOES.sala(); },
