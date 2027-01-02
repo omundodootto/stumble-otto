@@ -1,7 +1,7 @@
-const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 (async()=>{
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
- const abre=async(nome,url='http://localhost:9000/',des=0)=>{const c=await br.newContext({viewport:{width:640,height:340},hasTouch:true,isMobile:true});await c.addInitScript(des=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(des){const d=Date.now;Date.now=()=>d()+des}},des);const p=await c.newPage();p.erros=[];p.on('pageerror',e=>{p.erros.push(e.message)});await p.goto(url);await p.fill('#meuNome',nome);await p.tap('[data-a=salvarNome]');await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel());return p};
+ const abre=async(nome,url='http://localhost:9000/',des=0)=>{const c=await br.newContext({viewport:{width:640,height:340},hasTouch:true,isMobile:true});await c.addInitScript(des=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(des){const d=Date.now;Date.now=()=>d()+des}},des);const p=await(await comTime(c)).newPage();p.erros=[];p.on('pageerror',e=>{p.erros.push(e.message)});await p.goto(url);await p.fill('#meuNome',nome);await p.tap('[data-a=salvarNome]');await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel());return p};
  const [J,V]=await Promise.all([abre('Cadotto'),abre('Vi',undefined,90000)]); // relógio do Vi 90 s adiantado
  await J.tap('[data-a=amigos]');await J.fill('#busca','Vi');await J.waitForSelector('#vivo [data-a=chamar][data-n=Vi]',{timeout:8000});ok(1,'busca acha o Vi online');
  await J.screenshot({path:'a1.png'});

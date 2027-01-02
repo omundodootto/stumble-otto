@@ -16,6 +16,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Controles, prêmios no fim da partida, som | `jogo/js/jogo.js` |
 | Carinha e cor de cada patente | `jogo/js/patente.js` (cores em `SO.PATENTES`, no `dados.js`) |
 | Jogar online: sala, convites, lista de online e partida entre celulares | `jogo/js/rede.js` (servidores em `SO.REDE`, no `dados.js`) |
+| Conversa por voz entre amigos da sala | `jogo/js/voz.js` |
 | Stumble Pass: níveis, duração, Estrelas por nível, gemas, skins e comemorações | `SO.PASSE`, no `dados.js` |
 | Classificação Global e temporada de 7 dias | `jogo/js/ranking.js` (dias e data em `SO.TEMPORADA`, no `dados.js`) |
 | Doar gemas para outro jogador | `jogo/js/doar.js` (prazo em `SO.DOAR`, no `dados.js`) |
@@ -23,6 +24,7 @@ Jogo 3D em HTML e JavaScript, sem etapa de montagem. Abra `jogo/index.html` por 
 | Coleção "Novos times" (abre para quem tem todas as camisas da Loja) | `SO.COLECAO`, no `dados.js` |
 | Camisa que todo jogador ganha ao começar | `SO.PRESENTE_INICIAL`, no `dados.js` |
 | Time contra Time: times que já vêm escolhidos e jogadores por time | `SO.TIMES`, no `dados.js` |
+| "Qual é seu time?": nomes que já encontram a resposta pronta | `SO.MEU_TIME`, no `dados.js` |
 | Cores e tamanhos dos botões | `jogo/css/estilo.css` |
 
 ## Versão para vender
@@ -42,6 +44,8 @@ Time contra Time: `node testes/times.js` (todos os mapas, sem tela), `vitoria.js
 
 Níveis das habilidades: `node testes/niveis.js`, sem tela.
 
+Qual é seu time?: `meutime.js`, com o mesmo servidor. Os outros testes já começam com um time escolhido (`ajuda.js`).
+
 Roleta do Otto: `roleta.js`, com o mesmo servidor.
 
 Habilidades, níveis e Mochila Pesada entre dois celulares: `habilidades.js`, com o mesmo servidor.
@@ -49,6 +53,8 @@ Habilidades, níveis e Mochila Pesada entre dois celulares: `habilidades.js`, co
 Coleção Novos times: `colecao.js`, com o mesmo servidor.
 
 Stumble Pass: `passe.js`, com o mesmo servidor.
+
+Conversa por voz: `voz.js`, com o mesmo servidor (usa um microfone de mentira do navegador).
 
 Ranking: com o mesmo servidor de pé, `ranking.js` confere pontos entre dois jogadores, quem está fora, pontos falsos e a virada da temporada.
 
@@ -61,8 +67,12 @@ A pasta já tem a configuração do Capacitor, que ainda não foi montada nem te
 3. `npx cap sync` e depois `npx cap open ios` (precisa de Mac com Xcode) ou `npx cap open android` (Android Studio)
 
 ## Como o online funciona
+Time do coração: fica em `S.time` e vai para a sala em `tc`. No Time contra Time do Ranqueado, amigos do mesmo lado se revezam entre os times deles (`revezar` em `rede.js`, contagem em `S.vezT` no celular do dono). O time de cada jogador do computador sai do nome (`SO.timeBot`).
+
 Time contra Time: a sala guarda `sala.tm` (duas camisas e jogadores por time) e cada pessoa tem um `lado`. Na partida, `cfg.times` e `jogador.time` ligam o modo; quem decide o vencedor é `vencedor()` em `motor.js`. A camisa é só da partida: nada é gravado em `S.skins`. Exige `r1` 8. No Ranqueado ele é mais uma opção do sorteio (`SO.sortearRanq`, `emTimes`), com `SO.TIMES.noRanqueado` por time e pontos em `SO.PO_TIMES`; teste em `testes/online/ranqtimes.js`.
 
 Ranqueado com amigos: a sala tem o modo "Ranqueado" (`sala.rq`). O dono escolhe os bots e todos usam os mesmos; eles completam até `SO.RANQ_VAGAS` e jogam no nível da média das patentes, arredondada para cima. Cada celular soma os próprios PO uma vez por partida. Quem sai vivo não ganha e quem perde a conexão não pontua (ver `vale()` em `rede.js`). Habilidades liberadas: `SO.RANQ_EMOTES`. Arena: `SO.RANQ_ARENA` (com laser nas bordas; `semLaser` troca por queda) e mapa sorteado entre os de tipo `bloco`. Ao mudar a arena ou o prêmio, aumente `r1` e `REGRAS` em `rede.js`, para versões diferentes não caírem na mesma partida. Os Eventos funcionam do mesmo jeito (`sala.rq` = 2), com `SO.EVENTO_EMOTES` e sempre `SO.EVENTO_BOTS` bots, além dos amigos. Testes: `testes/online/ranqueado.js` e `evento.js`.
+
+Conversa por voz: uma ligação WebRTC só de áudio entre cada dupla de amigos da sala, separada da ligação da partida, sem gravação. Só liga se os dois forem amigos no jogo (`amigosR`); quem entrou pelo link ou código sem ser amigo fica sem voz. Cada jogador tem um par de chaves em `S.voz`; a pública vai no pedido de amizade e fica em `amigosR[].vk` (amizades antigas guardam na primeira sala juntos). O recado para ligar vai cifrado com elas, então quem copiar o id de um amigo não entra. Nos sinais da sala vai `vz: [chave pública, microfone, entrada]`. Não há servidor de reserva para o áudio (TURN): em redes que bloqueiam a ligação direta, a voz não conecta.
 
 O site não tem servidor próprio. Os celulares trocam mensagens por dois servidores públicos gratuitos (EMQX e HiveMQ), sem senha e sem garantia de funcionamento: se um cair, segue pelo outro. Tudo ali é público, então só vão nome do jogo, skin e posição. Os blocos e pistas saem iguais em todos pela mesma semente e relógio; cada celular manda no próprio jogador e o primeiro da lista manda nos bots. Ao mudar o formato das mensagens, troque o número em `SO.REDE.base`.

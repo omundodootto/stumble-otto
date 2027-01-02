@@ -96,6 +96,9 @@ SO.PASSE = { estrelasPorNivel: 200, gemas: nivel => Math.ceil(nivel / 10) * 10, 
   85: { skin: 'inter' }, 90: { skin: 'arsenal' }, 95: { skin: 'chelsea' }, 100: { skin: 'portugal', anim: 'fortwo' }
 } };
 SO.PO = [100, 50, 20, 1];
+/* "Qual é seu time?": ao entrar, cada pessoa escolhe entre todos os times. nomes = quem já encontra a resposta pronta, só para confirmar
+   (nome do jogo em minúsculas e sem acento: id da camisa). É só um palpite: qualquer um pode ter o mesmo nome. */
+SO.MEU_TIME = { nomes: { otto: 'gremio', cadotto: 'gremio', vi: 'flamengo' } };
 SO.PO_TIMES = [100, 20]; // Time contra Time no Ranqueado: cada um do time que ganha, cada um do time que perde (pedido do Julio)
 SO.ESTRELAS = [50, 42, 36, 30, 25, 20, 15, 10, 6, 3]; // Estrelas do 1º ao 10º lugar do Evento
 /* nome, pontos para chegar, cor de cima e cor de baixo da carinha (js/patente.js) */

@@ -1,10 +1,10 @@
-const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};const DIA=864e5;
+const {chromium}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};const DIA=864e5;
 (async()=>{
  const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});let site=0;const erros=[];
  const abre=async(nome,des=0,salvo)=>{const c=await br.newContext({viewport:{width:640,height:340},hasTouch:true,isMobile:true});
   await c.route('**/versao.json*',async r=>{const a=new Date(Date.now()+site).toUTCString();r.fulfill({json:{v:await p.evaluate(()=>window.SO_VERSAO)},headers:{date:a}})});
   await c.addInitScript(([des,salvo])=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/'];if(des){const d=Date.now;Date.now=()=>d()+des}if(salvo&&!localStorage.getItem('stumbleOtto.v1'))localStorage.setItem('stumbleOtto.v1',JSON.stringify(salvo))},[des,salvo]);
-  const p=await c.newPage();p.on('pageerror',e=>erros.push(nome+': '+e.message));await p.goto('http://localhost:9000/');if(!salvo){await p.fill('#meuNome',nome);await p.tap('[data-a=salvarNome]');await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel())}await p.waitForFunction(()=>SO.ranking.t&&SO.rede.conectada());await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel());return p};
+  const p=await(await comTime(c)).newPage();p.on('pageerror',e=>erros.push(nome+': '+e.message));await p.goto('http://localhost:9000/');if(!salvo){await p.fill('#meuNome',nome);await p.tap('[data-a=salvarNome]');await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel())}await p.waitForFunction(()=>SO.ranking.t&&SO.rede.conectada());await p.evaluate(()=>document.querySelector('[data-a=vestirPresente]')&&SO.fecharPainel());return p};
  const ganhar=(p,po,j)=>p.evaluate(([po,j])=>{SO.S().po=po;SO.S().part=j;SO.gravar();SO.ranking.mandar()},[po,j]);const ve=(p,n)=>p.evaluate(n=>(SO.ranking.lista().find(r=>r.n===n&&!r.bot)||{}).po,n);
  const V=await abre('Vi',9*DIA);ok(await V.evaluate(()=>SO.S().temp)===await V.evaluate(()=>SO.temporada.numero()),'relógio do Vi 9 dias adiantado não atrapalha');const n0=await V.evaluate(()=>SO.temporada.numero());
  await ganhar(V,350,5);await V.waitForTimeout(500);await V.context().close();

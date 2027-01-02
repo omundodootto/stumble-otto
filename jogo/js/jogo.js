@@ -33,6 +33,10 @@
   SO.botsSorteio = () => { const b = S().bloq; return [...new Set(SO.NOMES_BOTS)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => [Math.random(), x]).sort((a, b) => a[0] - b[0]).map(x => [x[1], SO.poBot(x[1])]); };
   /* bots do Ranqueado: nomes com patente perto do nível pedido, [nome, pontos] */
   SO.botsPerto = (nv, l = SO.NOMES_BOTS) => { const b = S().bloq; return [...new Set(l)].filter(x => !b.includes(x) && x !== SO.meuNome()).map(x => { const po = SO.poBot(x); return [Math.abs(SO.nivelPatente(po) - nv) + Math.random() * 1.6, x, po]; }).sort((a, b) => a[0] - b[0]).map(x => [x[1], x[2]]); };
+  /* time do coração de cada jogador do computador: sai do nome, então é sempre o mesmo */
+  const torcidas = SO.SKINS.filter(x => x.r !== 'inicial');
+  SO.timeBot = n => torcidas[SO.semente('time ' + n)() * torcidas.length | 0].id;
+  SO.adversario = (ids, meu) => { const l = ids.filter(x => x && x !== meu); return l.length ? l[Math.random() * l.length | 0] : SO.adversario(torcidas.map(x => x.id), meu); }; // um desses, diferente do meu
   SO.iniciar = cfg => {
     SO.fecharPainel(); SO.testando = null;
     const s = S(), mapa = cfg.mapa, n = cfg.n || (mapa.tipo === 'bloco' ? 8 : 10), J = [], hum = [], on = cfg.online;
@@ -46,17 +50,19 @@
     J.forEach(p => { if (p.bot) { const b = SO.nivelPatente(p.po); p.forca = rank ? SO.forcaRanq(Math.max(b, nv), s.temp || SO.temporada.numero()) : (cfg.modo === 'evento' ? SO.BOTS.evento : cfg.facil ? SO.BOTS.facil : SO.BOTS.normal) + (b - 1.5) * .04; } }); // joga no nível da patente que aparece
     if (cfg.times) { // camisa do time emprestada para a partida; os bots completam o lado que tiver menos gente
       J.forEach((p, i) => { if (!p.bot) p.time = on ? cfg.gente[i].time : 0; }); const meu = J[on ? cfg.eu : 0].time;
-      J.forEach(p => { if (p.time == null) p.time = J.filter(q => q.time === 1).length < J.filter(q => q.time === 0).length ? 1 : 0; p.skin = cfg.times[p.time]; p.skinD = SO.skinDe(p.skin); if (!hum.includes(p)) p.cor = p.time === meu ? '#5dff9a' : '#ff9a9a'; });
+      J.forEach(p => { if (p.time == null) p.time = J.filter(q => q.time === 1).length < J.filter(q => q.time === 0).length ? 1 : 0; });
+      if (!cfg.times[1]) cfg.times[1] = SO.adversario(J.filter(p => p.time === 1).map(p => SO.timeBot(p.nome)), cfg.times[0]); // Ranqueado sozinho: o time de um dos adversários
+      J.forEach(p => { p.skin = cfg.times[p.time]; p.skinD = SO.skinDe(p.skin); if (!hum.includes(p)) p.cor = p.time === meu ? '#5dff9a' : '#ff9a9a'; });
     }
     J.forEach(p => { p.skinD = p.skinD || SO.skinDe(p.skin); p.animD = p.animD || SO.animDe(p.anim); });
     const mundo = SO.criarMundo(Object.assign({}, mapa, { times: cfg.times, facil: cfg.facil, parelho: cfg.modo === 'ranqueado', ...(cfg.modo === 'ranqueado' ? SO.RANQ_ARENA : {}), semente: cfg.semente, vel: (mapa.vel || 1) * (cfg.vel || 1), tempo: cfg.tempo, ...(cfg.modo === 'evento' ? { largura: SO.ARENA.larguraEvento } : {}), emotes: fixo(cfg) ? cfg.emotes : SO.EMOTES.map(e => e.id) }), J);
     const cena = new SO.Cena(mundo, mapa.tema), fx = []; // brilho acima do próprio jogador fica na seta
     P = { cfg, mundo, cena, hum, conta: 3.2, ac: 0, acabou: false, premio: '', fx, cams: hum.map(() => ({ cam: new T.PerspectiveCamera(52, 1, .1, 200), yaw: 0, pitch: .5 })), ctl: hum.map(() => ({ jx: 0, jz: 0, pulo: false, em: cfg.emotes[0] === undefined ? null : (cfg.emotes.includes(s.eq.emote) ? s.eq.emote : cfg.emotes[0]) })), ult: 0 };
-    if (on) on.ligar(mundo); if (cfg.times && fixo(cfg)) SO.aviso(`Sorteou Time contra Time! Você é ${timeNome(hum[0].time)}`, 'bom');
+    if (on) on.ligar(mundo); if (cfg.times && fixo(cfg)) SO.aviso(on && s.time && s.time !== cfg.times[hum[0].time] ? `Time contra Time! Desta vez vocês são ${timeNome(hum[0].time)}` : `Time contra Time! Você é ${timeNome(hum[0].time)}`, 'bom');
     SO.estado = 'jogo'; SO.P = P; SO.mostrarConvite(); $('#lobby').hidden = true; $('#partida').hidden = false; montarHud(); tam();
   };
   function montarHud() {
-    const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div><span style="width:62px"></span></div>` +
+    const c = P.cfg; $('#partida').innerHTML = `<div class="hud"><button class="bt branco" data-a="sairPartida">Sair</button><div class="relogio"><span id="rel">5:00</span><small id="viv"></small></div>${c.online ? SO.voz.hud() : '<span style="width:62px"></span>'}</div>` +
       P.hum.map((p, i) => `<div class="meia ${P.hum.length > 1 ? 'dois' : ''} ${fixo(c) && c.emotes.length > 2 ? 'quatro' : ''}" data-j="${i}"><div class="cam"></div><div class="joy"><div class="base"><i></i></div></div><button class="bt laranja pular">Pular</button>${fixo(c) ? c.emotes.slice(0, 4).map((e, k) => `<button class="bt emo em${k + 1}" data-u="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}<i>${SO.EMOTES.find(x => x.id === e).nome.split(' ')[0]}</i></button>`).join('') : P.ctl[i].em ? `<button class="bt emo" aria-label="Usar emote">${SO.mini('e:' + P.ctl[i].em)}</button>` : ''}${!fixo(c) && c.emotes.length > 1 ? `<button class="bt maisemo">Emotes</button><div class="lista" hidden>${c.emotes.map(e => `<button data-e="${e}" aria-label="${SO.EMOTES.find(x => x.id === e).nome}">${SO.mini('e:' + e)}</button>`).join('')}</div>` : ''}</div>`).join('') + (P.hum.length > 1 ? '<div class="risco"></div>' : '') + '<div class="conte" id="conte"></div>';
     document.querySelectorAll('.meia').forEach((m, i) => controles(m, i));
   }
@@ -184,5 +190,5 @@
     SO.quadroUI(t);
   }
   addEventListener('resize', tam); addEventListener('orientationchange', () => setTimeout(tam, 250)); SO.lobby(); tam();
-  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); if (window.SO_VERSAO && !S().nome) SO.ACOES.nome(); SO.rede.ligar(); SO.boasVindas(); SO.entrarPeloLink(); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
+  const vai = () => { $('#carregando').remove(); requestAnimationFrame(quadro); if (window.SO_VERSAO && !S().nome) SO.ACOES.nome(); else if (window.SO_VERSAO && !S().time) SO.ACOES.meuTime(); SO.rede.ligar(); SO.boasVindas(); SO.entrarPeloLink(); }; let foi = 0; const uma = () => { if (!foi++) vai(); }; (document.fonts ? document.fonts.load('20px "Lilita One"') : Promise.resolve()).then(uma, uma); setTimeout(uma, 1500);
 })();

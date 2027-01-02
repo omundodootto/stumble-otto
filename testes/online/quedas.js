@@ -1,7 +1,7 @@
 // dono da sala cai no meio, um servidor cai, e sala com todos os tipos de arena
-const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 (async()=>{const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
- const abre=async(nome,url='http://localhost:9000/')=>{const c=await br.newContext({viewport:{width:320,height:170}});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9009/','ws://localhost:9002/']});const p=await c.newPage();p.erros=[];p.on('pageerror',e=>p.erros.push(e.message));await p.goto(url);await p.fill('#meuNome',nome);await p.evaluate(()=>SO.ACOES.salvarNome());return p};
+ const abre=async(nome,url='http://localhost:9000/')=>{const c=await br.newContext({viewport:{width:320,height:170}});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9009/','ws://localhost:9002/']});const p=await(await comTime(c)).newPage();p.erros=[];p.on('pageerror',e=>p.erros.push(e.message));await p.goto(url);await p.fill('#meuNome',nome);await p.evaluate(()=>SO.ACOES.salvarNome());return p};
  const J=await abre('Cadotto');await J.evaluate(()=>SO.ACOES.criarSala());await J.waitForFunction(()=>SO.rede.conectada());const V=await abre('Vi',await J.evaluate(()=>SO.rede.link()));await J.waitForFunction(()=>SO.rede.sala.jog.length==2);ok(1,'conecta com um dos servidores fora do ar');
  for(const m of ['honey','bomb','laser']){
   await J.evaluate(m=>SO.rede.configurar(m,true),m);await J.evaluate(()=>SO.rede.comecar());await Promise.all([J,V].map(p=>p.waitForFunction(()=>SO.P&&SO.P.mundo.t>9,null,{timeout:25000})));

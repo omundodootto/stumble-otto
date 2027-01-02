@@ -1,7 +1,7 @@
 // Tela de vitória do Time contra Time: o time vencedor inteiro centralizado, em pé e deitado. Gera vit-*.png
-const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 (async()=>{const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
- await Promise.all([['pe',390,760],['deitado',760,390]].map(async([nome,w,h])=>{const p=await(await br.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true})).newPage(),er=[];p.on('pageerror',e=>er.push(e.message));
+ await Promise.all([['pe',390,760],['deitado',760,390]].map(async([nome,w,h])=>{const p=await(await comTime(await br.newContext({viewport:{width:w,height:h},hasTouch:true,isMobile:true}))).newPage(),er=[];p.on('pageerror',e=>er.push(e.message));
   await p.addInitScript(()=>{window.pos=[];let B;Object.defineProperty(window,'SO',{configurable:true,writable:true,value:{}});addEventListener('load',()=>{const O=SO.Boneco;SO.Boneco=class extends O{constructor(k){super(k);pos.push(this)}}})});
   await p.goto('http://localhost:9000/');await p.fill('#meuNome','Cadotto');await p.evaluate(()=>{SO.ACOES.salvarNome();SO.fecharPainel()});
   for(const n of [2,3,5]){await p.evaluate(n=>{SO.S().cfgT={t:['gremio','flamengo'],n};SO.ACOES.times();SO.ACOES.mapasTimes();SO.ACOES.mapa({v:'block'})},n);await p.waitForFunction(()=>SO.P&&SO.P.mundo.t>.3);await p.evaluate(()=>{window.pos.length=0;SO.P.mundo.jog.forEach(q=>{if(q.time===1){q.y=-3;q.x=-4}})});await p.waitForFunction(()=>SO.estado=='vitoria',null,{timeout:20000});await p.waitForTimeout(500);await p.screenshot({path:`vit-${nome}-${n}.png`});

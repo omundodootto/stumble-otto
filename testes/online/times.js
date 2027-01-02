@@ -1,7 +1,7 @@
 // Time contra Time: telas, camisa emprestada, lados, sala com dois celulares, resultado igual nos dois e mapa de corrida
-const {chromium}=require('playwright');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
+const {chromium}=require('playwright');const{comTime}=require('./ajuda');const ok=(c,m)=>{console.log(c?'ok  ':'FALHOU',m);if(!c)process.exitCode=1};
 (async()=>{const br=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
- const abre=async(nome,v={width:390,height:760})=>{const c=await br.newContext({viewport:v,hasTouch:true,isMobile:true});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/']});const p=await c.newPage();p.erros=[];p.on('pageerror',e=>p.erros.push(e.message));await p.goto('http://localhost:9000/');await p.fill('#meuNome',nome);await p.evaluate(()=>{SO.ACOES.salvarNome();SO.fecharPainel()});return p};
+ const abre=async(nome,v={width:390,height:760})=>{const c=await br.newContext({viewport:v,hasTouch:true,isMobile:true});await c.addInitScript(()=>{window.SO_SERVIDORES=['ws://localhost:9001/','ws://localhost:9002/']});const p=await(await comTime(c)).newPage();p.erros=[];p.on('pageerror',e=>p.erros.push(e.message));await p.goto('http://localhost:9000/');await p.fill('#meuNome',nome);await p.evaluate(()=>{SO.ACOES.salvarNome();SO.fecharPainel()});return p};
  const J=await abre('Cadotto'),V=await abre('Vi',{width:760,height:390}),T=[J,V];
  const est=p=>p.evaluate(()=>({t:SO.S().trofeus,s:SO.S().skins.join(),eq:SO.S().eq.skin})),a0=await est(J);
  const fim=p=>p.waitForFunction(()=>SO.estado=='vitoria'||document.querySelector('.fim'),null,{timeout:60000}),res=p=>p.evaluate(()=>SO.estado=='vitoria'?'V:'+document.querySelector('#vitoria h1').textContent:'D:'+document.querySelector('.fim h2').textContent);
